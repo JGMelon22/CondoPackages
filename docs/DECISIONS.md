@@ -20,27 +20,33 @@ Estados: `Fixada` (vem do prompt do projeto) · `Proposta` (aguardando confirma�
 - **Consequências:** qualquer SDK `10.0.x` serve. Pacotes devem ser compatíveis com `net10.0`.
 
 ## D-003 — Nome do projeto e organização de pastas
-- **Estado:** Proposta (confirmar na validação da Etapa 1). **Etapa:** 1.
+- **Estado:** Fixada (confirmada na validação da Etapa 1, 01/11/2026). **Etapa:** 1.
 - **Decisão:** solução `CondoPackages`, com `src/CondoPackages.Web` e `tests/CondoPackages.Tests`.
 - **Alternativas:** nome em português (ex.: `Encomendas`), projeto único sem pasta `src/`.
 - **Motivo:** convenção comum, separa código de testes, escala sem reorganizar.
 - **Consequências:** renomear depois custa trabalho; se preferir outro nome, altere **antes** de executar os comandos.
 
 ## D-004 — Idioma
-- **Estado:** Proposta. **Etapa:** 1.
+- **Estado:** Fixada (confirmada na validação da Etapa 1, 01/11/2026). **Etapa:** 1.
 - **Decisão:** identificadores de código em inglês (`Package`, `Apartment`, `RecipientName`, como no modelo do prompt); interface e documentação em português do Brasil.
 
 ## D-005 — Formato do arquivo de solução: `.slnx`
-- **Estado:** Proposta. **Etapa:** 1 (01/11/2026).
+- **Estado:** Fixada (confirmada na validação da Etapa 1, 01/11/2026). **Etapa:** 1 (01/11/2026).
 - **Contexto:** a partir do .NET 10, `dotnet new sln` gera `.slnx` por padrão (https://learn.microsoft.com/en-us/dotnet/core/compatibility/sdk/10.0/dotnet-new-sln-slnx-default).
 - **Alternativa:** `dotnet new sln --format sln` (formato clássico).
 - **Motivo:** é o padrão atual do SDK, em XML legível e com diffs menores.
 - **Consequências:** ferramentas muito antigas podem não abrir `.slnx`; o SDK e editores atuais suportam.
 
 ## D-006 — Projeto de testes referencia o projeto Web
-- **Estado:** Proposta. **Etapa:** 1.
+- **Estado:** Fixada (confirmada na validação da Etapa 1, 01/11/2026). **Etapa:** 1.
 - **Motivo:** permitirá testar regras e, nas etapas seguintes, a aplicação completa.
 - **Consequências:** pacotes de teste adicionais (ex.: testes de integração, Testcontainers) só entram quando houver necessidade, com justificativa.
+
+## D-007 — IDE e arquivos de IDE
+- **Estado:** Fixada. **Etapa:** 1 (01/11/2026).
+- **Contexto:** o responsável usa JetBrains Rider. O Rider cria a pasta `.idea/` e agrupamentos visuais (como `config`) na árvore de projetos.
+- **Decisão:** esses itens são do IDE e não fazem parte da arquitetura. O projeto não depende de um IDE específico: tudo funciona com `dotnet` na linha de comando.
+- **Observação:** a árvore do Rider mostrou arquivos soltos (`nunit.engine*.dll`, `NUnit3.TestAdapter.*`, `testcentric*.dll`) e uma pasta `net8.0` no projeto de testes. O responsável os considerou um comportamento do Rider; **não foram investigados** e não foi verificado se entraram no commit. Se houver dúvida, ver `docs/PROGRESS.md` (Problemas pendentes).
 
 ---
 

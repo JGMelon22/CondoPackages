@@ -8,8 +8,8 @@ Legenda de estado: `Pendente` · `Em andamento` · `Aguardando validação` · `
 
 | # | Etapa | Estado | Depende de |
 | --- | --- | --- | --- |
-| 1 | Fundação do projeto | **Aguardando validação** | — |
-| 2 | PostgreSQL e EF Core | Pendente | 1 |
+| 1 | Fundação do projeto | **Concluída** (confirmada em 01/11/2026) | — |
+| 2 | PostgreSQL e EF Core | **Pendente (próxima)** | 1 |
 | 3 | Identity e autorização | Pendente | 2 |
 | 4 | Cadastro de encomendas | Pendente | 3 |
 | 5 | Listagem, pesquisa e filtros | Pendente | 4 |
@@ -26,6 +26,7 @@ Legenda de estado: `Pendente` · `Em andamento` · `Aguardando validação` · `
 - Criar aplicação MVC (Controllers + Views), confirmar Bootstrap, criar projeto NUnit.
 - Executar a aplicação localmente; criar a documentação inicial.
 - **Critério de conclusão:** a aplicação executa localmente e a estrutura criada é compreendida.
+- **Estado:** Concluída — confirmada pelo responsável em 01/11/2026 (ver `checkpoints/STEP-01.md`).
 
 ### Etapa 2 — PostgreSQL e EF Core
 - Acesso ao PostgreSQL, segredos de desenvolvimento, `DbContext`, primeiras entidades, migrações.

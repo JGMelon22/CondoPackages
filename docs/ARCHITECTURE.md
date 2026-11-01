@@ -1,8 +1,8 @@
 # Arquitetura
 
-_Última atualização: Etapa 1 (pendente de validação)._
+_Última atualização: Etapa 1 concluída (01/11/2026)._
 
-> Este documento descreve somente o que **existe** (ou será criado pelos comandos da etapa atual). Itens planejados aparecem separados, como proposta.
+> Este documento descreve somente o que **existe**. Itens planejados aparecem separados, como proposta.
 
 ## Visão geral
 
@@ -24,7 +24,7 @@ Navegador ──HTTP(S)──▶ CondoPackages.Web (ASP.NET Core MVC)
 
 A solução (`CondoPackages.slnx`) agrupa os dois projetos.
 
-## Estado atual do código (Etapa 1)
+## Estado atual do código (fim da Etapa 1)
 
 - Estrutura gerada pelo template `dotnet new mvc` (HomeController, views padrão, layout com Bootstrap, `Program.cs`).
 - Nenhuma regra de negócio, banco, autenticação ou entidade existe ainda.
@@ -32,7 +32,7 @@ A solução (`CondoPackages.slnx`) agrupa os dois projetos.
 ## Dependências importantes
 
 - .NET 10 SDK (LTS).
-- Bootstrap, jQuery e jQuery Validation: arquivos estáticos incluídos pelo template em `wwwroot/lib` (a confirmar na validação).
+- Bootstrap, jQuery e jQuery Validation: arquivos estáticos incluídos pelo template em `wwwroot/lib` (presença do Bootstrap confirmada pelo responsável).
 
 ## Proposta para as próximas etapas (ainda NÃO implementado)
 
