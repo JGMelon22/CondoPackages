@@ -20,12 +20,12 @@ Estados: `Fixada` (vem do prompt do projeto ou foi adotada e confirmada) · `Pro
 - **Consequências:** qualquer SDK `10.0.x` serve. Pacotes devem ser compatíveis com `net10.0`.
 
 ## D-003 — Nome do projeto e organização de pastas
-- **Estado:** Fixada (confirmada na validação da Etapa 1, 01/11/2026). **Etapa:** 1.
+- **Estado:** Fixada (confirmada na validação da Etapa 1, 01/11/2026); **esclarecida em 02/11/2026** (ver "Revisões", abaixo). **Etapa:** 1.
 - **Decisão:** solução `CondoPackages`, com `src/CondoPackages.Web` e `tests/CondoPackages.Tests`.
 - **Alternativas:** nome em português (ex.: `Encomendas`), projeto único sem pasta `src/`.
 - **Motivo:** convenção comum, separa código de testes, escala sem reorganizar.
 - **Consequências:** renomear depois custa trabalho; se preferir outro nome, altere **antes** de executar os comandos.
-- **Observação (02/11/2026):** o log de build da Etapa 2 mostrou os projetos em `CondoPackages.Web/` e `CondoPackages.Tests/` **na raiz** do repositório local. A divergência com esta decisão **não foi resolvida**; verificar com `ls` e registrar aqui a conclusão (corrigir a documentação ou mover os projetos).
+- **Observação (02/11/2026):** o log de build da Etapa 2 mostrou os projetos em `CondoPackages.Web/` e `CondoPackages.Tests/` **na raiz** do repositório local. Divergência esclarecida: ver a revisão do D-003 abaixo.
 
 ## D-004 — Idioma
 - **Estado:** Fixada (confirmada na validação da Etapa 1, 01/11/2026). **Etapa:** 1.
@@ -64,10 +64,10 @@ Estados: `Fixada` (vem do prompt do projeto ou foi adotada e confirmada) · `Pro
 - **Decisão:** `EFCore.NamingConventions` com `UseSnakeCaseNamingConvention()` no registro do `DbContext` (`packages`, `recipient_name`, `pk_packages`).
 - **Alternativas:** manter PascalCase; mapear nomes manualmente com `ToTable`/`HasColumnName`.
 - **Motivo:** convenção da comunidade PostgreSQL; SQL e `psql` mais legíveis; sem mapeamento manual.
-- **Consequências:** o plugin é **mantido pela comunidade**, sem suporte da Microsoft. O pacote correto é `EFCore.NamingConventions`; **não** usar o similar `EntityFrameworkCore.NamingConventions`, depreciado. A decisão foi tomada **antes da primeira migração**; adicionar ou remover a convenção depois gera uma migração que renomeia tudo e recria chaves primárias. As tabelas do Identity (Etapa 3) também ficarão em snake_case.
+- **Consequências:** o plugin é **mantido pela comunidade**, sem suporte da Microsoft. O pacote correto é `EFCore.NamingConventions` (versão em uso: 10.0.1); **não** usar o similar `EntityFrameworkCore.NamingConventions`, depreciado. A decisão foi tomada **antes da primeira migração**; adicionar ou remover a convenção depois gera uma migração que renomeia tudo e recria chaves primárias. As tabelas do Identity (Etapa 3) também ficarão em snake_case.
 
 ## D-010 — Configuração das entidades dentro do `OnModelCreating`
-- **Estado:** Fixada (decidida pelo responsável). **Etapa:** 2 (02/11/2026).
+- **Estado:** Fixada (decidida pelo responsável); **compatibilidade com o prompt confirmada em 02/11/2026** (ver "Revisões"). **Etapa:** 2 (02/11/2026).
 - **Contexto:** há uma única entidade; o `ARCHITECTURE.md` não previa classes de configuração separadas.
 - **Decisão:** configurar propriedades diretamente no `OnModelCreating` do `AppDbContext`.
 - **Alternativa:** uma classe `IEntityTypeConfiguration<T>` por entidade, registrada com `ApplyConfigurationsFromAssembly`.
@@ -85,9 +85,10 @@ Estados: `Fixada` (vem do prompt do projeto ou foi adotada e confirmada) · `Pro
 ## D-012 — String de conexão no User Secrets, chave `ConnectionStrings:Default`
 - **Estado:** Fixada (decidida pelo responsável). **Etapa:** 2 (02/11/2026).
 - **Contexto:** a string de conexão contém senha e não pode ir para o repositório.
-- **Decisão:** guardar no User Secrets (fora do repositório) com a chave `ConnectionStrings:Default`; o código lê com `GetConnectionString("Default")` e falha com mensagem clara se ela não existir. Host `localhost`, não o IP do contêiner (`172.17.0.2`), que pode mudar.
+- **Decisão:** guardar no User Secrets (fora do repositório) com a chave `ConnectionStrings:Default`; o código lê com `GetConnectionString("Default")`. Host `localhost`, não o IP do contêiner (`172.17.0.2`), que pode mudar.
 - **Alternativas:** `appsettings.json` (iria para o Git); nome `DefaultConnection` (costume dos templates, mas não exigido pelo framework).
 - **Consequências:** o User Secrets só é carregado em `Development` e **não é um cofre** (texto puro na máquina). Em produção, usar variáveis de ambiente (`ConnectionStrings__Default`), na Etapa 10.
+- **Observação (02/11/2026):** o `Program.cs` enviado usa `GetConnectionString("Default")` diretamente, **sem** verificação explícita de ausência. Se o segredo não for carregado (ambiente diferente de `Development`, por exemplo), o erro vem do Npgsql/EF Core e pode não ser claro. Avaliar uma verificação com mensagem clara em etapa futura.
 
 ## D-013 — `dotnet-ef` como ferramenta global, sem manifest
 - **Estado:** Fixada (decidida pelo responsável). **Etapa:** 2 (02/11/2026).
@@ -101,10 +102,56 @@ Estados: `Fixada` (vem do prompt do projeto ou foi adotada e confirmada) · `Pro
 - **Observação:** o commit da Etapa 1 foi sugerido em inglês, então o histórico tem os dois idiomas.
 
 ## D-015 — Modelo inicial de `Package` (provisório)
-- **Estado:** Proposta (aguardando comparação com o `PROMPT.md`). **Etapa:** 2 (02/11/2026).
+- **Estado:** Proposta (comparada com o `PROMPT.md` em 02/11/2026, sem contradição; ver "Revisões"). **Etapa:** 2 (02/11/2026).
 - **Decisão:** campos `Id`, `Apartment` (máx. 20), `RecipientName` (máx. 200), `ReceivedAtUtc` e `Status` (`Pending`, `Delivered`, `Cancelled`). Os tamanhos foram escolhidos pelo assistente e **não** vêm de regra de negócio.
 - **Escolhas embutidas:** `Status` gravado como **texto** (legível no banco; reordenar o enum não corrompe dados antigos); datas em **UTC** com sufixo `Utc` no nome, coerente com o armazenamento em UTC já previsto nas decisões pendentes.
 - **Consequências:** campos como quem retirou, justificativa de cancelamento, usuário que registrou e controle de concorrência entram nas Etapas 3, 4 e 6, com novas migrações. O `PROMPT.md` pode exigir campos diferentes; qualquer divergência deve ser registrada aqui.
+
+---
+
+## Revisões de decisões (adicionadas sem apagar o histórico)
+
+### Revisão do D-003 — Estrutura de pastas (02/11/2026, fim da Etapa 2)
+
+- **Decisão original:** solução `CondoPackages`, com `src/CondoPackages.Web` e `tests/CondoPackages.Tests`.
+- **Esclarecimento:** `src/` e `tests/` existem como **pastas de solução** (agrupamento lógico dentro do `CondoPackages.slnx`, exibido no Solution Explorer do Rider) e **não como diretórios no disco**. O `ls` na raiz do repositório mostra o disco: `CondoPackages.Web/`, `CondoPackages.Tests/`, `CondoPackages.slnx` e `docs/` diretamente na raiz. O prompt não prescreve estrutura de pastas.
+- **Evidência (conteúdo do `.slnx`, colado em 02/11/2026):**
+
+  ```xml
+  <Solution>
+    <Folder Name="/src/">
+      <Project Path="CondoPackages.Web/CondoPackages.Web.csproj" />
+    </Folder>
+    <Folder Name="/tests/">
+      <Project Path="CondoPackages.Tests/CondoPackages.Tests.csproj" />
+    </Folder>
+  </Solution>
+  ```
+
+- **Alternativas consideradas:**
+  - A) Manter o layout atual (agrupamento lógico na solução, projetos na raiz do disco) e documentar a distinção.
+  - B) Mover os projetos fisicamente para `src/` e `tests/` (exigiria ajustar o `.slnx`, o `ProjectReference` do projeto de testes e a configuração do Rider).
+- **Decisão (confirmada pelo responsável em 02/11/2026):** alternativa A.
+- **Motivo:** mantém a organização visual desejada sem mexer em arquivos de solução e referências, sem perda funcional.
+- **Consequências:** na documentação, caminhos de arquivos e comandos usam o disco (`CondoPackages.Web/...`, `--project CondoPackages.Web`); `src/` e `tests/` só se referem ao agrupamento na solução. Quem clonar o repositório não verá essas duas pastas. Mover os projetos fisicamente continua possível no futuro.
+
+### Revisão do D-015 — Modelo inicial de `Package` (02/11/2026, fim da Etapa 2)
+
+- **Contexto:** o modelo foi proposto sem que o `PROMPT.md` tivesse chegado à conversa. Em 02/11/2026 ele foi comparado com o §6.1 do prompt.
+- **Resultado:** sem contradição. O modelo atual é um subconjunto coerente dos campos "iniciais sugeridos". Está em `CondoPackages.Web/Models/Packages/Package.cs` e `PackageStatus.cs` (namespace `CondoPackages.Web.Models.Packages`).
+- **Campos atuais:** `Id`, `Apartment` (máx. 20), `RecipientName` (máx. 200), `ReceivedAtUtc` e `Status` (`Pending`, `Delivered`, `Cancelled`). O prompt não define tamanhos; estes foram escolhas da Etapa 2.
+- **Campos adiados:**
+  - `Carrier`, `TrackingCode`, `Description` — Etapa 4.
+  - `ReceivedByUserId` — depende do Identity (Etapas 3 e 4).
+  - `DeliveredAt`, `DeliveredByUserId`, `CollectedByName` e o token de concorrência — Etapa 6.
+  - Índices úteis às consultas — Etapa 5.
+- **`Status` gravado como texto** (`HasConversion<string>()`): o banco fica legível. Custo: renomear um membro do enum no futuro exige uma migração de dados.
+- **Atenção:** preencher `ReceivedAtUtc` com `DateTime.UtcNow`; o Npgsql rejeita `DateTime` que não seja UTC em `timestamp with time zone`.
+- **Estado:** continua **provisório** até as Etapas 4 a 6, mas não está mais pendente de comparação com o prompt.
+
+### Confirmação do D-010 — Configuração inline no `OnModelCreating` (02/11/2026)
+
+O prompt não menciona `Data/Infra` nem classes de configuração (o §5 apenas pede organização clara, sem camadas por formalidade). A decisão é compatível com o prompt. Reavaliar `IEntityTypeConfiguration<T>` (recurso nativo do EF Core, sem pacote extra) na Etapa 7, quando o `AuditEvent` entrar, ou antes, se o `OnModelCreating` crescer o suficiente para prejudicar a leitura.
 
 ---
 
