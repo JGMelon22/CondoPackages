@@ -2,7 +2,7 @@
 
 Sistema web simples para substituir o caderno físico de encomendas da portaria de um condomínio.
 
-> **Estado atual:** Etapa 1 (Fundação do projeto) **concluída**; próxima: Etapa 2 (PostgreSQL e EF Core). Veja [`docs/PROGRESS.md`](docs/PROGRESS.md).
+> **Estado atual:** Etapa 1 (Fundação do projeto) **concluída**. Etapa 2 (PostgreSQL e EF Core) **em andamento**: banco, entidade `Package`, `AppDbContext` e migração `InitialCreate` existem; falta validar a conexão pela própria aplicação (Passo 2.6). Veja [`docs/PROGRESS.md`](docs/PROGRESS.md).
 
 ## Objetivo
 
@@ -12,7 +12,7 @@ O foco é **exclusivamente o controle de encomendas**.
 
 ## Escopo atual
 
-Nesta fase existe apenas a estrutura inicial (aplicação MVC padrão + projeto de testes + documentação). Nenhuma funcionalidade de negócio foi implementada ainda.
+Existem a aplicação MVC padrão, o projeto de testes, a documentação e a **camada de dados inicial** (entidade `Package`, `AppDbContext` e a primeira migração). Nenhuma funcionalidade de negócio aparece na interface ainda.
 
 O escopo completo do MVP (e o que está fora dele) está descrito em [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
@@ -23,7 +23,9 @@ O escopo completo do MVP (e o que está fora dele) está descrito em [`docs/ROAD
 | Linguagem / plataforma | C# / .NET 10 (LTS) |
 | Aplicação web | ASP.NET Core MVC (Controllers + Views) |
 | Interface | Bootstrap do template padrão do MVC |
-| Banco de dados *(Etapa 2)* | PostgreSQL + Entity Framework Core |
+| Banco de dados | PostgreSQL (em Docker, no desenvolvimento) + Entity Framework Core |
+| Provedor EF Core | Npgsql (`Npgsql.EntityFrameworkCore.PostgreSQL`, linha 10.x) |
+| Nomes no banco | snake_case, via `EFCore.NamingConventions` |
 | Autenticação *(Etapa 3)* | ASP.NET Core Identity com cookies |
 | Testes | NUnit |
 | Versionamento | Git |
@@ -33,8 +35,9 @@ O escopo completo do MVP (e o que está fora dele) está descrito em [`docs/ROAD
 
 - [.NET SDK 10.0](https://dotnet.microsoft.com/download/dotnet/10.0) (qualquer versão `10.0.x`).
 - [Git](https://git-scm.com/downloads).
+- [Docker](https://docs.docker.com/get-docker/), para o PostgreSQL local.
+- Ferramenta `dotnet-ef` na linha 10.x (instalação abaixo).
 - Um editor de código (VS Code com C# Dev Kit, Visual Studio 2026 ou JetBrains Rider).
-- PostgreSQL local — **somente a partir da Etapa 2**; ainda não é necessário.
 
 Verificação:
 
@@ -42,6 +45,8 @@ Verificação:
 dotnet --version        # deve começar com 10.0
 dotnet --list-sdks      # deve listar um SDK 10.0.x
 git --version
+docker --version
+dotnet ef --version     # deve começar com 10.
 ```
 
 ## Estrutura do repositório
@@ -57,12 +62,15 @@ condo-packages/
 │   ├── DECISIONS.md
 │   ├── HANDOFF.md
 │   └── checkpoints/
-│       └── STEP-01.md
+│       ├── STEP-01.md
+│       └── STEP-02.md
 ├── src/
 │   └── CondoPackages.Web/        # aplicação ASP.NET Core MVC
 └── tests/
     └── CondoPackages.Tests/      # testes NUnit
 ```
+
+> **Nota — a confirmar:** o log de build da Etapa 2 mostrou os projetos em `CondoPackages.Web/` e `CondoPackages.Tests/` **na raiz**, sem `src/` e `tests/`. A árvore acima segue a decisão D-003, mas pode não corresponder ao disco. Confira com `ls` na raiz e corrija este arquivo (e os comandos abaixo) conforme o resultado.
 
 ## Como executar a aplicação
 
@@ -90,7 +98,48 @@ dotnet test
 
 ## Como configurar o banco
 
-*Será documentado na Etapa 2.*
+Passos para o ambiente de **desenvolvimento**. Nenhuma senha é gravada no repositório.
+
+**1. PostgreSQL em Docker.** Use um contêiner PostgreSQL existente ou crie um com a imagem oficial (a porta padrão `5432` deve estar publicada no `localhost`):
+
+```bash
+docker run --name condo-postgres -e POSTGRES_PASSWORD=<sua-senha> -p 5432:5432 -d postgres
+```
+
+Sem volume, os dados somem se o contêiner for removido; no desenvolvimento isso é aceitável, pois as migrações recriam o esquema.
+
+**2. Criar o banco de desenvolvimento:**
+
+```bash
+docker exec -it <nome-do-contêiner> psql -U postgres -c "CREATE DATABASE condopackages_dev;"
+```
+
+**3. Guardar a string de conexão no User Secrets** (na pasta do projeto Web). O valor fica fora do repositório:
+
+```bash
+dotnet user-secrets init
+dotnet user-secrets set 'ConnectionStrings:Default' 'Host=localhost;Port=5432;Database=condopackages_dev;Username=postgres;Password=<sua-senha>'
+```
+
+O User Secrets só é carregado no ambiente `Development` e **não é um cofre**: o arquivo fica em texto puro na sua máquina. Em produção, a configuração virá de variáveis de ambiente (Etapa 10).
+
+**4. Instalar a ferramenta `dotnet-ef`** (uma vez):
+
+```bash
+dotnet tool install --global dotnet-ef --version "10.*"
+```
+
+**5. Aplicar as migrações** (na pasta do projeto Web):
+
+```bash
+dotnet ef database update
+```
+
+Isso cria a tabela `packages` e a tabela de histórico de migrações do EF Core.
+
+Observações:
+- O usuário `postgres` (superusuário) é aceitável **só no desenvolvimento local**. Produção deve usar um usuário limitado (ver D-011 em `docs/DECISIONS.md`).
+- Os nomes de tabelas e colunas usam snake_case (D-009). Decidir isso antes da primeira migração evitou uma migração de renomeação.
 
 ## Documentação complementar
 

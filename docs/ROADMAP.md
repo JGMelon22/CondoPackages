@@ -4,12 +4,14 @@ Legenda de estado: `Pendente` · `Em andamento` · `Aguardando validação` · `
 
 > Uma etapa só passa a `Concluída` depois que o responsável pelo projeto confirmar que os critérios foram atendidos.
 
+_Última atualização: 02/11/2026._
+
 ## Visão geral
 
 | # | Etapa | Estado | Depende de |
 | --- | --- | --- | --- |
 | 1 | Fundação do projeto | **Concluída** (confirmada em 01/11/2026) | — |
-| 2 | PostgreSQL e EF Core | **Pendente (próxima)** | 1 |
+| 2 | PostgreSQL e EF Core | **Em andamento** (Passos 2.1 a 2.5 feitos; falta o 2.6) | 1 |
 | 3 | Identity e autorização | Pendente | 2 |
 | 4 | Cadastro de encomendas | Pendente | 3 |
 | 5 | Listagem, pesquisa e filtros | Pendente | 4 |
@@ -31,6 +33,14 @@ Legenda de estado: `Pendente` · `Em andamento` · `Aguardando validação` · `
 ### Etapa 2 — PostgreSQL e EF Core
 - Acesso ao PostgreSQL, segredos de desenvolvimento, `DbContext`, primeiras entidades, migrações.
 - **Critério:** a aplicação acessa o banco local e as migrações funcionam.
+- **Passos:**
+  - 2.1 PostgreSQL local em Docker e banco de desenvolvimento — feito (relato).
+  - 2.2 Provedor Npgsql e ferramentas do EF Core — feito (build sem erros nem avisos).
+  - 2.3 String de conexão no User Secrets — feito (relato).
+  - 2.4 Entidade `Package` e `AppDbContext` — feito (relato; commit feito).
+  - 2.5 Migração `InitialCreate` criada, revisada e aplicada — feito (tabela vista no DBeaver).
+  - 2.6 Validar o acesso ao banco **pela aplicação em execução** — **pendente**.
+- **Estado:** Em andamento. Detalhes em `checkpoints/STEP-02.md`.
 
 ### Etapa 3 — Identity e autorização
 - ASP.NET Core Identity, login/logout, papéis `Operator` e `Admin`, sem cadastro público, criação segura do primeiro administrador.

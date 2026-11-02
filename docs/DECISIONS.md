@@ -2,7 +2,7 @@
 
 Cada decisão registra: contexto, alternativas, motivo, consequências e etapa/data. Mudanças de decisão devem ser **adicionadas** (sem apagar o histórico).
 
-Estados: `Fixada` (vem do prompt do projeto) · `Proposta` (aguardando confirmação) · `Substituída`.
+Estados: `Fixada` (vem do prompt do projeto ou foi adotada e confirmada) · `Proposta` (aguardando confirmação) · `Substituída`.
 
 ---
 
@@ -25,10 +25,12 @@ Estados: `Fixada` (vem do prompt do projeto) · `Proposta` (aguardando confirma�
 - **Alternativas:** nome em português (ex.: `Encomendas`), projeto único sem pasta `src/`.
 - **Motivo:** convenção comum, separa código de testes, escala sem reorganizar.
 - **Consequências:** renomear depois custa trabalho; se preferir outro nome, altere **antes** de executar os comandos.
+- **Observação (02/11/2026):** o log de build da Etapa 2 mostrou os projetos em `CondoPackages.Web/` e `CondoPackages.Tests/` **na raiz** do repositório local. A divergência com esta decisão **não foi resolvida**; verificar com `ls` e registrar aqui a conclusão (corrigir a documentação ou mover os projetos).
 
 ## D-004 — Idioma
 - **Estado:** Fixada (confirmada na validação da Etapa 1, 01/11/2026). **Etapa:** 1.
 - **Decisão:** identificadores de código em inglês (`Package`, `Apartment`, `RecipientName`, como no modelo do prompt); interface e documentação em português do Brasil.
+- **Complemento:** mensagens de commit, ver D-014.
 
 ## D-005 — Formato do arquivo de solução: `.slnx`
 - **Estado:** Fixada (confirmada na validação da Etapa 1, 01/11/2026). **Etapa:** 1 (01/11/2026).
@@ -47,6 +49,62 @@ Estados: `Fixada` (vem do prompt do projeto) · `Proposta` (aguardando confirma�
 - **Contexto:** o responsável usa JetBrains Rider. O Rider cria a pasta `.idea/` e agrupamentos visuais (como `config`) na árvore de projetos.
 - **Decisão:** esses itens são do IDE e não fazem parte da arquitetura. O projeto não depende de um IDE específico: tudo funciona com `dotnet` na linha de comando.
 - **Observação:** a árvore do Rider mostrou arquivos soltos (`nunit.engine*.dll`, `NUnit3.TestAdapter.*`, `testcentric*.dll`) e uma pasta `net8.0` no projeto de testes. O responsável os considerou um comportamento do Rider; **não foram investigados** e não foi verificado se entraram no commit. Se houver dúvida, ver `docs/PROGRESS.md` (Problemas pendentes).
+
+## D-008 — Provedor do EF Core para PostgreSQL: Npgsql
+- **Estado:** Fixada (adotada e implementada pelo responsável). **Etapa:** 2 (02/11/2026).
+- **Contexto:** o EF Core precisa de um provedor específico por banco.
+- **Decisão:** `Npgsql.EntityFrameworkCore.PostgreSQL`, linha `10.x` (versão em uso: 10.0.3, que traz o EF Core 10.0.4).
+- **Alternativas:** Npgsql puro ou Dapper (sem migrações automáticas; o roadmap exige migrações).
+- **Motivo:** provedor open source padrão para PostgreSQL, alinhado à linha do EF Core 10.
+- **Consequências:** a linha `11.0.0-preview` **não será usada** (mesmo critério da D-002). Atualizações devem permanecer na linha 10.x.
+
+## D-009 — Nomes de tabelas e colunas em snake_case
+- **Estado:** Fixada (adotada e implementada pelo responsável). **Etapa:** 2 (02/11/2026).
+- **Contexto:** por padrão, o EF Core usa o nome do `DbSet` e das propriedades (`Packages`, `RecipientName`). O PostgreSQL converte identificadores sem aspas para minúsculas, então nomes em PascalCase exigem aspas em todo SQL escrito à mão.
+- **Decisão:** `EFCore.NamingConventions` com `UseSnakeCaseNamingConvention()` no registro do `DbContext` (`packages`, `recipient_name`, `pk_packages`).
+- **Alternativas:** manter PascalCase; mapear nomes manualmente com `ToTable`/`HasColumnName`.
+- **Motivo:** convenção da comunidade PostgreSQL; SQL e `psql` mais legíveis; sem mapeamento manual.
+- **Consequências:** o plugin é **mantido pela comunidade**, sem suporte da Microsoft. O pacote correto é `EFCore.NamingConventions`; **não** usar o similar `EntityFrameworkCore.NamingConventions`, depreciado. A decisão foi tomada **antes da primeira migração**; adicionar ou remover a convenção depois gera uma migração que renomeia tudo e recria chaves primárias. As tabelas do Identity (Etapa 3) também ficarão em snake_case.
+
+## D-010 — Configuração das entidades dentro do `OnModelCreating`
+- **Estado:** Fixada (decidida pelo responsável). **Etapa:** 2 (02/11/2026).
+- **Contexto:** há uma única entidade; o `ARCHITECTURE.md` não previa classes de configuração separadas.
+- **Decisão:** configurar propriedades diretamente no `OnModelCreating` do `AppDbContext`.
+- **Alternativa:** uma classe `IEntityTypeConfiguration<T>` por entidade, registrada com `ApplyConfigurationsFromAssembly`.
+- **Motivo:** menor estrutura enquanto o modelo é pequeno.
+- **Consequências:** migrar para classes separadas quando o método crescer (provável na Etapa 7, com `AuditEvent`, ou na Etapa 3, com o Identity). A migração entre os estilos é mecânica e **não altera o esquema**. Se o `PROMPT.md` exigir uma estrutura específica (por exemplo, `Data/Configurations`), ele prevalece.
+
+## D-011 — PostgreSQL local em Docker; usuário `postgres` somente no desenvolvimento
+- **Estado:** Fixada (decidida pelo responsável). **Etapa:** 2 (02/11/2026).
+- **Contexto:** o responsável já mantém PostgreSQL em Docker, publicado em `localhost:5432`, com o banco `condopackages_dev`.
+- **Decisão:** usar esse contêiner no desenvolvimento, com o superusuário `postgres`.
+- **Alternativas:** instalador nativo; usuário dedicado de privilégio limitado (`condo_dev`), recomendado pelo assistente e **não adotado**.
+- **Motivo:** simplicidade no ambiente local.
+- **Consequências:** o superusuário é aceitável **só em desenvolvimento local**. Produção (Etapa 10) deve usar um usuário limitado ao próprio banco e uma senha nova. A senha atual de desenvolvimento é reaproveitada de um projeto antigo e foi compartilhada em uma conversa: **não reutilizar** fora da máquina local. Versão do PostgreSQL da imagem: não informada. Sem volume confirmado: os dados podem ser perdidos se o contêiner for removido (aceitável no desenvolvimento).
+
+## D-012 — String de conexão no User Secrets, chave `ConnectionStrings:Default`
+- **Estado:** Fixada (decidida pelo responsável). **Etapa:** 2 (02/11/2026).
+- **Contexto:** a string de conexão contém senha e não pode ir para o repositório.
+- **Decisão:** guardar no User Secrets (fora do repositório) com a chave `ConnectionStrings:Default`; o código lê com `GetConnectionString("Default")` e falha com mensagem clara se ela não existir. Host `localhost`, não o IP do contêiner (`172.17.0.2`), que pode mudar.
+- **Alternativas:** `appsettings.json` (iria para o Git); nome `DefaultConnection` (costume dos templates, mas não exigido pelo framework).
+- **Consequências:** o User Secrets só é carregado em `Development` e **não é um cofre** (texto puro na máquina). Em produção, usar variáveis de ambiente (`ConnectionStrings__Default`), na Etapa 10.
+
+## D-013 — `dotnet-ef` como ferramenta global, sem manifest
+- **Estado:** Fixada (decidida pelo responsável). **Etapa:** 2 (02/11/2026).
+- **Contexto:** o assistente recomendou ferramenta local com `dotnet new tool-manifest` (versão fixada no repositório); o responsável preferiu a instalação global.
+- **Decisão:** `dotnet-ef` global, versão 10.0.14.
+- **Consequências:** a versão da ferramenta **não é versionada** no repositório e fica por conta de cada máquina; deve permanecer na linha 10.x, igual ou mais nova que o EF Core do projeto. O `README.md` documenta a instalação.
+
+## D-014 — Mensagens de commit em português do Brasil
+- **Estado:** Fixada (decidida pelo responsável). **Etapa:** 2 (02/11/2026).
+- **Decisão:** mensagens de commit em português do Brasil, com o prefixo do Conventional Commits em inglês (`feat:`, `docs:`, `chore:`...). Complementa a D-004.
+- **Observação:** o commit da Etapa 1 foi sugerido em inglês, então o histórico tem os dois idiomas.
+
+## D-015 — Modelo inicial de `Package` (provisório)
+- **Estado:** Proposta (aguardando comparação com o `PROMPT.md`). **Etapa:** 2 (02/11/2026).
+- **Decisão:** campos `Id`, `Apartment` (máx. 20), `RecipientName` (máx. 200), `ReceivedAtUtc` e `Status` (`Pending`, `Delivered`, `Cancelled`). Os tamanhos foram escolhidos pelo assistente e **não** vêm de regra de negócio.
+- **Escolhas embutidas:** `Status` gravado como **texto** (legível no banco; reordenar o enum não corrompe dados antigos); datas em **UTC** com sufixo `Utc` no nome, coerente com o armazenamento em UTC já previsto nas decisões pendentes.
+- **Consequências:** campos como quem retirou, justificativa de cancelamento, usuário que registrou e controle de concorrência entram nas Etapas 3, 4 e 6, com novas migrações. O `PROMPT.md` pode exigir campos diferentes; qualquer divergência deve ser registrada aqui.
 
 ---
 
