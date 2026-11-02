@@ -1,6 +1,6 @@
 # Handoff — retomada em nova conversa
 
-_Última atualização: 02/11/2026 — Etapas 1 e 2 concluídas; Etapa 3 ainda não iniciada._
+_Última atualização: 02/11/2026 — Etapas 1 e 2 concluídas; Etapa 3 com a abordagem acordada (Passo 3.1), ainda sem código._
 
 ## 1. Objetivo do projeto
 
@@ -112,11 +112,15 @@ Os User Secrets só são carregados no ambiente `Development`.
 
 Iniciar a **Etapa 3 — Identity e autorização**, em passos pequenos, parando ao final de cada um.
 
-Sugestão para o primeiro passo (**proposta, a confirmar**): explicar o que o Identity muda no projeto (o `AppDbContext` passaria a herdar de `IdentityDbContext`, com chamada a `base.OnModelCreating`), escolher a classe de usuário, definir o pacote do Identity com versão compatível com o EF Core do projeto (consultar a documentação atual) e só então criar a migração, **revisando-a antes de aplicar**.
+**Passo 3.1 (abordagem acordada em 02/11/2026, ainda **não** registrada em `DECISIONS.md`):** usar o **núcleo do Identity** (`AddIdentity` com os stores do EF Core) e escrever um `AccountController` próprio, com view de login em MVC. **Não** usar a interface pronta do Identity (`Microsoft.AspNetCore.Identity.UI`), porque ela é baseada em Razor Pages (o projeto exige MVC) e traz páginas de cadastro público (proibido pelo prompt). Resultado esperado: só login e logout, sem cadastro público.
+
+Antes de qualquer código ou versão de pacote, o assistente deve **conferir a documentação oficial atual do .NET 10** (o Identity mudou em versões recentes; o `.csproj` tem `Npgsql` e `Design` com versão exata `[10.0.3]`, que devem ser alinhados às versões do Identity). Depois de confirmar, registrar a abordagem como **D-016** em `DECISIONS.md`.
+
+**Passo 3.2 (proposta):** classe de usuário e mudança do `AppDbContext` (herdar de `IdentityDbContext`, com chamada a `base.OnModelCreating`), manter snake_case (D-009), criar a migração e **revisá-la antes de aplicar**. Parar ao final de cada passo.
 
 ## 12. Como continuar em uma conversa nova
 
-1. Enviar ao assistente: o `PROMPT.md` completo, este `HANDOFF.md`, `docs/checkpoints/STEP-02.md`, `docs/PROGRESS.md`, `docs/ROADMAP.md`, `CondoPackages.Web/CondoPackages.Web.csproj`, `CondoPackages.Web/Program.cs`, `CondoPackages.Web/Data/AppDbContext.cs` e a saída de `ls` na raiz do repositório.
+1. Enviar ao assistente: o `PROMPT.md` completo, este `HANDOFF.md`, `docs/checkpoints/STEP-02.md`, `docs/PROGRESS.md`, `docs/ROADMAP.md`, `CondoPackages.Web/CondoPackages.Web.csproj`, `CondoPackages.Web/Program.cs`, `CondoPackages.Web/Data/AppDbContext.cs`, `docs/DECISIONS.md` (para registrar o D-016) e a saída de `ls` na raiz do repositório.
 2. Pedir que leia o estado documentado, identifique a próxima tarefa, **não repita as Etapas 1 e 2** e destaque qualquer contradição entre os documentos e o código enviado.
-3. Mensagem sugerida: "Leia o PROMPT.md e o HANDOFF.md. As Etapas 1 e 2 estão concluídas. Comece a Etapa 3 (Identity e autorização), em passos pequenos, e pare ao final de cada passo para minha confirmação."
+3. Mensagem sugerida: "Leia o PROMPT.md e o HANDOFF.md. As Etapas 1 e 2 estão concluídas. Na Etapa 3 já acordamos usar o núcleo do Identity com AccountController próprio (seção 11). Confira a documentação atual do .NET 10, registre o D-016 e comece pelo Passo 3.2, em passos pequenos, parando ao final de cada passo para minha confirmação."
 4. Nunca enviar senhas, tokens ou strings de conexão reais.
