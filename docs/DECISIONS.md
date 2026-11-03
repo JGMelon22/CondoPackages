@@ -1,12 +1,15 @@
 # Registro de decisões
 
-Cada decisão registra: contexto, alternativas, motivo, consequências e etapa/data. Mudanças de decisão devem ser **adicionadas** (sem apagar o histórico).
+Cada decisão registra: contexto, alternativas, motivo, consequências e etapa/data. Mudanças de decisão devem ser
+**adicionadas** (sem apagar o histórico).
 
-Estados: `Fixada` (vem do prompt do projeto ou foi adotada e confirmada) · `Proposta` (aguardando confirmação) · `Substituída`.
+Estados: `Fixada` (vem do prompt do projeto ou foi adotada e confirmada) · `Proposta` (aguardando confirmação) ·
+`Substituída`.
 
 ---
 
 ## D-001 — Aplicação monolítica MVC com Controllers + Views
+
 - **Estado:** Fixada (requisito do projeto). **Etapa:** 1.
 - **Contexto:** sistema simples de portaria, usado por poucos usuários.
 - **Alternativas:** Razor Pages, API + SPA (React/Angular/Vue).
@@ -14,122 +17,207 @@ Estados: `Fixada` (vem do prompt do projeto ou foi adotada e confirmada) · `Pro
 - **Consequências:** sem API independente nem frontend separado, a menos que haja aprovação de mudança de escopo.
 
 ## D-002 — .NET 10 (LTS)
+
 - **Estado:** Fixada (versão pedida); suporte verificado. **Etapa:** 1 (01/11/2026).
 - **Contexto:** o projeto exige ASP.NET Core 10.
-- **Verificado em fonte oficial:** .NET 10 é LTS, lançado em 11/11/2025, com suporte até 14/11/2028 (https://dotnet.microsoft.com/platform/support-policy). Uma prévia do .NET 11 existe, mas não é indicada para produção e **não será usada**.
+- **Verificado em fonte oficial:** .NET 10 é LTS, lançado em 11/11/2025, com suporte até 14/11/2028
+  (https://dotnet.microsoft.com/platform/support-policy). Uma prévia do .NET 11 existe, mas não é indicada para produção
+  e **não será usada**.
 - **Consequências:** qualquer SDK `10.0.x` serve. Pacotes devem ser compatíveis com `net10.0`.
 
 ## D-003 — Nome do projeto e organização de pastas
-- **Estado:** Fixada (confirmada na validação da Etapa 1, 01/11/2026); **esclarecida em 02/11/2026** (ver "Revisões", abaixo). **Etapa:** 1.
+
+- **Estado:** Fixada (confirmada na validação da Etapa 1, 01/11/2026); **esclarecida em 02/11/2026** (ver "Revisões",
+  abaixo). **Etapa:** 1.
 - **Decisão:** solução `CondoPackages`, com `src/CondoPackages.Web` e `tests/CondoPackages.Tests`.
 - **Alternativas:** nome em português (ex.: `Encomendas`), projeto único sem pasta `src/`.
 - **Motivo:** convenção comum, separa código de testes, escala sem reorganizar.
 - **Consequências:** renomear depois custa trabalho; se preferir outro nome, altere **antes** de executar os comandos.
-- **Observação (02/11/2026):** o log de build da Etapa 2 mostrou os projetos em `CondoPackages.Web/` e `CondoPackages.Tests/` **na raiz** do repositório local. Divergência esclarecida: ver a revisão do D-003 abaixo.
+- **Observação (02/11/2026):** o log de build da Etapa 2 mostrou os projetos em `CondoPackages.Web/` e
+  `CondoPackages.Tests/` **na raiz** do repositório local. Divergência esclarecida: ver a revisão do D-003 abaixo.
 
 ## D-004 — Idioma
+
 - **Estado:** Fixada (confirmada na validação da Etapa 1, 01/11/2026). **Etapa:** 1.
-- **Decisão:** identificadores de código em inglês (`Package`, `Apartment`, `RecipientName`, como no modelo do prompt); interface e documentação em português do Brasil.
+- **Decisão:** identificadores de código em inglês (`Package`, `Apartment`, `RecipientName`, como no modelo do prompt);
+  interface e documentação em português do Brasil.
 - **Complemento:** mensagens de commit, ver D-014.
 
 ## D-005 — Formato do arquivo de solução: `.slnx`
+
 - **Estado:** Fixada (confirmada na validação da Etapa 1, 01/11/2026). **Etapa:** 1 (01/11/2026).
-- **Contexto:** a partir do .NET 10, `dotnet new sln` gera `.slnx` por padrão (https://learn.microsoft.com/en-us/dotnet/core/compatibility/sdk/10.0/dotnet-new-sln-slnx-default).
+- **Contexto:** a partir do .NET 10, `dotnet new sln` gera `.slnx` por padrão
+  (https://learn.microsoft.com/en-us/dotnet/core/compatibility/sdk/10.0/dotnet-new-sln-slnx-default).
 - **Alternativa:** `dotnet new sln --format sln` (formato clássico).
 - **Motivo:** é o padrão atual do SDK, em XML legível e com diffs menores.
 - **Consequências:** ferramentas muito antigas podem não abrir `.slnx`; o SDK e editores atuais suportam.
 
 ## D-006 — Projeto de testes referencia o projeto Web
+
 - **Estado:** Fixada (confirmada na validação da Etapa 1, 01/11/2026). **Etapa:** 1.
 - **Motivo:** permitirá testar regras e, nas etapas seguintes, a aplicação completa.
-- **Consequências:** pacotes de teste adicionais (ex.: testes de integração, Testcontainers) só entram quando houver necessidade, com justificativa.
+- **Consequências:** pacotes de teste adicionais (ex.: testes de integração, Testcontainers) só entram quando houver
+  necessidade, com justificativa.
 
 ## D-007 — IDE e arquivos de IDE
+
 - **Estado:** Fixada. **Etapa:** 1 (01/11/2026).
-- **Contexto:** o responsável usa JetBrains Rider. O Rider cria a pasta `.idea/` e agrupamentos visuais (como `config`) na árvore de projetos.
-- **Decisão:** esses itens são do IDE e não fazem parte da arquitetura. O projeto não depende de um IDE específico: tudo funciona com `dotnet` na linha de comando.
-- **Observação:** a árvore do Rider mostrou arquivos soltos (`nunit.engine*.dll`, `NUnit3.TestAdapter.*`, `testcentric*.dll`) e uma pasta `net8.0` no projeto de testes. O responsável os considerou um comportamento do Rider; **não foram investigados** e não foi verificado se entraram no commit. Se houver dúvida, ver `docs/PROGRESS.md` (Problemas pendentes).
+- **Contexto:** o responsável usa JetBrains Rider. O Rider cria a pasta `.idea/` e agrupamentos visuais (como `config`)
+  na árvore de projetos.
+- **Decisão:** esses itens são do IDE e não fazem parte da arquitetura. O projeto não depende de um IDE específico: tudo
+  funciona com `dotnet` na linha de comando.
+- **Observação:** a árvore do Rider mostrou arquivos soltos (`nunit.engine*.dll`, `NUnit3.TestAdapter.*`,
+  `testcentric*.dll`) e uma pasta `net8.0` no projeto de testes. O responsável os considerou um comportamento do Rider;
+  **não foram investigados** e não foi verificado se entraram no commit. Se houver dúvida, ver `docs/PROGRESS.md`
+  (Problemas pendentes).
 
 ## D-008 — Provedor do EF Core para PostgreSQL: Npgsql
+
 - **Estado:** Fixada (adotada e implementada pelo responsável). **Etapa:** 2 (02/11/2026).
 - **Contexto:** o EF Core precisa de um provedor específico por banco.
 - **Decisão:** `Npgsql.EntityFrameworkCore.PostgreSQL`, linha `10.x` (versão em uso: 10.0.3, que traz o EF Core 10.0.4).
 - **Alternativas:** Npgsql puro ou Dapper (sem migrações automáticas; o roadmap exige migrações).
 - **Motivo:** provedor open source padrão para PostgreSQL, alinhado à linha do EF Core 10.
-- **Consequências:** a linha `11.0.0-preview` **não será usada** (mesmo critério da D-002). Atualizações devem permanecer na linha 10.x.
+- **Consequências:** a linha `11.0.0-preview` **não será usada** (mesmo critério da D-002). Atualizações devem
+  permanecer na linha 10.x.
 
 ## D-009 — Nomes de tabelas e colunas em snake_case
+
 - **Estado:** Fixada (adotada e implementada pelo responsável). **Etapa:** 2 (02/11/2026).
-- **Contexto:** por padrão, o EF Core usa o nome do `DbSet` e das propriedades (`Packages`, `RecipientName`). O PostgreSQL converte identificadores sem aspas para minúsculas, então nomes em PascalCase exigem aspas em todo SQL escrito à mão.
-- **Decisão:** `EFCore.NamingConventions` com `UseSnakeCaseNamingConvention()` no registro do `DbContext` (`packages`, `recipient_name`, `pk_packages`).
+- **Contexto:** por padrão, o EF Core usa o nome do `DbSet` e das propriedades (`Packages`, `RecipientName`). O
+  PostgreSQL converte identificadores sem aspas para minúsculas, então nomes em PascalCase exigem aspas em todo SQL
+  escrito à mão.
+- **Decisão:** `EFCore.NamingConventions` com `UseSnakeCaseNamingConvention()` no registro do `DbContext` (`packages`,
+  `recipient_name`, `pk_packages`).
 - **Alternativas:** manter PascalCase; mapear nomes manualmente com `ToTable`/`HasColumnName`.
 - **Motivo:** convenção da comunidade PostgreSQL; SQL e `psql` mais legíveis; sem mapeamento manual.
-- **Consequências:** o plugin é **mantido pela comunidade**, sem suporte da Microsoft. O pacote correto é `EFCore.NamingConventions` (versão em uso: 10.0.1); **não** usar o similar `EntityFrameworkCore.NamingConventions`, depreciado. A decisão foi tomada **antes da primeira migração**; adicionar ou remover a convenção depois gera uma migração que renomeia tudo e recria chaves primárias. As tabelas do Identity (Etapa 3) também ficarão em snake_case.
+- **Consequências:** o plugin é **mantido pela comunidade**, sem suporte da Microsoft. O pacote correto é
+  `EFCore.NamingConventions` (versão em uso: 10.0.1); **não** usar o similar `EntityFrameworkCore.NamingConventions`,
+  depreciado. A decisão foi tomada **antes da primeira migração**; adicionar ou remover a convenção depois gera uma
+  migração que renomeia tudo e recria chaves primárias. As tabelas do Identity (Etapa 3) também ficarão em snake_case.
 
 ## D-010 — Configuração das entidades dentro do `OnModelCreating`
-- **Estado:** Fixada (decidida pelo responsável); **compatibilidade com o prompt confirmada em 02/11/2026** (ver "Revisões"). **Etapa:** 2 (02/11/2026).
+
+- **Estado:** Fixada (decidida pelo responsável); **compatibilidade com o prompt confirmada em 02/11/2026** (ver
+  "Revisões"). **Etapa:** 2 (02/11/2026).
 - **Contexto:** há uma única entidade; o `ARCHITECTURE.md` não previa classes de configuração separadas.
 - **Decisão:** configurar propriedades diretamente no `OnModelCreating` do `AppDbContext`.
-- **Alternativa:** uma classe `IEntityTypeConfiguration<T>` por entidade, registrada com `ApplyConfigurationsFromAssembly`.
+- **Alternativa:** uma classe `IEntityTypeConfiguration<T>` por entidade, registrada com
+  `ApplyConfigurationsFromAssembly`.
 - **Motivo:** menor estrutura enquanto o modelo é pequeno.
-- **Consequências:** migrar para classes separadas quando o método crescer (provável na Etapa 7, com `AuditEvent`, ou na Etapa 3, com o Identity). A migração entre os estilos é mecânica e **não altera o esquema**. Se o `PROMPT.md` exigir uma estrutura específica (por exemplo, `Data/Configurations`), ele prevalece.
+- **Consequências:** migrar para classes separadas quando o método crescer (provável na Etapa 7, com `AuditEvent`, ou na
+  Etapa 3, com o Identity). A migração entre os estilos é mecânica e **não altera o esquema**. Se o `PROMPT.md` exigir
+  uma estrutura específica (por exemplo, `Data/Configurations`), ele prevalece.
 
 ## D-011 — PostgreSQL local em Docker; usuário `postgres` somente no desenvolvimento
+
 - **Estado:** Fixada (decidida pelo responsável). **Etapa:** 2 (02/11/2026).
-- **Contexto:** o responsável já mantém PostgreSQL em Docker, publicado em `localhost:5432`, com o banco `condopackages_dev`.
+- **Contexto:** o responsável já mantém PostgreSQL em Docker, publicado em `localhost:5432`, com o banco
+  `condopackages_dev`.
 - **Decisão:** usar esse contêiner no desenvolvimento, com o superusuário `postgres`.
-- **Alternativas:** instalador nativo; usuário dedicado de privilégio limitado (`condo_dev`), recomendado pelo assistente e **não adotado**.
+- **Alternativas:** instalador nativo; usuário dedicado de privilégio limitado (`condo_dev`), recomendado pelo
+  assistente e **não adotado**.
 - **Motivo:** simplicidade no ambiente local.
-- **Consequências:** o superusuário é aceitável **só em desenvolvimento local**. Produção (Etapa 10) deve usar um usuário limitado ao próprio banco e uma senha nova. A senha atual de desenvolvimento é reaproveitada de um projeto antigo e foi compartilhada em uma conversa: **não reutilizar** fora da máquina local. Versão do PostgreSQL da imagem: não informada. Sem volume confirmado: os dados podem ser perdidos se o contêiner for removido (aceitável no desenvolvimento).
+- **Consequências:** o superusuário é aceitável **só em desenvolvimento local**. Produção (Etapa 10) deve usar um
+  usuário limitado ao próprio banco e uma senha nova. A senha atual de desenvolvimento é reaproveitada de um projeto
+  antigo e foi compartilhada em uma conversa: **não reutilizar** fora da máquina local. Versão do PostgreSQL da imagem:
+  não informada. Sem volume confirmado: os dados podem ser perdidos se o contêiner for removido (aceitável no
+  desenvolvimento).
 
 ## D-012 — String de conexão no User Secrets, chave `ConnectionStrings:Default`
+
 - **Estado:** Fixada (decidida pelo responsável). **Etapa:** 2 (02/11/2026).
 - **Contexto:** a string de conexão contém senha e não pode ir para o repositório.
-- **Decisão:** guardar no User Secrets (fora do repositório) com a chave `ConnectionStrings:Default`; o código lê com `GetConnectionString("Default")`. Host `localhost`, não o IP do contêiner (`172.17.0.2`), que pode mudar.
-- **Alternativas:** `appsettings.json` (iria para o Git); nome `DefaultConnection` (costume dos templates, mas não exigido pelo framework).
-- **Consequências:** o User Secrets só é carregado em `Development` e **não é um cofre** (texto puro na máquina). Em produção, usar variáveis de ambiente (`ConnectionStrings__Default`), na Etapa 10.
-- **Observação (02/11/2026):** o `Program.cs` enviado usa `GetConnectionString("Default")` diretamente, **sem** verificação explícita de ausência. Se o segredo não for carregado (ambiente diferente de `Development`, por exemplo), o erro vem do Npgsql/EF Core e pode não ser claro. Avaliar uma verificação com mensagem clara em etapa futura.
+- **Decisão:** guardar no User Secrets (fora do repositório) com a chave `ConnectionStrings:Default`; o código lê com
+  `GetConnectionString("Default")`. Host `localhost`, não o IP do contêiner (`172.17.0.2`), que pode mudar.
+- **Alternativas:** `appsettings.json` (iria para o Git); nome `DefaultConnection` (costume dos templates, mas não
+  exigido pelo framework).
+- **Consequências:** o User Secrets só é carregado em `Development` e **não é um cofre** (texto puro na máquina). Em
+  produção, usar variáveis de ambiente (`ConnectionStrings__Default`), na Etapa 10.
+- **Observação (02/11/2026):** o `Program.cs` enviado usa `GetConnectionString("Default")` diretamente, **sem**
+  verificação explícita de ausência. Se o segredo não for carregado (ambiente diferente de `Development`, por exemplo),
+  o erro vem do Npgsql/EF Core e pode não ser claro. Avaliar uma verificação com mensagem clara em etapa futura.
 
 ## D-013 — `dotnet-ef` como ferramenta global, sem manifest
+
 - **Estado:** Fixada (decidida pelo responsável). **Etapa:** 2 (02/11/2026).
-- **Contexto:** o assistente recomendou ferramenta local com `dotnet new tool-manifest` (versão fixada no repositório); o responsável preferiu a instalação global.
+- **Contexto:** o assistente recomendou ferramenta local com `dotnet new tool-manifest` (versão fixada no repositório);
+  o responsável preferiu a instalação global.
 - **Decisão:** `dotnet-ef` global, versão 10.0.14.
-- **Consequências:** a versão da ferramenta **não é versionada** no repositório e fica por conta de cada máquina; deve permanecer na linha 10.x, igual ou mais nova que o EF Core do projeto. O `README.md` documenta a instalação.
+- **Consequências:** a versão da ferramenta **não é versionada** no repositório e fica por conta de cada máquina; deve
+  permanecer na linha 10.x, igual ou mais nova que o EF Core do projeto. O `README.md` documenta a instalação.
 
 ## D-014 — Mensagens de commit em português do Brasil
+
 - **Estado:** Fixada (decidida pelo responsável). **Etapa:** 2 (02/11/2026).
-- **Decisão:** mensagens de commit em português do Brasil, com o prefixo do Conventional Commits em inglês (`feat:`, `docs:`, `chore:`...). Complementa a D-004.
+- **Decisão:** mensagens de commit em português do Brasil, com o prefixo do Conventional Commits em inglês (`feat:`,
+  `docs:`, `chore:`...). Complementa a D-004.
 - **Observação:** o commit da Etapa 1 foi sugerido em inglês, então o histórico tem os dois idiomas.
 
 ## D-015 — Modelo inicial de `Package` (provisório)
-- **Estado:** Proposta (comparada com o `PROMPT.md` em 02/11/2026, sem contradição; ver "Revisões"). **Etapa:** 2 (02/11/2026).
-- **Decisão:** campos `Id`, `Apartment` (máx. 20), `RecipientName` (máx. 200), `ReceivedAtUtc` e `Status` (`Pending`, `Delivered`, `Cancelled`). Os tamanhos foram escolhidos pelo assistente e **não** vêm de regra de negócio.
-- **Escolhas embutidas:** `Status` gravado como **texto** (legível no banco; reordenar o enum não corrompe dados antigos); datas em **UTC** com sufixo `Utc` no nome, coerente com o armazenamento em UTC já previsto nas decisões pendentes.
-- **Consequências:** campos como quem retirou, justificativa de cancelamento, usuário que registrou e controle de concorrência entram nas Etapas 3, 4 e 6, com novas migrações. O `PROMPT.md` pode exigir campos diferentes; qualquer divergência deve ser registrada aqui.
+
+- **Estado:** Proposta (comparada com o `PROMPT.md` em 02/11/2026, sem contradição; ver "Revisões"). **Etapa:** 2
+  (02/11/2026).
+- **Decisão:** campos `Id`, `Apartment` (máx. 20), `RecipientName` (máx. 200), `ReceivedAtUtc` e `Status` (`Pending`,
+  `Delivered`, `Cancelled`). Os tamanhos foram escolhidos pelo assistente e **não** vêm de regra de negócio.
+- **Escolhas embutidas:** `Status` gravado como **texto** (legível no banco; reordenar o enum não corrompe dados
+  antigos); datas em **UTC** com sufixo `Utc` no nome, coerente com o armazenamento em UTC já previsto nas decisões
+  pendentes.
+- **Consequências:** campos como quem retirou, justificativa de cancelamento, usuário que registrou e controle de
+  concorrência entram nas Etapas 3, 4 e 6, com novas migrações. O `PROMPT.md` pode exigir campos diferentes; qualquer
+  divergência deve ser registrada aqui.
 
 ## D-016 — Identity pelo núcleo (`AddIdentity` + EF Core) com `AccountController` próprio
 
 - **Data/etapa:** 02/11/2026 — Etapa 3 (Passo 3.1).
-- **Contexto:** a Etapa 3 exige login/logout por cookies, papéis `Operator` e `Admin` e nenhum cadastro público. O projeto é MVC (Controllers + Views), não Razor Pages.
+- **Contexto:** a Etapa 3 exige login/logout por cookies, papéis `Operator` e `Admin` e nenhum cadastro público. O
+  projeto é MVC (Controllers + Views), não Razor Pages.
 - **Alternativas consideradas:**
-  1. `AddDefaultIdentity` + `Microsoft.AspNetCore.Identity.UI`: UI pronta, mas baseada em Razor Pages e com cadastro público, o que conflita com o prompt.
-  2. `AddIdentityCore` + configuração manual de cookies, papéis e `SignInManager`: mesmo resultado, com mais configuração manual.
-  3. `AddIdentity<ApplicationUser, IdentityRole>` + `AddEntityFrameworkStores`: **escolhida**.
-  4. Autenticação própria sem Identity: descartada (o prompt exige Identity; reimplementar hash de senha e bloqueio aumenta o risco).
+    1. `AddDefaultIdentity` + `Microsoft.AspNetCore.Identity.UI`: UI pronta, mas baseada em Razor Pages e com cadastro
+       público, o que conflita com o prompt.
+    2. `AddIdentityCore` + configuração manual de cookies, papéis e `SignInManager`: mesmo resultado, com mais
+       configuração manual.
+    3. `AddIdentity<ApplicationUser, IdentityRole>` + `AddEntityFrameworkStores`: **escolhida**.
+    4. Autenticação própria sem Identity: descartada (o prompt exige Identity; reimplementar hash de senha e bloqueio
+       aumenta o risco).
 - **Decisão:** opção 3, sem o pacote `Identity.UI`. Controller e views de login/logout escritos no projeto.
-- **Motivo:** mantém MVC, não traz páginas de cadastro público e usa os recursos nativos do Identity (hash de senha, bloqueio, papéis).
-- **Consequências:** precisamos implementar manualmente o login (bloqueio por tentativas com `lockoutOnFailure`, anti-forgery, validação de `returnUrl` local), a criação de usuários (Etapa 8) e, se necessário, os token providers (`AddDefaultTokenProviders`). Passkeys do .NET 10 não serão usados (esquema versão 3 não habilitado); reavaliável. Versão do pacote do Identity deve ficar alinhada às do EF Core/Npgsql/Design.
+- **Motivo:** mantém MVC, não traz páginas de cadastro público e usa os recursos nativos do Identity (hash de senha,
+  bloqueio, papéis).
+- **Consequências:** precisamos implementar manualmente o login (bloqueio por tentativas com `lockoutOnFailure`,
+  anti-forgery, validação de `returnUrl` local), a criação de usuários (Etapa 8) e, se necessário, os token providers
+  (`AddDefaultTokenProviders`). Passkeys do .NET 10 não serão usados (esquema versão 3 não habilitado); reavaliável.
+  Versão do pacote do Identity deve ficar alinhada às do EF Core/Npgsql/Design.
 - **Verificação:** documentação consultada em 02/11/2026 (Learn: configuração do Identity e `IdentityDbContext`).
 
 ## D-017 — Tabelas do Identity mantêm os nomes padrão do framework (`AspNet*`)
 
 - **Data/etapa:** 03/11/2026 — Etapa 3 (Passo 3.3).
-- **Contexto:** o `IdentityDbContext` nomeia suas tabelas explicitamente, e a convenção snake_case (D-009, `EFCore.NamingConventions`) não sobrescreve nomes explícitos. A migração `AddIdentity` gerou colunas e constraints em snake_case, mas tabelas em PascalCase (`AspNetUsers`, `AspNetRoles` etc.).
+- **Contexto:** o `IdentityDbContext` nomeia suas tabelas explicitamente, e a convenção snake_case (D-009,
+  `EFCore.NamingConventions`) não sobrescreve nomes explícitos. A migração `AddIdentity` gerou colunas e constraints em
+  snake_case, mas tabelas em PascalCase (`AspNetUsers`, `AspNetRoles` etc.).
 - **Alternativas consideradas:** renomear as 7 tabelas com `ToTable(...)` no `OnModelCreating`, para `asp_net_*`.
 - **Decisão:** manter os nomes padrão do Identity (exceção ao D-009 apenas para nomes de tabela).
 - **Motivo:** segue o padrão do framework, evita configuração extra e mantém a documentação oficial aplicável.
-- **Consequências:** nomenclatura mista no banco; consultas SQL manuais precisam de aspas duplas nas tabelas do Identity. Renomear depois exige nova migração.
+- **Consequências:** nomenclatura mista no banco; consultas SQL manuais precisam de aspas duplas nas tabelas do
+  Identity. Renomear depois exige nova migração.
 - **Esquema:** versão padrão do Identity; migração revisada, sem tabela de passkeys.
+
+## D-018 — Login por nome de usuário, política de senha e cookie
+
+- **Data/etapa:** 03/11/2026 — Etapa 3 (Passo 3.4).
+- **Contexto:** o prompt não exige e-mail para os funcionários e pede cookies seguros e proteção contra tentativas
+  excessivas de login.
+- **Decisão:** login por **nome de usuário** (e-mail opcional, não coletado); senha com mínimo de **10 caracteres**
+  mantendo as exigências padrão de composição; bloqueio após **5 tentativas** por **5 minutos** (valores padrão,
+  explícitos); cookie com expiração de **12 horas** com renovação deslizante; `SecurePolicy = Always` fora do ambiente
+  `Development`.
+- **Alternativas consideradas:** login por e-mail; senha com mínimo de 6 (padrão); cookie de 14 dias (padrão);
+  "lembrar-me" persistente.
+- **Motivo:** menor coleta de dados; computador compartilhado na portaria justifica sessão curta e sem "lembrar-me";
+  senha mais longa reduz risco de adivinhação.
+- **Consequências:** o bloqueio depende de `lockoutOnFailure: true` no login; na hospedagem (Render) será preciso
+  configurar forwarded headers (Etapa 10); sem e-mail, a redefinição de senha será feita por um administrador (Etapa 8).
+  Valores ajustáveis, com novo registro.
 
 ---
 
@@ -138,7 +226,10 @@ Estados: `Fixada` (vem do prompt do projeto ou foi adotada e confirmada) · `Pro
 ### Revisão do D-003 — Estrutura de pastas (02/11/2026, fim da Etapa 2)
 
 - **Decisão original:** solução `CondoPackages`, com `src/CondoPackages.Web` e `tests/CondoPackages.Tests`.
-- **Esclarecimento:** `src/` e `tests/` existem como **pastas de solução** (agrupamento lógico dentro do `CondoPackages.slnx`, exibido no Solution Explorer do Rider) e **não como diretórios no disco**. O `ls` na raiz do repositório mostra o disco: `CondoPackages.Web/`, `CondoPackages.Tests/`, `CondoPackages.slnx` e `docs/` diretamente na raiz. O prompt não prescreve estrutura de pastas.
+- **Esclarecimento:** `src/` e `tests/` existem como **pastas de solução** (agrupamento lógico dentro do
+  `CondoPackages.slnx`, exibido no Solution Explorer do Rider) e **não como diretórios no disco**. O `ls` na raiz do
+  repositório mostra o disco: `CondoPackages.Web/`, `CondoPackages.Tests/`, `CondoPackages.slnx` e `docs/` diretamente
+  na raiz. O prompt não prescreve estrutura de pastas.
 - **Evidência (conteúdo do `.slnx`, colado em 02/11/2026):**
 
   ```xml
@@ -153,29 +244,40 @@ Estados: `Fixada` (vem do prompt do projeto ou foi adotada e confirmada) · `Pro
   ```
 
 - **Alternativas consideradas:**
-  - A) Manter o layout atual (agrupamento lógico na solução, projetos na raiz do disco) e documentar a distinção.
-  - B) Mover os projetos fisicamente para `src/` e `tests/` (exigiria ajustar o `.slnx`, o `ProjectReference` do projeto de testes e a configuração do Rider).
+    - A) Manter o layout atual (agrupamento lógico na solução, projetos na raiz do disco) e documentar a distinção.
+    - B) Mover os projetos fisicamente para `src/` e `tests/` (exigiria ajustar o `.slnx`, o `ProjectReference` do
+      projeto de testes e a configuração do Rider).
 - **Decisão (confirmada pelo responsável em 02/11/2026):** alternativa A.
 - **Motivo:** mantém a organização visual desejada sem mexer em arquivos de solução e referências, sem perda funcional.
-- **Consequências:** na documentação, caminhos de arquivos e comandos usam o disco (`CondoPackages.Web/...`, `--project CondoPackages.Web`); `src/` e `tests/` só se referem ao agrupamento na solução. Quem clonar o repositório não verá essas duas pastas. Mover os projetos fisicamente continua possível no futuro.
+- **Consequências:** na documentação, caminhos de arquivos e comandos usam o disco (`CondoPackages.Web/...`,
+  `--project CondoPackages.Web`); `src/` e `tests/` só se referem ao agrupamento na solução. Quem clonar o repositório
+  não verá essas duas pastas. Mover os projetos fisicamente continua possível no futuro.
 
 ### Revisão do D-015 — Modelo inicial de `Package` (02/11/2026, fim da Etapa 2)
 
-- **Contexto:** o modelo foi proposto sem que o `PROMPT.md` tivesse chegado à conversa. Em 02/11/2026 ele foi comparado com o §6.1 do prompt.
-- **Resultado:** sem contradição. O modelo atual é um subconjunto coerente dos campos "iniciais sugeridos". Está em `CondoPackages.Web/Models/Packages/Package.cs` e `PackageStatus.cs` (namespace `CondoPackages.Web.Models.Packages`).
-- **Campos atuais:** `Id`, `Apartment` (máx. 20), `RecipientName` (máx. 200), `ReceivedAtUtc` e `Status` (`Pending`, `Delivered`, `Cancelled`). O prompt não define tamanhos; estes foram escolhas da Etapa 2.
+- **Contexto:** o modelo foi proposto sem que o `PROMPT.md` tivesse chegado à conversa. Em 02/11/2026 ele foi comparado
+  com o §6.1 do prompt.
+- **Resultado:** sem contradição. O modelo atual é um subconjunto coerente dos campos "iniciais sugeridos". Está em
+  `CondoPackages.Web/Models/Packages/Package.cs` e `PackageStatus.cs` (namespace `CondoPackages.Web.Models.Packages`).
+- **Campos atuais:** `Id`, `Apartment` (máx. 20), `RecipientName` (máx. 200), `ReceivedAtUtc` e `Status` (`Pending`,
+  `Delivered`, `Cancelled`). O prompt não define tamanhos; estes foram escolhas da Etapa 2.
 - **Campos adiados:**
-  - `Carrier`, `TrackingCode`, `Description` — Etapa 4.
-  - `ReceivedByUserId` — depende do Identity (Etapas 3 e 4).
-  - `DeliveredAt`, `DeliveredByUserId`, `CollectedByName` e o token de concorrência — Etapa 6.
-  - Índices úteis às consultas — Etapa 5.
-- **`Status` gravado como texto** (`HasConversion<string>()`): o banco fica legível. Custo: renomear um membro do enum no futuro exige uma migração de dados.
-- **Atenção:** preencher `ReceivedAtUtc` com `DateTime.UtcNow`; o Npgsql rejeita `DateTime` que não seja UTC em `timestamp with time zone`.
+    - `Carrier`, `TrackingCode`, `Description` — Etapa 4.
+    - `ReceivedByUserId` — depende do Identity (Etapas 3 e 4).
+    - `DeliveredAt`, `DeliveredByUserId`, `CollectedByName` e o token de concorrência — Etapa 6.
+    - Índices úteis às consultas — Etapa 5.
+- **`Status` gravado como texto** (`HasConversion<string>()`): o banco fica legível. Custo: renomear um membro do enum
+  no futuro exige uma migração de dados.
+- **Atenção:** preencher `ReceivedAtUtc` com `DateTime.UtcNow`; o Npgsql rejeita `DateTime` que não seja UTC em
+  `timestamp with time zone`.
 - **Estado:** continua **provisório** até as Etapas 4 a 6, mas não está mais pendente de comparação com o prompt.
 
 ### Confirmação do D-010 — Configuração inline no `OnModelCreating` (02/11/2026)
 
-O prompt não menciona `Data/Infra` nem classes de configuração (o §5 apenas pede organização clara, sem camadas por formalidade). A decisão é compatível com o prompt. Reavaliar `IEntityTypeConfiguration<T>` (recurso nativo do EF Core, sem pacote extra) na Etapa 7, quando o `AuditEvent` entrar, ou antes, se o `OnModelCreating` crescer o suficiente para prejudicar a leitura.
+O prompt não menciona `Data/Infra` nem classes de configuração (o §5 apenas pede organização clara, sem camadas por
+formalidade). A decisão é compatível com o prompt. Reavaliar `IEntityTypeConfiguration<T>` (recurso nativo do EF Core,
+sem pacote extra) na Etapa 7, quando o `AuditEvent` entrar, ou antes, se o `OnModelCreating` crescer o suficiente para
+prejudicar a leitura.
 
 ---
 
