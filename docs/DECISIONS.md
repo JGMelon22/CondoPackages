@@ -107,6 +107,30 @@ Estados: `Fixada` (vem do prompt do projeto ou foi adotada e confirmada) · `Pro
 - **Escolhas embutidas:** `Status` gravado como **texto** (legível no banco; reordenar o enum não corrompe dados antigos); datas em **UTC** com sufixo `Utc` no nome, coerente com o armazenamento em UTC já previsto nas decisões pendentes.
 - **Consequências:** campos como quem retirou, justificativa de cancelamento, usuário que registrou e controle de concorrência entram nas Etapas 3, 4 e 6, com novas migrações. O `PROMPT.md` pode exigir campos diferentes; qualquer divergência deve ser registrada aqui.
 
+## D-016 — Identity pelo núcleo (`AddIdentity` + EF Core) com `AccountController` próprio
+
+- **Data/etapa:** 02/11/2026 — Etapa 3 (Passo 3.1).
+- **Contexto:** a Etapa 3 exige login/logout por cookies, papéis `Operator` e `Admin` e nenhum cadastro público. O projeto é MVC (Controllers + Views), não Razor Pages.
+- **Alternativas consideradas:**
+  1. `AddDefaultIdentity` + `Microsoft.AspNetCore.Identity.UI`: UI pronta, mas baseada em Razor Pages e com cadastro público, o que conflita com o prompt.
+  2. `AddIdentityCore` + configuração manual de cookies, papéis e `SignInManager`: mesmo resultado, com mais configuração manual.
+  3. `AddIdentity<ApplicationUser, IdentityRole>` + `AddEntityFrameworkStores`: **escolhida**.
+  4. Autenticação própria sem Identity: descartada (o prompt exige Identity; reimplementar hash de senha e bloqueio aumenta o risco).
+- **Decisão:** opção 3, sem o pacote `Identity.UI`. Controller e views de login/logout escritos no projeto.
+- **Motivo:** mantém MVC, não traz páginas de cadastro público e usa os recursos nativos do Identity (hash de senha, bloqueio, papéis).
+- **Consequências:** precisamos implementar manualmente o login (bloqueio por tentativas com `lockoutOnFailure`, anti-forgery, validação de `returnUrl` local), a criação de usuários (Etapa 8) e, se necessário, os token providers (`AddDefaultTokenProviders`). Passkeys do .NET 10 não serão usados (esquema versão 3 não habilitado); reavaliável. Versão do pacote do Identity deve ficar alinhada às do EF Core/Npgsql/Design.
+- **Verificação:** documentação consultada em 02/11/2026 (Learn: configuração do Identity e `IdentityDbContext`).
+
+## D-017 — Tabelas do Identity mantêm os nomes padrão do framework (`AspNet*`)
+
+- **Data/etapa:** 03/11/2026 — Etapa 3 (Passo 3.3).
+- **Contexto:** o `IdentityDbContext` nomeia suas tabelas explicitamente, e a convenção snake_case (D-009, `EFCore.NamingConventions`) não sobrescreve nomes explícitos. A migração `AddIdentity` gerou colunas e constraints em snake_case, mas tabelas em PascalCase (`AspNetUsers`, `AspNetRoles` etc.).
+- **Alternativas consideradas:** renomear as 7 tabelas com `ToTable(...)` no `OnModelCreating`, para `asp_net_*`.
+- **Decisão:** manter os nomes padrão do Identity (exceção ao D-009 apenas para nomes de tabela).
+- **Motivo:** segue o padrão do framework, evita configuração extra e mantém a documentação oficial aplicável.
+- **Consequências:** nomenclatura mista no banco; consultas SQL manuais precisam de aspas duplas nas tabelas do Identity. Renomear depois exige nova migração.
+- **Esquema:** versão padrão do Identity; migração revisada, sem tabela de passkeys.
+
 ---
 
 ## Revisões de decisões (adicionadas sem apagar o histórico)

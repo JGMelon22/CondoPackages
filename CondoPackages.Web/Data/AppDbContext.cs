@@ -1,14 +1,19 @@
 using CondoPackages.Web.Models.Packages;
+using CondoPackages.Web.Models.Users;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace CondoPackages.Web.Data;
 
-public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
+public class AppDbContext(DbContextOptions<AppDbContext> options) :
+    IdentityDbContext<ApplicationUser>(options)
 {
     public DbSet<Package> Packages => Set<Package>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        base.OnModelCreating(modelBuilder);
+        
         modelBuilder.Entity<Package>(e =>
         {
             e.Property(p => p.Apartment).IsRequired().HasMaxLength(20);
