@@ -287,3 +287,18 @@ prejudicar a leitura.
 - Quem pode consultar os registros e por quanto tempo.
 - Fuso horário do condomínio para exibição (armazenamento em UTC).
 - Estratégia de backup e plano de hospedagem (Etapa 10).
+
+### Revisão de D-012 — 03/11/2026
+
+- **Mudança:** a string de conexão de desenvolvimento deixou de ficar no User Secrets (o `UserSecretsId` está comentado no `.csproj`), por escolha do responsável, que mantém o controle da credencial local por outro meio (o local não foi registrado aqui).
+- **Mantém-se:** nenhuma credencial em arquivo versionado. A chave continua sendo `ConnectionStrings:Default`, o que permite fornecê-la por variável de ambiente (`ConnectionStrings__Default`) na hospedagem.
+- **Consequência:** README e ARCHITECTURE precisam descrever o meio atual de configuração local. Histórico anterior preservado.
+
+## D-019 — Papéis e primeiro administrador criados na inicialização (bootstrap por configuração externa)
+
+- **Data/etapa:** 03/11/2026 — Etapa 3 (Passo 3.7). **Aceita; implementação em andamento.**
+- **Contexto:** o prompt proíbe senha administrativa fixa no código ou no repositório e exige um procedimento documentado para ambiente local e produção.
+- **Alternativas consideradas:** (A) criação na inicialização a partir de configuração externa; (B) comando separado executado uma vez, com senha digitada no terminal (exige terminal no servidor; disponibilidade no plano gratuito do Render a confirmar na Etapa 10).
+- **Decisão:** opção A. Na inicialização, a aplicação cria os papéis `Admin` e `Operator` se não existirem. **Somente se não existir nenhum usuário no papel `Admin`**, e se `Bootstrap:AdminUserName` e `Bootstrap:AdminPassword` estiverem definidos, cria o administrador inicial. A senha nunca é registrada em log.
+- **Motivo:** não exige acesso a terminal no servidor e não coloca credenciais no repositório.
+- **Consequências:** enquanto a variável com a senha existir no ambiente, ela fica visível a quem tem acesso ao painel; **deve ser removida após o primeiro acesso**. Exige que as migrações já estejam aplicadas antes da inicialização. A política de "último administrador" será definida na Etapa 8.

@@ -1,0 +1,9 @@
+namespace CondoPackages.Web.Models.Users;
+
+public static class Roles
+{
+    public const string Admin = "Admin";
+    public const string Operator = "Operator";
+
+    public const string OperatorOrAdmin = Operator + "," + Admin;
+}

@@ -1,6 +1,14 @@
 # Handoff — retomada em nova conversa
 
-_Última atualização: 02/11/2026 — Etapas 1 e 2 concluídas; Etapa 3 com a abordagem acordada (Passo 3.1), ainda sem código._
+> **ATUALIZAÇÃO INTERMEDIÁRIA — 03/11/2026 (Etapa 3 em andamento).** As seções 3, 4 e 11 abaixo descrevem o estado de 02/11/2026 e estão **desatualizadas**. Estado atual:
+> - Passos 3.1 a 3.6 feitos. Build, `has-pending-model-changes` e `dotnet run` do 3.4 tiveram saída colada; o restante foi confirmado por relato.
+> - Pacote `Microsoft.AspNetCore.Identity.EntityFrameworkCore` `[10.0.3]` (mesma versão exata de Npgsql e Design).
+> - `Models/Users/ApplicationUser.cs`; `AppDbContext : IdentityDbContext<ApplicationUser>` (com `base.OnModelCreating`); `AddIdentity<ApplicationUser, IdentityRole>` com senha de no mínimo 10 caracteres, bloqueio de 5 tentativas por 5 min e cookie de 12 h; `UseAuthentication` antes de `UseAuthorization`.
+> - Migração `AddIdentity` (`20261103221634`) revisada e aplicada no banco local (relato). Tabelas do Identity com nomes padrão `AspNet*` (D-017).
+> - `AccountController` (Login, Logout, AccessDenied), `LoginViewModel`, views em `Views/Account/`, `_LoginPartial` e `HomeController` com `[Authorize]` (`Error` anônimo).
+> - String de conexão local fora do User Secrets (`UserSecretsId` comentado no `.csproj`): revisão do D-012.
+> - Decisões novas: D-016 a D-019 (ver `DECISIONS.md`).
+> - **Falta:** Passo 3.7 (papéis `Operator`/`Admin` e primeiro administrador, opção A, D-019), testes de autenticação e autorização, e o fechamento da etapa (`STEP-03.md`, `ROADMAP`, `PROGRESS`, HANDOFF completo, README).
 
 ## 1. Objetivo do projeto
 

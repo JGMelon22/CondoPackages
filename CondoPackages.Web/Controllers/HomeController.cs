@@ -1,18 +1,19 @@
 using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using CondoPackages.Web.Models;
+using CondoPackages.Web.Models.Users;
 using Microsoft.AspNetCore.Authorization;
 
 namespace CondoPackages.Web.Controllers;
 
-[Authorize]
+[Authorize(Roles = Roles.OperatorOrAdmin)]
 public class HomeController : Controller
 {
     public IActionResult Index()
     {
         return View();
     }
-
+    
     public IActionResult Privacy()
     {
         return View();
