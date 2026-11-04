@@ -4,7 +4,7 @@ Legenda de estado: `Pendente` · `Em andamento` · `Aguardando validação` · `
 
 > Uma etapa só passa a `Concluída` depois que o responsável pelo projeto confirmar que os critérios foram atendidos.
 
-_Última atualização: 02/11/2026._
+_Última atualização: 04/11/2026._
 
 ## Visão geral
 
@@ -12,8 +12,8 @@ _Última atualização: 02/11/2026._
 | --- | --- | --- | --- |
 | 1 | Fundação do projeto | **Concluída** (confirmada em 01/11/2026) | — |
 | 2 | PostgreSQL e EF Core | **Concluída** (confirmada em 02/11/2026) | 1 |
-| 3 | Identity e autorização | Pendente (próxima) | 2 |
-| 4 | Cadastro de encomendas | Pendente | 3 |
+| 3 | Identity e autorização | **Concluída** (confirmada em 04/11/2026) | 2 |
+| 4 | Cadastro de encomendas | Pendente (próxima) | 3 |
 | 5 | Listagem, pesquisa e filtros | Pendente | 4 |
 | 6 | Entrega e cancelamento | Pendente | 5 |
 | 7 | Auditoria | Pendente | 6 |
@@ -33,20 +33,22 @@ _Última atualização: 02/11/2026._
 ### Etapa 2 — PostgreSQL e EF Core
 - Acesso ao PostgreSQL, segredos de desenvolvimento, `DbContext`, primeiras entidades, migrações.
 - **Critério:** a aplicação acessa o banco local e as migrações funcionam.
-- **Passos:**
-  - 2.1 PostgreSQL local em Docker e banco de desenvolvimento — feito (relato).
-  - 2.2 Provedor Npgsql e ferramentas do EF Core — feito (build sem erros nem avisos).
-  - 2.3 String de conexão no User Secrets — feito (relato).
-  - 2.4 Entidade `Package` e `AppDbContext` — feito (relato; commit feito).
-  - 2.5 Migração `InitialCreate` criada, revisada e aplicada — feito (tabela vista no DBeaver).
-  - 2.6 Validar o acesso ao banco **pela aplicação em execução** — feito (relato do responsável em 02/11/2026; saída não colada).
-- **Verificação adicional:** `dotnet ef migrations has-pending-model-changes --project CondoPackages.Web` informou que não há mudanças no modelo desde a última migração (saída colada em 02/11/2026).
+- **Passos:** 2.1 PostgreSQL em Docker · 2.2 Npgsql e ferramentas do EF Core · 2.3 string de conexão no User Secrets · 2.4 `Package` e `AppDbContext` · 2.5 migração `InitialCreate` · 2.6 validação pela aplicação em execução.
 - **Estado:** Concluída — confirmada pelo responsável em 02/11/2026 (ver `checkpoints/STEP-02.md`).
 
 ### Etapa 3 — Identity e autorização
 - ASP.NET Core Identity, login/logout, papéis `Operator` e `Admin`, sem cadastro público, criação segura do primeiro administrador.
 - **Critério:** usuários autorizados entram; páginas protegidas ficam inacessíveis sem a permissão adequada.
-- **Estado:** Pendente (não iniciada).
+- **Passos:**
+  - 3.1 Abordagem: núcleo do Identity com `AccountController` próprio, documentação do .NET 10 conferida (D-016).
+  - 3.2 Pacote do Identity, `ApplicationUser`, `AppDbContext : IdentityDbContext<ApplicationUser>`, `AddIdentity` e `UseAuthentication`.
+  - 3.3 Migração `AddIdentity` criada, revisada e aplicada (D-017).
+  - 3.4 Opções de senha, bloqueio e cookie (D-018).
+  - 3.5 `AccountController`, `LoginViewModel` e views de login e acesso negado.
+  - 3.6 `[Authorize]` no `HomeController`, `_LoginPartial` e layout.
+  - 3.7 Papéis e primeiro administrador na inicialização (D-019).
+  - 3.8 Verificação da negação de acesso por papel.
+- **Estado:** Concluída — confirmada pelo responsável em 04/11/2026, em grande parte por relato (ver `checkpoints/STEP-03.md`). O acesso de um usuário `Operator` e os testes automatizados de autenticação/autorização ficam para as Etapas 8 e 9.
 
 ### Etapa 4 — Cadastro de encomendas
 - Modelo, validações, formulário MVC, associação ao usuário autenticado, testes.
