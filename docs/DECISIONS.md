@@ -219,6 +219,32 @@ Estados: `Fixada` (vem do prompt do projeto ou foi adotada e confirmada) · `Pro
   configurar forwarded headers (Etapa 10); sem e-mail, a redefinição de senha será feita por um administrador (Etapa 8).
   Valores ajustáveis, com novo registro.
 
+## D-019 — Papéis e primeiro administrador criados na inicialização (bootstrap por configuração externa)
+
+- **Data/etapa:** 03/11/2026 — Etapa 3 (Passo 3.7). **Estado:** Fixada; implementada e confirmada por relato do
+  responsável em 04/11/2026.
+- **Contexto:** o prompt proíbe senha administrativa fixa no código ou no repositório e exige um procedimento
+  documentado para ambiente local e produção.
+- **Alternativas consideradas:** (A) criação na inicialização a partir de configuração externa; (B) comando separado
+  executado uma vez, com senha digitada no terminal (exige terminal no servidor; disponibilidade no plano gratuito do
+  Render a confirmar na Etapa 10).
+- **Decisão:** opção A. Na inicialização (`IdentityBootstrap.RunAsync`, chamado logo depois de `Build()`), a aplicação
+  cria os papéis `Admin` e `Operator` se não existirem. **Somente se não existir nenhum usuário no papel `Admin`**, e se
+  `Bootstrap:AdminUserName` e `Bootstrap:AdminPassword` estiverem definidos, cria o administrador inicial. A senha nunca
+  é registrada em log. A falha ao criar o administrador não derruba a aplicação; a falha ao criar os papéis derruba.
+- **Autorização:** por **papéis** (`RoleManager`, `[Authorize(Roles = ...)]`), não por claims. `Admin` **não** recebe
+  também o papel `Operator`; páginas operacionais usam `Roles.OperatorOrAdmin`.
+- **Fontes de configuração:** lidas via `IConfiguration` de fontes **fora do repositório**: User Secrets em
+  desenvolvimento; variáveis de ambiente (`Bootstrap__AdminUserName`, `Bootstrap__AdminPassword`) em produção, removidas
+  após o primeiro acesso. Nunca em `appsettings*.json`, que é versionado.
+- **Motivo:** não exige acesso a terminal no servidor e não coloca credenciais no repositório.
+- **Consequências:** enquanto a variável com a senha existir no ambiente, ela fica visível a quem tem acesso ao painel;
+  **deve ser removida após o primeiro acesso**. Exige que as migrações já estejam aplicadas antes da inicialização (num
+  banco vazio a inicialização falha) e roda em qualquer inicialização do host, inclusive em testes de integração
+  (considerar na Etapa 9). A política de "último administrador" será definida na Etapa 8.
+- **Escolha do responsável (04/11/2026):** no ambiente local, a senha do administrador foi mantida no User Secrets
+  (texto puro na máquina local, fora do repositório). Em qualquer ambiente acessível pela rede, usar senha nova.
+
 ---
 
 ## Revisões de decisões (adicionadas sem apagar o histórico)
@@ -279,6 +305,19 @@ formalidade). A decisão é compatível com o prompt. Reavaliar `IEntityTypeConf
 sem pacote extra) na Etapa 7, quando o `AuditEvent` entrar, ou antes, se o `OnModelCreating` crescer o suficiente para
 prejudicar a leitura.
 
+### Revisão de D-012 — String de conexão e User Secrets (03/11/2026, atualizada em 04/11/2026)
+
+- **Mudança (03/11/2026):** a string de conexão de desenvolvimento deixou de ficar no User Secrets, por escolha do
+  responsável, que mantém o controle da credencial local por outro meio (o local não foi registrado aqui). Nessa data o
+  `UserSecretsId` estava comentado no `.csproj`.
+- **Atualização (04/11/2026):** o `UserSecretsId` foi **reativado** no `.csproj` para guardar `Bootstrap:AdminUserName` e
+  `Bootstrap:AdminPassword` (D-019). O meio atual da string de conexão local continua não registrado, a pedido do
+  responsável; **não foi verificado** se há credencial em arquivo versionado.
+- **Mantém-se:** nenhuma credencial em arquivo versionado. A chave continua sendo `ConnectionStrings:Default`, o que
+  permite fornecê-la por variável de ambiente (`ConnectionStrings__Default`) na hospedagem.
+- **Consequência:** README e ARCHITECTURE descrevem as opções de configuração local sem afirmar qual delas está em uso.
+  Histórico anterior preservado.
+
 ---
 
 ## Decisões pendentes (a confirmar com o responsável pelo condomínio, em etapas futuras)
@@ -287,18 +326,3 @@ prejudicar a leitura.
 - Quem pode consultar os registros e por quanto tempo.
 - Fuso horário do condomínio para exibição (armazenamento em UTC).
 - Estratégia de backup e plano de hospedagem (Etapa 10).
-
-### Revisão de D-012 — 03/11/2026
-
-- **Mudança:** a string de conexão de desenvolvimento deixou de ficar no User Secrets (o `UserSecretsId` está comentado no `.csproj`), por escolha do responsável, que mantém o controle da credencial local por outro meio (o local não foi registrado aqui).
-- **Mantém-se:** nenhuma credencial em arquivo versionado. A chave continua sendo `ConnectionStrings:Default`, o que permite fornecê-la por variável de ambiente (`ConnectionStrings__Default`) na hospedagem.
-- **Consequência:** README e ARCHITECTURE precisam descrever o meio atual de configuração local. Histórico anterior preservado.
-
-## D-019 — Papéis e primeiro administrador criados na inicialização (bootstrap por configuração externa)
-
-- **Data/etapa:** 03/11/2026 — Etapa 3 (Passo 3.7). **Aceita; implementação em andamento.**
-- **Contexto:** o prompt proíbe senha administrativa fixa no código ou no repositório e exige um procedimento documentado para ambiente local e produção.
-- **Alternativas consideradas:** (A) criação na inicialização a partir de configuração externa; (B) comando separado executado uma vez, com senha digitada no terminal (exige terminal no servidor; disponibilidade no plano gratuito do Render a confirmar na Etapa 10).
-- **Decisão:** opção A. Na inicialização, a aplicação cria os papéis `Admin` e `Operator` se não existirem. **Somente se não existir nenhum usuário no papel `Admin`**, e se `Bootstrap:AdminUserName` e `Bootstrap:AdminPassword` estiverem definidos, cria o administrador inicial. A senha nunca é registrada em log.
-- **Motivo:** não exige acesso a terminal no servidor e não coloca credenciais no repositório.
-- **Consequências:** enquanto a variável com a senha existir no ambiente, ela fica visível a quem tem acesso ao painel; **deve ser removida após o primeiro acesso**. Exige que as migrações já estejam aplicadas antes da inicialização. A política de "último administrador" será definida na Etapa 8.
