@@ -37,9 +37,24 @@ namespace CondoPackages.Web.Migrations
                         .HasColumnType("character varying(20)")
                         .HasColumnName("apartment");
 
+                    b.Property<string>("Carrier")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("carrier");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("description");
+
                     b.Property<DateTime>("ReceivedAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("received_at_utc");
+
+                    b.Property<string>("ReceivedByUserId")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("received_by_user_id");
 
                     b.Property<string>("RecipientName")
                         .IsRequired()
@@ -53,8 +68,16 @@ namespace CondoPackages.Web.Migrations
                         .HasColumnType("character varying(20)")
                         .HasColumnName("status");
 
+                    b.Property<string>("TrackingCode")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("tracking_code");
+
                     b.HasKey("Id")
                         .HasName("pk_packages");
+
+                    b.HasIndex("ReceivedByUserId")
+                        .HasDatabaseName("ix_packages_received_by_user_id");
 
                     b.ToTable("packages", (string)null);
                 });
@@ -301,6 +324,16 @@ namespace CondoPackages.Web.Migrations
                         .HasName("pk_asp_net_user_tokens");
 
                     b.ToTable("AspNetUserTokens", (string)null);
+                });
+
+            modelBuilder.Entity("CondoPackages.Web.Models.Packages.Package", b =>
+                {
+                    b.HasOne("CondoPackages.Web.Models.Users.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("ReceivedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_packages_asp_net_users_received_by_user_id");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
