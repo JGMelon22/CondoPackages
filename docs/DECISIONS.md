@@ -245,6 +245,113 @@ Estados: `Fixada` (vem do prompt do projeto ou foi adotada e confirmada) · `Pro
 - **Escolha do responsável (04/11/2026):** no ambiente local, a senha do administrador foi mantida no User Secrets
   (texto puro na máquina local, fora do repositório). Em qualquer ambiente acessível pela rede, usar senha nova.
 
+## D-020 — Cadastro de encomendas: modelo, ViewModel, limites e fluxo
+
+- **Data/etapa:** até 08/11/2026 — Etapa 4 (Passos 4.1 a 4.4). **Estado:** Fixada; implementada e confirmada por relato
+  do responsável (sem a saída colada dos comandos).
+- **Contexto:** o D-015 adiou `Carrier`, `TrackingCode`, `Description` e `ReceivedByUserId` para a Etapa 4. O prompt
+  (§6.1) lista os campos, mas **não define tamanhos**: os limites abaixo são escolhas desta etapa, aprovadas no Passo 4.1.
+- **Campos e limites:**
+
+  | Campo | Tipo | Obrigatório | Limite | Quem preenche |
+  | --- | --- | --- | --- | --- |
+  | `Apartment` | `string` | Sim | 20 | Formulário |
+  | `RecipientName` | `string` | Sim | 200 | Formulário |
+  | `Carrier` | `string?` | Não | 100 | Formulário (texto livre, sem lista fixa) |
+  | `TrackingCode` | `string?` | Não | 50 | Formulário (sem unicidade) |
+  | `Description` | `string?` | Não | 200 | Formulário |
+  | `ReceivedAtUtc` | `DateTime` | Sim | — | Servidor (`DateTime.UtcNow`) |
+  | `ReceivedByUserId` | `string` | Sim | FK para `AspNetUsers.Id` | Servidor (claim `NameIdentifier`) |
+  | `Status` | enum | Sim | — | Servidor (`Pending`) |
+
+- **Decisões de desenho:**
+  1. **ViewModel separado** (`CreatePackageViewModel`) com só os 5 campos do formulário; `ReceivedByUserId`,
+     `ReceivedAtUtc` e `Status` são definidos pelo servidor (proteção contra *overposting*, prompt §8). O ViewModel é um
+     `record` (preferência do responsável). **Regra:** se o record for posicional, os atributos de validação ficam nos
+     **parâmetros do construtor**, nunca em `[property: ...]` (o MVC lança `InvalidOperationException`). Fontes: issue
+     do repositório `dotnet/core`, documentação de pacote e discussão de comunidade; a página oficial não foi aberta.
+  2. **FK `ReceivedByUserId` com `DeleteBehavior.Restrict`.** O padrão do EF para relacionamento obrigatório é `Cascade`,
+     que apagaria as encomendas de um usuário excluído. Sem propriedade de navegação por enquanto (acrescentar quando uma
+     tela precisar mostrar "registrado por"; não altera o esquema). O índice da FK é criado por convenção
+     (`ix_packages_received_by_user_id`).
+  3. **Limites repetidos, sem constantes compartilhadas.** Uma classe `PackageLimits` foi proposta e **descartada pelo
+     responsável**. Os números aparecem no ViewModel e no `OnModelCreating`. **Risco:** divergência entre os dois (o
+     formulário aceita um texto que o banco recusa, resultando em erro 500). Mitigação planejada: teste que compara os
+     limites do ViewModel com as colunas (D-021).
+  4. **Normalização no servidor:** `Trim()` nos textos; campo opcional em branco vira `NULL` (`NullIfBlank`). Espaços
+     internos não são colapsados e maiúsculas/minúsculas não são alteradas. Sem validação de formato do apartamento.
+  5. **Campos do servidor:** `ReceivedAtUtc = DateTime.UtcNow`, `Status = Pending`, `ReceivedByUserId` lido de
+     `User.FindFirstValue(ClaimTypes.NameIdentifier)`, com `throw` se a claim faltar.
+  6. **Fluxo:** `GET Create` e `POST Create` (`[ValidateAntiForgeryToken]`), Post/Redirect/Get com `TempData["Success"]`.
+     Sem listagem, o POST redireciona ao próprio formulário. `Index` fica reservado à listagem (Etapa 5). `Add`
+     síncrono e `SaveChangesAsync` assíncrono. `AppDbContext` injetado direto no controller, sem service nem repositório.
+  7. **Privacidade:** texto de ajuda no campo `Description` pedindo para não registrar dados pessoais ou sensíveis além
+     do necessário.
+  8. **Menu** (`_Layout.cshtml`): "Início", "Registrar encomenda" e "Privacidade", visíveis só para `Operator` ou `Admin`
+     (`User.IsInRole(Roles.*)`). É apenas conforto de interface; a proteção é o `[Authorize]` do controller. Textos em
+     pt-BR. A página `Privacy` do template continua com o texto original em inglês.
+- **Alternativas rejeitadas:** entidade `Package` direto no formulário; `Cascade` na FK; classe `PackageLimits`; campo
+  opcional gravado como `""`.
+- **Consequências:** limites duplicados exigem atenção ao alterar; um service para as regras de entrega e cancelamento
+  será avaliado entre as Etapas 6 e 7 (classe concreta registrada no DI, sem interface, salvo necessidade concreta).
+
+## D-021 — Testes automatizados da Etapa 4 adiados
+
+- **Data/etapa:** 08/11/2026 — Etapa 4 (Passo 4.5). **Estado:** Fixada (decisão do responsável); **pendência aberta**.
+- **Contexto:** o prompt (§12 e §15) prevê testes a cada etapa. Para a Etapa 4 foram propostos testes do ViewModel, do
+  controller e da gravação no banco.
+- **O que foi proposto/fornecido:**
+  - Testes do ViewModel (19 casos). Rodados em 08/11/2026 (saída colada): **7 passaram e 12 falharam**, porque o
+    `Validator.TryValidateObject` só lê atributos de **propriedades**, e o ViewModel tinha virado record posicional com os
+    atributos nos parâmetros do construtor.
+  - Infraestrutura com `Testcontainers.PostgreSql` **4.16.0**, imagem `postgres:18-alpine` (o PostgreSQL de
+    desenvolvimento é **18.6**) e `NSubstitute` **6.2.0**, com `[SetUpFixture]` e limpeza entre testes. **Sem resultado
+    de execução informado.**
+- **Decisão do responsável:** parar os testes por ora e **remover o que havia**, por considerar a abordagem complexa
+  demais para o porte do sistema. Possibilidade levantada para a retomada: banco em memória do EF Core.
+- **Ressalvas para a retomada (não verificadas na documentação atual):** o provedor InMemory do EF Core não aplica
+  chaves estrangeiras nem limites de tamanho e não executa as migrações. Servem para regras de negócio puras, mas deixam
+  sem cobertura automática a FK `Restrict`, os `varchar(n)` e as próprias migrações (que já tiveram um desvio real na
+  Etapa 4: a primeira geração saiu com `Cascade` e sem limites). O prompt desaconselha SQLite como substituto do
+  PostgreSQL quando as diferenças importam.
+- **Plano mínimo sugerido para a retomada (9 testes):**
+  1. o ViewModel expõe só os 5 campos do formulário;
+  2. `[Authorize(Roles = Roles.OperatorOrAdmin)]` no controller;
+  3. `[ValidateAntiForgeryToken]` no POST;
+  4. modelo inválido devolve a view e não grava;
+  5. cadastro válido grava com `Pending`, usuário da claim, `ReceivedAtUtc` na janela e redirect com mensagem;
+  6. `Trim` e opcional em branco vira `NULL`;
+  7. sem claim de Id lança exceção e não grava;
+  8. limites do ViewModel batem com as colunas;
+  9. excluir usuário com encomendas é recusado (FK `Restrict`).
+  Os testes que apenas repetem o que as data annotations já garantem foram descartados de propósito.
+- **Lições registradas:** NUnit 5.0.0 (lançado em 27/09/2026) exige `await` em `Assert.ThrowsAsync`,
+  `CatchAsync` e `DoesNotThrowAsync`; o `WebApplicationFactory` com o `IdentityBootstrap` precisa de tratamento (Etapa
+  9); `[SetUpFixture]` vale para o namespace onde está e os filhos.
+- **Consequências:** a Etapa 4 termina **sem testes automatizados**; o fluxo foi verificado manualmente. **Sugestão:**
+  retomar no início da Etapa 6, quando as regras de transição de estado tornam os testes de regra de negócio mais
+  valiosos, e **antes** da Etapa 9 de qualquer forma.
+
+## D-022 — Dropdown de apartamentos (melhoria planejada)
+
+- **Data/etapa:** 08/11/2026 — pós-Etapa 4. **Estado:** **Proposta** (aguardando aprovação para implementar).
+- **Contexto:** o condomínio tem estrutura fixa, informada pelo responsável: andares 10 a 15, finais 01 a 06 (de `1001`
+  a `1006` até `1501` a `1506`), mais **uma** cobertura. São **37 opções** (36 regulares + 1). Hoje `Apartment` é texto
+  livre de até 20 caracteres.
+- **Proposta (alternativa A):** lista gerada **no código** (andares e finais, mais a cobertura), usada para montar o
+  dropdown **e para validar no servidor**. A coluna `apartment` continua `varchar(20)`, **sem migração**; registros
+  antigos continuam válidos, pois não há FK para a lista. Valores gravados: `1001` a `1506` e `Cobertura` (**rótulo a
+  confirmar** com a portaria).
+- **Alternativa B (não proposta agora):** tabela `units` no banco com tela de administração. É funcionalidade nova
+  (entidade, migração, tela, auditoria) e exigiria aprovação de mudança de escopo.
+- **Motivo:** menos digitação e menos erro; o dropdown sozinho **não é validação** (a requisição pode ser montada à
+  mão), por isso a checagem no servidor é obrigatória.
+- **Consequências:** a lista amarra o sistema a este prédio (para outro condomínio, vira configuração ou dado). Pode ser
+  reaproveitada no filtro por apartamento da Etapa 5. Alternativa de interface se o `<select>` ficar lento na portaria:
+  `<input>` com `<datalist>`, com a mesma checagem no servidor.
+- **Dado de teste:** a encomenda fictícia cadastrada nos testes manuais (apartamento `101`, por exemplo) não existe na
+  lista e pode ser apagada do banco de desenvolvimento.
+
 ---
 
 ## Revisões de decisões (adicionadas sem apagar o histórico)
@@ -318,6 +425,26 @@ prejudicar a leitura.
 - **Consequência:** README e ARCHITECTURE descrevem as opções de configuração local sem afirmar qual delas está em uso.
   Histórico anterior preservado.
 
+### Revisão do D-015 — Modelo de `Package` na Etapa 4 (até 08/11/2026)
+
+- **Campos adicionados:** `Carrier` (100), `TrackingCode` (50), `Description` (200) e `ReceivedByUserId` (FK para
+  `AspNetUsers.Id`, `Restrict`). Detalhes no D-020. Migração `AddPackageRegistrationFields`.
+- **Ocorrência na revisão da migração:** a primeira geração (conteúdo colado) saiu com `onDelete: Cascade`, sem
+  `maxLength` nas três colunas novas e com `defaultValue: ""` na coluna não anulável. O `AppDbContext` que estava no
+  disco **não correspondia** ao aprovado (faltavam os `HasMaxLength` e o `Restrict`). A migração foi removida **antes de
+  aplicar**, o contexto foi corrigido e a migração regenerada. A versão aplicada foi confirmada por relato; seu conteúdo
+  final não foi colado. A tabela `packages` estava vazia, então a coluna `NOT NULL` não exigiu tratamento de dados.
+- **Continuam adiados:** `DeliveredAt`, `DeliveredByUserId`, `CollectedByName` e o token de concorrência (Etapa 6);
+  índices úteis às consultas (Etapa 5).
+- **Estado:** o modelo deixa de ser provisório quanto aos campos de cadastro; as Etapas 5 e 6 ainda podem acrescentar
+  índices e campos de entrega.
+
+### Nota sobre o D-010 (08/11/2026)
+
+O `OnModelCreating` agora tem cinco propriedades e uma relação. O responsável **prefere `IEntityTypeConfiguration<T>`**
+e considerou mais organizado; a mudança é mecânica e não altera o esquema. Mantida a reavaliação na Etapa 7 (entrada do
+`AuditEvent`), ou antes, se o método crescer. Nada foi alterado nesta etapa.
+
 ---
 
 ## Decisões pendentes (a confirmar com o responsável pelo condomínio, em etapas futuras)
@@ -326,3 +453,5 @@ prejudicar a leitura.
 - Quem pode consultar os registros e por quanto tempo.
 - Fuso horário do condomínio para exibição (armazenamento em UTC).
 - Estratégia de backup e plano de hospedagem (Etapa 10).
+- Rótulo da cobertura e confirmação da lista de apartamentos com a portaria (D-022).
+- Retomada dos testes automatizados e escolha da estratégia de banco de teste (D-021).

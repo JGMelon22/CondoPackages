@@ -4,7 +4,7 @@ Legenda de estado: `Pendente` · `Em andamento` · `Aguardando validação` · `
 
 > Uma etapa só passa a `Concluída` depois que o responsável pelo projeto confirmar que os critérios foram atendidos.
 
-_Última atualização: 04/11/2026._
+_Última atualização: 08/11/2026._
 
 ## Visão geral
 
@@ -13,7 +13,7 @@ _Última atualização: 04/11/2026._
 | 1 | Fundação do projeto | **Concluída** (confirmada em 01/11/2026) | — |
 | 2 | PostgreSQL e EF Core | **Concluída** (confirmada em 02/11/2026) | 1 |
 | 3 | Identity e autorização | **Concluída** (confirmada em 04/11/2026) | 2 |
-| 4 | Cadastro de encomendas | Pendente (próxima) | 3 |
+| 4 | Cadastro de encomendas | **Aguardando validação** (testes automatizados adiados, D-021) | 3 |
 | 5 | Listagem, pesquisa e filtros | Pendente | 4 |
 | 6 | Entrega e cancelamento | Pendente | 5 |
 | 7 | Auditoria | Pendente | 6 |
@@ -53,6 +53,16 @@ _Última atualização: 04/11/2026._
 ### Etapa 4 — Cadastro de encomendas
 - Modelo, validações, formulário MVC, associação ao usuário autenticado, testes.
 - **Critério:** um usuário autorizado registra uma encomenda válida.
+- **Passos:**
+  - 4.1 Comparação do modelo com o prompt; campos, limites e decisões de desenho aprovados (D-020).
+  - 4.2 `Package` e `AppDbContext` atualizados; migração `AddPackageRegistrationFields` revisada e aplicada.
+  - 4.3 `CreatePackageViewModel` e `PackagesController` (`GET` e `POST` de `Create`).
+  - 4.4 View `Create`, validações no navegador e no servidor, conferência no banco; link no menu (`_Layout`).
+  - 4.5 Testes automatizados: **adiados por decisão do responsável** (D-021).
+- **Estado:** Aguardando validação — o critério foi atendido por relato (cadastro válido gravado e conferido no banco;
+  validações funcionando). **Pendente:** testes automatizados (D-021) e o acesso de um usuário `Operator`, que só pode ser
+  exercitado depois da Etapa 8. O estado passa a `Concluída` quando o responsável confirmar (ver `checkpoints/STEP-04.md`).
+- **Melhoria planejada (D-022, Proposta):** dropdown de apartamentos (1001 a 1506 e Cobertura) com validação no servidor.
 
 ### Etapa 5 — Listagem, pesquisa e filtros
 - Pendentes, pesquisa por apartamento/destinatário, filtros por status e período, paginação no banco.
