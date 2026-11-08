@@ -1,0 +1,14 @@
+using System.ComponentModel.DataAnnotations;
+
+namespace CondoPackages.Web.Models.Deliveries;
+
+public class ValidApartmentAttribute() :
+    ValidationAttribute("Selecione um apartamento da lista.")
+{
+    public override bool IsValid(object? value) => value switch
+    {
+        null or "" => true,
+        string apartment => apartment.Contains(apartment),
+        _ => false
+    };
+}

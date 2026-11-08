@@ -1,0 +1,65 @@
+@using CondoPackages.Web.Models.Deliveries
+@model CondoPackages.Web.Models.Deliveries.CreatePackageViewModel
+
+@{
+    ViewData["Title"] = "Registrar encomenda";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <h1 class="h3 mb-3">@ViewData["Title"]</h1>
+
+        @if (TempData["Success"] is string successMessage)
+        {
+            <div class="alert alert-success" role="alert">@successMessage</div>
+        }
+
+        <p class="text-muted small">Apartamento e nome do destinatário são obrigatórios.</p>
+
+        <form asp-action="Create" method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+            <select asp-for="Apartment" class="form-select" autofocus
+                    asp-items="@(ApartmentCatalog.All.Select(a => new SelectListItem(a, a)))">
+                <option value="">Selecione…</option>
+            </select>
+
+            <div class="mb-3">
+                <label asp-for="RecipientName" class="form-label"></label>
+                <input asp-for="RecipientName" class="form-control" autocomplete="off"/>
+                <span asp-validation-for="RecipientName" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Carrier" class="form-label"></label>
+                <input asp-for="Carrier" class="form-control" autocomplete="off"/>
+                <span asp-validation-for="Carrier" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="TrackingCode" class="form-label"></label>
+                <input asp-for="TrackingCode" class="form-control" autocomplete="off"/>
+                <span asp-validation-for="TrackingCode" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Description" class="form-label"></label>
+                <input asp-for="Description" class="form-control" autocomplete="off"
+                       aria-describedby="descriptionHelp"/>
+                <div id="descriptionHelp" class="form-text">
+                    Não registre dados pessoais ou sensíveis além do necessário.
+                </div>
+                <span asp-validation-for="Description" class="text-danger"></span>
+            </div>
+
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary">Registrar encomenda</button>
+                <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary">Voltar</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial"/>
+}
