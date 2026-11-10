@@ -22,7 +22,7 @@ namespace CondoPackages.Web.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("CondoPackages.Web.Models.Packages.Package", b =>
+            modelBuilder.Entity("CondoPackages.Web.Models.Deliveries.Delivery", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -74,12 +74,12 @@ namespace CondoPackages.Web.Migrations
                         .HasColumnName("tracking_code");
 
                     b.HasKey("Id")
-                        .HasName("pk_packages");
+                        .HasName("pk_deliveries");
 
                     b.HasIndex("ReceivedByUserId")
-                        .HasDatabaseName("ix_packages_received_by_user_id");
+                        .HasDatabaseName("ix_deliveries_received_by_user_id");
 
-                    b.ToTable("packages", (string)null);
+                    b.ToTable("deliveries", (string)null);
                 });
 
             modelBuilder.Entity("CondoPackages.Web.Models.Users.ApplicationUser", b =>
@@ -326,14 +326,14 @@ namespace CondoPackages.Web.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
-            modelBuilder.Entity("CondoPackages.Web.Models.Packages.Package", b =>
+            modelBuilder.Entity("CondoPackages.Web.Models.Deliveries.Delivery", b =>
                 {
                     b.HasOne("CondoPackages.Web.Models.Users.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("ReceivedByUserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_packages_asp_net_users_received_by_user_id");
+                        .HasConstraintName("fk_deliveries_asp_net_users_received_by_user_id");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>

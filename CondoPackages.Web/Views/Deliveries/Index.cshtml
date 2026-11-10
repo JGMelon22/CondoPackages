@@ -1,0 +1,73 @@
+@using System.Globalization
+@using CondoPackages.Web.Models.Deliveries
+@model DeliveryListViewModel
+
+@{
+    ViewData["Title"] = "Encomendas";
+    var result = Model.Result;
+}
+
+@functions{
+
+    private static string BadgeClass(DeliveryStatus status) => status switch
+    {
+        DeliveryStatus.Pending => "text-bg-warning",
+        DeliveryStatus.Delivered => "text-bg-success",
+        DeliveryStatus.Cancelled => "text-bg-secondary",
+        _ => "text-bg-light"
+    };
+
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">@ViewData["Title"]</h1>
+    <a asp-action="Create" class="btn btn-primary">Registrar encomenda</a>
+</div>
+
+@if (result.TotalRecords == 0)
+{
+    <div class="alert alert-info" role="status">Nenhuma encomenda encontrada.</div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-striped table-hover align-middle">
+            <thead>
+            <tr>
+                <th scope="col">Apartamento</th>
+                <th scope="col">Destinatário</th>
+                <th scope="col">Transportadora</th>
+                <th scope="col">Código de rastreio</th>
+                <th scope="col">Status</th>
+                <th scope="col">Recebida em (UTC)</th>
+            </tr>
+            </thead>
+            <tbody>
+            @foreach (var item in result.Data)
+            {
+                <tr>
+                    <td>@item.Apartment</td>
+                    <td>@item.RecipientName</td>
+                    <td>@item.Carrier</td>
+                    <td>@item.TrackingCode</td>
+                    <td><span class="badge @BadgeClass(item.Status)">@item.Status.ToLabel()</span></td>
+                    <td>@item.ReceivedAtUtc.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+
+    <nav aria-label="Paginação das encomendas" class="d-flex justify-content-between align-items-center">
+        <span
+            class="text-muted small">Página @result.PageNumber de @result.TotalPages (@result.TotalRecords no total)</span>
+        <ul class="pagination mb-0">
+            <li class="page-item @(result.HasPreviousPage ? "" : "disabled")">
+                <a class="page-link" asp-action="Index" asp-route-page="@(result.PageNumber - 1)">Anterior</a>
+            </li>
+            <li class="page-item @(result.HasNextPage ? "" : "disabled")">
+                <a class="page-link" asp-action="Index" asp-route-page="@(result.PageNumber + 1)">Próxima</a>
+            </li>
+        </ul>
+    </nav>
+}

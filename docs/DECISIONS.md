@@ -6,6 +6,9 @@ Cada decisão registra: contexto, alternativas, motivo, consequências e etapa/d
 Estados: `Fixada` (vem do prompt do projeto ou foi adotada e confirmada) · `Proposta` (aguardando confirmação) ·
 `Substituída`.
 
+> **Nomes de código (D-023, 09/11/2026):** `Package`/`Packages` foram renomeados para `Delivery`/`Deliveries`. As
+> decisões e revisões anteriores ao D-023 mantêm os nomes da época, como histórico; a tabela de mapeamento está no D-023.
+
 ---
 
 ## D-001 — Aplicação monolítica MVC com Controllers + Views
@@ -334,23 +337,109 @@ Estados: `Fixada` (vem do prompt do projeto ou foi adotada e confirmada) · `Pro
 
 ## D-022 — Dropdown de apartamentos (melhoria planejada)
 
-- **Data/etapa:** 08/11/2026 — pós-Etapa 4. **Estado:** **Proposta** (aguardando aprovação para implementar).
-- **Contexto:** o condomínio tem estrutura fixa, informada pelo responsável: andares 10 a 15, finais 01 a 06 (de `1001`
-  a `1006` até `1501` a `1506`), mais **uma** cobertura. São **37 opções** (36 regulares + 1). Hoje `Apartment` é texto
-  livre de até 20 caracteres.
+- **Data/etapa:** 08/11/2026 — pós-Etapa 4. **Estado:** **Fixada** (aprovada pelo responsável em 08/11/2026);
+  **implementada em 09/11/2026**, por relato (ver "Revisões").
+- **Contexto:** o condomínio tem estrutura fixa, informada pelo responsável: andares 2 a 15, finais 01 a 06 (de `201`
+  a `206` até `1501` a `1506`), mais **uma** cobertura. São **85 opções** (84 regulares + 1). _(Corrigido em 08/11/2026:
+  a primeira versão dizia andares 10 a 15 e 37 opções; ver "Revisões".)_ Hoje `Apartment` é texto livre de até 20
+  caracteres.
 - **Proposta (alternativa A):** lista gerada **no código** (andares e finais, mais a cobertura), usada para montar o
   dropdown **e para validar no servidor**. A coluna `apartment` continua `varchar(20)`, **sem migração**; registros
-  antigos continuam válidos, pois não há FK para a lista. Valores gravados: `1001` a `1506` e `Cobertura` (**rótulo a
-  confirmar** com a portaria).
+  antigos continuam válidos, pois não há FK para a lista. Valores gravados: `201` a `1506` (3 ou 4 dígitos) e `Cobertura` (rótulo
+  **aprovado** pelo responsável em 08/11/2026).
 - **Alternativa B (não proposta agora):** tabela `units` no banco com tela de administração. É funcionalidade nova
   (entidade, migração, tela, auditoria) e exigiria aprovação de mudança de escopo.
 - **Motivo:** menos digitação e menos erro; o dropdown sozinho **não é validação** (a requisição pode ser montada à
   mão), por isso a checagem no servidor é obrigatória.
 - **Consequências:** a lista amarra o sistema a este prédio (para outro condomínio, vira configuração ou dado). Pode ser
-  reaproveitada no filtro por apartamento da Etapa 5. Alternativa de interface se o `<select>` ficar lento na portaria:
-  `<input>` com `<datalist>`, com a mesma checagem no servidor.
+  reaproveitada no filtro por apartamento da Etapa 5. Com 85 opções, o `<select>` é mais longo do
+  que se previu; alternativa de interface se ficar lento na portaria: `<input>` com `<datalist>`, com a mesma checagem
+  no servidor. **Atenção à ordenação:** como `Apartment` é texto, uma ordenação alfabética no SQL põe `1001` antes de
+  `201`; no dropdown a ordem é a da lista (por andar), mas na listagem da Etapa 5 isso precisa ser tratado.
 - **Dado de teste:** a encomenda fictícia cadastrada nos testes manuais (apartamento `101`, por exemplo) não existe na
   lista e pode ser apagada do banco de desenvolvimento.
+
+---
+
+## D-023 — Renomeação de `Package` para `Delivery`
+
+- **Data/etapa:** 09/11/2026 — entre as Etapas 4 e 5. **Estado:** **Fixada** (decisão do responsável).
+- **Contexto:** durante a implementação do D-022, o código novo e alterado não aparecia no `git status`. O responsável
+  descobriu que as pastas chamadas `Packages` estavam sendo **ignoradas pelo Git** por uma regra do `.gitignore`
+  (modelos de `.gitignore` para .NET costumam ignorar pastas `packages`, pensadas para o NuGet antigo; a regra exata não
+  foi conferida: um `grep` pelo nome não a mostrou).
+- **Decisão:** renomear o conceito de código `Package`/`Packages` para `Delivery`/`Deliveries` (namespaces, modelo,
+  ViewModel, controller e pastas de views). Permanecem como estão: o nome da solução e do projeto `CondoPackages` (D-003),
+  o banco `condopackages_dev` e os nomes de migrações já criadas (por exemplo, `AddPackageRegistrationFields`).
+- **Alternativas:** (a) manter `Package` e corrigir o `.gitignore` com uma exceção; (b) `Parcel`. O assistente apontou
+  que `Delivery` também significa a ação de entregar e pode soar redundante com o status "entregue" da Etapa 6.
+  O responsável escolheu `Delivery`.
+- **Consequências (riscos aceitos):** `Delivery` é ambíguo (entrega da transportadora x encomenda guardada na portaria);
+  vigiar a nomenclatura na Etapa 6, quando entrar o status de entrega ao morador. A regra do `.gitignore` continua
+  valendo e ignoraria qualquer nova pasta `Packages`. Documentos anteriores a esta decisão usam os nomes antigos.
+- **Mapeamento de nomes:**
+
+| Antes | Depois |
+| --- | --- |
+| `Package` | `Delivery` |
+| `PackageStatus` | `DeliveryStatus` _(confirmado em 09/11/2026)_ |
+| `CreatePackageViewModel` | `CreateDeliveryViewModel` |
+| `PackagesController` | `DeliveriesController` |
+| `Models/Packages/` e namespace `CondoPackages.Web.Models.Packages` | `Models/Deliveries/` e `...Models.Deliveries` |
+| `Views/Packages/` | `Views/Deliveries/` |
+| rota `/Packages/Create` | `/Deliveries/Create` |
+| tabela `packages` | **continua `packages`** (confirmado em 09/11/2026) |
+| `DbSet<Delivery> Packages` | `DbSet<Delivery> Deliveries`, com `ToTable("packages")` _(09/11/2026; `has-pending-model-changes` sem pendências, por relato)_ |
+| migração de renomeação | **não houve**; nada pendente (confirmado em 09/11/2026) |
+
+- **Consequência do nome da tabela:** a entidade é `Delivery`, mas a tabela no banco segue `packages` (e as colunas e
+  índices existentes mantêm os nomes). Em SQL manual, usar `packages`; ver no `AppDbContext` como o mapeamento está
+  configurado.
+- **Verificação:** `dotnet build` com a saída colada em 09/11/2026 (projetos Web e Tests compilam). O restante foi
+  informado por relato do responsável ("zero problemas"): `has-pending-model-changes`, consulta às tabelas e testes
+  manuais, **sem saída colada**.
+- **Lições:** um `git status` vazio **não** prova que nada mudou: arquivos ignorados não aparecem (conferir com
+  `git status --ignored` ou `git check-ignore -v <arquivo>`). O editor do Rider mostra normalmente arquivos ignorados
+  pelo Git, então o editor não avisa do problema.
+
+---
+
+## D-024 — Listagem de encomendas (Etapa 5)
+
+- **Data/etapa:** 09/11/2026 — Etapa 5. **Estado:** **Proposta** (os itens marcados "do responsável" estão
+  confirmados; os demais aguardam aprovação).
+- **Contexto:** o PROMPT prevê listagem de encomendas pendentes, pesquisa por apartamento e nome do destinatário,
+  filtros por status e período e paginação no banco.
+- **Decisões:**
+  1. _(do responsável, 09/11/2026)_ A listagem mostra **todos os status** por padrão, com **filtro por status**. A
+     "listagem de pendentes" do PROMPT passa a ser obtida pelo filtro.
+  2. _(do responsável)_ Paginação por offset com o tipo `PagedResponseOffset<T>`; o `Skip` é `(página - 1) * tamanho`
+     (o exemplo original usava `/`, o que devolvia sempre os mesmos registros).
+  3. _(proposta)_ Ordem: `ReceivedAtUtc` decrescente e `Id` decrescente como desempate (ordem estável entre páginas).
+  4. _(proposta, valor assumido)_ Tamanho da página **fixo no servidor: 20**; não é parâmetro da URL.
+  5. _(proposta)_ Filtros por **GET** na query string (`search`, `status`, `from`, `to`, `page`): F5 seguro, botão
+     "voltar" e link compartilhável. Valor inválido vira "sem filtro"; `page` menor que 1 vira 1.
+  6. _(proposta)_ A consulta usa projeção (`Select`) para `DeliveryListItem`, sem carregar a entidade e **sem
+     `Description`** (privacidade, D-020).
+  7. _(proposta)_ Rótulos em português definidos num só lugar (`DeliveryStatusExtensions.ToLabel`): Pendente,
+     Entregue, Cancelada.
+  8. _(do responsável, 09/11/2026)_ Convenção de tipos: os de **saída** são `record` com propriedades `init` e
+     `required`, sem valores padrão que escondam um campo esquecido (`DeliveryListItem`, `DeliveryListViewModel`); o
+     `CreateDeliveryViewModel` (entrada) segue positional (D-020); o filtro GET (`DeliveryListFilter`) é uma **classe**
+     com `set`, por decisão do responsável.
+- **Pontos em aberto:** pesquisa em um campo único ou em dois (apartamento e destinatário); fuso horário no filtro de
+  período (`ReceivedAtUtc` é UTC e os usuários estão no Brasil); ordenação por apartamento, se houver (ver nota do
+  D-022: `length` e depois texto); índices, a decidir com `EXPLAIN`.
+- **Alternativas:** paginação por cursor (keyset), descartada por ora: o offset é o padrão do responsável e o volume
+  esperado é baixo.
+- **Verificação (Passo 3):** `dotnet build` OK (saída colada em 09/11/2026). Os tipos compilam e o binding da query string foi testado num app MVC mínimo (.NET 10):
+  `status` inválido e `page=abc` mantêm os valores padrão (e marcam o `ModelState` como inválido); `status=delivered`
+  (minúsculo) é aceito; `DateOnly` é aceito; **`page=-5` é aceito como -5**, por isso o controller precisa normalizar.
+- **Verificação (Passo 4, 10/11/2026, por relato):** a `Index` (paginação no banco, `Skip((página - 1) * 20)`) e a view
+  mínima funcionam com 45 registros de teste, depois de dois problemas resolvidos: (1) a migração vazia (ver "Correção da
+  migração"); (2) a guarda do construtor do `PagedResponseOffset` validava a propriedade `PageNumber` em vez do parâmetro
+  `pageNumber`, o que lançava exceção em qualquer página. A saída do SQL no console **não** foi informada. O link
+  "Encomendas" no menu foi entregue em 10/11/2026. **O D-024 continua Proposta** (itens 3 a 7 sem aprovação).
 
 ---
 
@@ -445,6 +534,55 @@ O `OnModelCreating` agora tem cinco propriedades e uma relação. O responsável
 e considerou mais organizado; a mudança é mecânica e não altera o esquema. Mantida a reavaliação na Etapa 7 (entrada do
 `AuditEvent`), ou antes, se o método crescer. Nada foi alterado nesta etapa.
 
+### Aprovação do D-022 (08/11/2026)
+
+O responsável confirmou a Etapa 4 e **aprovou o D-022 (alternativa A)** com o rótulo **`Cobertura`**. O estado passou de
+**Proposta** para **Fixada**. O valor gravado na coluna `apartment` para a cobertura é `Cobertura`. A alternativa B
+(tabela `units`) continua **não aprovada** e fora do escopo. Não há migração prevista.
+
+### Correção do D-022 — faixa de andares (08/11/2026)
+
+O responsável corrigiu a informação de partida: o prédio tem andares **2 a 15** (de `201` a `206` até `1501` a `1506`),
+mais a `Cobertura`, e não 10 a 15. Total: **85 opções** (14 × 6 + 1), e não 37. A decisão (alternativa A, lista no
+código, validação no servidor, sem migração) **não muda**; muda só a faixa. O responsável confirma que a estrutura
+**nunca muda**, o que reforça a escolha da alternativa A.
+
+### Implementação do D-022 (09/11/2026)
+
+Feita em passos pequenos, **sem migração**: (1) `ApartmentCatalog` (lista gerada por laços: andares 2 a 15, finais 01
+a 06, mais `Cobertura`; 85 itens); (2) atributo `[ValidApartment]` no parâmetro `Apartment` do ViewModel (validação no
+servidor; valor vazio fica com o `[Required]`; o `[StringLength(20)]` do `Apartment` foi removido por ficar
+redundante, e a coluna continua `varchar(20)`); (3) `<select>` na view, lendo o catálogo diretamente, com opção vazia
+"Selecione…", e `Add` no lugar de `AddRange` no controller.
+
+**Mudança de plano:** o controller **não** alimenta a lista do dropdown. Como a lista é estática, a view a lê direto,
+o que evita o erro clássico de esquecer de repopular a lista quando o POST volta inválido. Se a lista vier do banco
+(alternativa B), isso precisa ser revisto.
+
+**Verificação (por relato):** requisição forjada com valor `999` recusada pelo servidor, após o reinício do app e depois
+da renomeação do D-023. Antes, o `999` chegou a ser aceito; a causa **não foi confirmada** (hipótese: o app em execução
+não tinha o código novo). **Estado do D-022: implementado.**
+
+---
+
+### Correção da migração `AddPackageRegistrationFields` (09/11/2026) — revisão do D-020 e do D-015
+
+- **Problema:** o `Up()` da migração aplicada estava **vazio**: o SQL gerado por `dotnet ef migrations script` trazia só o
+  `INSERT` em `__EFMigrationsHistory`. O banco tinha as 5 colunas da Etapa 2 e não as da Etapa 4, e o cadastro falhava
+  com `column "carrier" of relation "packages" does not exist`. O `has-pending-model-changes` não detectou, porque
+  compara o código com o _snapshot_ de migrações, **não com o banco**. Causa provável (não confirmada): arquivos de
+  migração apagados à mão em vez de `migrations remove`, o que deixa o _snapshot_ adiantado e a migração seguinte vazia.
+- **Correção:** (1) `database update 20261103221634_AddIdentity` (só removeu a linha do histórico); (2) `migrations
+  remove`; (3) `migrations add AddPackageRegistrationFields`; (4) conteúdo **colado e revisado**: três colunas
+  anuláveis (100, 50 e 200), `received_by_user_id` `NOT NULL`, índice, FK com `Restrict` e nenhum
+  `DropTable`/`CreateTable`/`RenameTable`; (5) `defaultValue: ""` da coluna `received_by_user_id` **removido à mão**
+  (decisão da Etapa 4: sem valor padrão; a tabela estava vazia, 0 linhas); (6) `database update`.
+- **Estado:** aplicada; cadastro refeito com sucesso (**relato**; as consultas de conferência não tiveram a saída colada).
+- **Lições:** (a) `has-pending-model-changes` não olha o banco; (b) depois de aplicar uma migração, conferir as colunas
+  em `information_schema.columns`; (c) `dotnet ef migrations script <de> <para>` mostra o SQL sem tocar no banco e é a
+  revisão mais confiável; (d) nunca apagar arquivos de migração à mão: usar `migrations remove`; (e) em migração, o
+  relato não substitui o conteúdo colado.
+
 ---
 
 ## Decisões pendentes (a confirmar com o responsável pelo condomínio, em etapas futuras)
@@ -453,5 +591,5 @@ e considerou mais organizado; a mudança é mecânica e não altera o esquema. M
 - Quem pode consultar os registros e por quanto tempo.
 - Fuso horário do condomínio para exibição (armazenamento em UTC).
 - Estratégia de backup e plano de hospedagem (Etapa 10).
-- Rótulo da cobertura e confirmação da lista de apartamentos com a portaria (D-022).
+- ~~Rótulo da cobertura (D-022)~~ — **resolvido em 08/11/2026:** `Cobertura`.
 - Retomada dos testes automatizados e escolha da estratégia de banco de teste (D-021).
