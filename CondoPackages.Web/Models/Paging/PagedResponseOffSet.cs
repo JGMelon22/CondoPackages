@@ -14,7 +14,7 @@ public record PagedResponseOffSet<T>
     public PagedResponseOffSet(List<T> data, int pageNumber, int pageSize, int totalRecords)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(pageSize, 1);
-        ArgumentOutOfRangeException.ThrowIfLessThan(pageSize, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(pageNumber, 1);
         ArgumentOutOfRangeException.ThrowIfNegative(totalRecords);
 
         Data = data;

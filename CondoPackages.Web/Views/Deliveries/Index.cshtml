@@ -5,6 +5,18 @@
 @{
     ViewData["Title"] = "Encomendas";
     var result = Model.Result;
+    var filter = Model.Filter;
+
+    var statusText = filter.Status?.ToString();
+    var fromText = filter.From?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+    var toText = filter.To?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+
+    var hasFilter = filter.Search is not null || filter.Status is not null
+                                              || filter.From is not null || filter.To is not null;
+
+    var periodError = ViewData.ModelState[string.Empty]?.Errors.FirstOrDefault()?.ErrorMessage;
+
+    var ignoredValues = ViewData.ModelState.Any(e => e.Key.Length > 0 && e.Value?.Errors.Count > 0);
 }
 
 @functions{
@@ -24,9 +36,62 @@
     <a asp-action="Create" class="btn btn-primary">Registrar encomenda</a>
 </div>
 
+<form method="get" asp-action="Index" class="card card-body mb-3">
+    <div class="row g-3 align-items-end">
+        <div class="col-12 col-md-4">
+            <label for="search" class="form-label">Buscar</label>
+            <input id="search" name="search" class="form-control" max="200"
+                   autocomplete="off" placeholder="Apartamento ou destinatário" value="@filter.Search"/>
+        </div>
+        <div class="col-12 col-md-2">
+            <label for="status" class="form-label">Status</label>
+            <select id="status" name="status" class="form-select">
+                <option value="">Todos os status</option>
+                @foreach (var status in Enum.GetValues<DeliveryStatus>())
+                {
+                    <option value="@status" selected="@(filter.Status == status)">@status.ToLabel()</option>
+                }
+            </select>
+        </div>
+        <div class="col-6 col-md-2">
+            <label for="from" class="form-label">De</label>
+            <input id="from" name="from" type="date" class="form-control" value="@fromText"/>
+        </div>
+        <div class="col-6 col-md-2">
+            <label for="to" class="form-label">Até</label>
+            <input id="to" name="to" type="date" class="form-control" value="@toText"/>
+        </div>
+        <div class="col-12 col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-primary flex-fill">Filtrar</button>
+            <a asp-action="Index" class="btn btn-outline-secondary flex-fill">Limpar</a>
+        </div>
+    </div>
+</form>
+
+@if (periodError is not null)
+{
+    <div class="alert alert-danger" role="alert">@periodError</div>
+}
+
+@if (ignoredValues)
+{
+    <div class="alert alert-warning" role="alert">Algum filtro tinha um valor inválido e foi ignorado.</div>
+}
+
 @if (result.TotalRecords == 0)
 {
-    <div class="alert alert-info" role="status">Nenhuma encomenda encontrada.</div>
+    if (hasFilter)
+    {
+        <div class="alert alert-info" role="status">Nenhuma encomenda encontrada.</div>
+        <a asp-action="Index" class="alert-link">Limpar filtros</a>
+    }
+    else
+    {
+        <div class="alert alert-info" role="status">
+            Nenhuma encomenda encontrada com esses filtros.
+            <a asp-action="Index" class="alert-link">Limpar filtros</a>
+        </div>
+    }
 }
 else
 {
@@ -63,10 +128,18 @@ else
             class="text-muted small">Página @result.PageNumber de @result.TotalPages (@result.TotalRecords no total)</span>
         <ul class="pagination mb-0">
             <li class="page-item @(result.HasPreviousPage ? "" : "disabled")">
-                <a class="page-link" asp-action="Index" asp-route-page="@(result.PageNumber - 1)">Anterior</a>
+                <a class="page-link" asp-action="Index"
+                   asp-route-search="@filter.Search" asp-route-status="@statusText"
+                   asp-route-from="@fromText" asp-route-to="@toText"
+                   asp-route-page="@(result.PageNumber - 1)"
+                   aria-disabled="@(result.HasPreviousPage ? null : "true")">Anterior</a>
             </li>
             <li class="page-item @(result.HasNextPage ? "" : "disabled")">
-                <a class="page-link" asp-action="Index" asp-route-page="@(result.PageNumber + 1)">Próxima</a>
+                <a class="page-link" asp-action="Index"
+                   asp-route-search="@filter.Search" asp-route-status="@statusText"
+                   asp-route-from="@fromText" asp-route-to="@toText"
+                   asp-route-page="@(result.PageNumber + 1)"
+                   aria-disabled="@(result.HasNextPage ? null : "true")">Próxima</a>
             </li>
         </ul>
     </nav>

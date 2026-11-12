@@ -13,11 +13,17 @@ namespace CondoPackages.Web.Controllers;
 public class DeliveriesController(AppDbContext dbContext) : Controller
 {
     private const int PageSize = 20;
+    private const string LikeEscape = "\\";
 
     [HttpGet]
     public async Task<IActionResult> Index(DeliveryListFilter filter)
     {
-        var query = dbContext.Deliveries.AsNoTracking();
+        var invalidPeriod = filter.From > filter.To;
+
+        if (invalidPeriod)
+            ModelState.AddModelError(string.Empty, "A data final não pode ser anterior à data inicial.");
+
+        var query = ApplyFilter(dbContext.Deliveries.AsNoTracking(), filter, applyPeriod: !invalidPeriod);
 
         var totalRecords = await query.CountAsync();
 
@@ -89,4 +95,39 @@ public class DeliveriesController(AppDbContext dbContext) : Controller
         var trimmed = value?.Trim();
         return string.IsNullOrEmpty(trimmed) ? null : trimmed;
     }
+
+    private static IQueryable<Delivery> ApplyFilter(IQueryable<Delivery> query, DeliveryListFilter filter,
+        bool applyPeriod)
+    {
+        if (filter.Search is { } search)
+        {
+            var pattern = $"%{EscapeLike(search)}%";
+            query = query.Where(d =>
+                EF.Functions.ILike(d.Apartment, pattern, LikeEscape) ||
+                EF.Functions.ILike(d.RecipientName, pattern, LikeEscape));
+        }
+
+        if (filter.Status is { } status)
+            query = query.Where(d => d.Status == status);
+
+        if (applyPeriod)
+        {
+            if (filter.From is { } fromDate)
+            {
+                var startUtc = CondominiumTime.StartOfDayUtc(fromDate);
+                query = query.Where(d => d.ReceivedAtUtc >= startUtc);
+            }
+
+            if (filter.To is { } toDate && toDate < DateOnly.MaxValue)
+            {
+                var endUtc = CondominiumTime.StartOfDayUtc(toDate.AddDays(1));
+                query = query.Where(d => d.ReceivedAtUtc < endUtc);
+            }
+        }
+
+        return query;
+    }
+
+    private static string EscapeLike(string value)
+        => value.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
 }
