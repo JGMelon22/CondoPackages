@@ -4,7 +4,7 @@ Legenda de estado: `Pendente` · `Em andamento` · `Aguardando validação` · `
 
 > Uma etapa só passa a `Concluída` depois que o responsável pelo projeto confirmar que os critérios foram atendidos.
 
-_Última atualização: 08/11/2026._
+_Última atualização: 12/11/2026._
 
 ## Visão geral
 
@@ -13,8 +13,8 @@ _Última atualização: 08/11/2026._
 | 1 | Fundação do projeto | **Concluída** (confirmada em 01/11/2026) | — |
 | 2 | PostgreSQL e EF Core | **Concluída** (confirmada em 02/11/2026) | 1 |
 | 3 | Identity e autorização | **Concluída** (confirmada em 04/11/2026) | 2 |
-| 4 | Cadastro de encomendas | **Aguardando validação** (testes automatizados adiados, D-021) | 3 |
-| 5 | Listagem, pesquisa e filtros | Pendente | 4 |
+| 4 | Cadastro de encomendas | **Concluída** (confirmada em 08/11/2026; testes automatizados adiados, D-021) | 3 |
+| 5 | Listagem, pesquisa e filtros | **Concluída** (confirmada em 12/11/2026, em grande parte por relato) | 4 |
 | 6 | Entrega e cancelamento | Pendente | 5 |
 | 7 | Auditoria | Pendente | 6 |
 | 8 | Gerenciamento de usuários | Pendente | 3, 7 |
@@ -59,18 +59,35 @@ _Última atualização: 08/11/2026._
   - 4.3 `CreatePackageViewModel` e `PackagesController` (`GET` e `POST` de `Create`).
   - 4.4 View `Create`, validações no navegador e no servidor, conferência no banco; link no menu (`_Layout`).
   - 4.5 Testes automatizados: **adiados por decisão do responsável** (D-021).
-- **Estado:** Aguardando validação — o critério foi atendido por relato (cadastro válido gravado e conferido no banco;
-  validações funcionando). **Pendente:** testes automatizados (D-021) e o acesso de um usuário `Operator`, que só pode ser
-  exercitado depois da Etapa 8. O estado passa a `Concluída` quando o responsável confirmar (ver `checkpoints/STEP-04.md`).
-- **Melhoria planejada (D-022, Proposta):** dropdown de apartamentos (1001 a 1506 e Cobertura) com validação no servidor.
+- **Estado:** Concluída — confirmada pelo responsável em 08/11/2026, com o critério atendido por relato (cadastro válido
+  gravado e conferido no banco; validações funcionando). **Pendente (não bloqueia):** testes automatizados (D-021) e o
+  acesso de um usuário `Operator`, que só pode ser exercitado depois da Etapa 8 (ver `checkpoints/STEP-04.md`).
+- **Melhoria (D-022, Fixada):** dropdown de apartamentos (`201` a `1506` e `Cobertura`, 85 opções) com validação no servidor,
+  implementado em 09/11/2026 (por relato).
+- **Nomes (D-023):** a partir de 09/11/2026, `Package` passou a `Delivery` no código; a tabela é `deliveries` (ver a
+  correção do D-023 em `DECISIONS.md`). Os passos acima mantêm os nomes da época.
 
 ### Etapa 5 — Listagem, pesquisa e filtros
-- Pendentes, pesquisa por apartamento/destinatário, filtros por status e período, paginação no banco.
+- Listagem (todos os status, com filtro por status), pesquisa por apartamento/destinatário, filtros por status e período,
+  paginação no banco.
 - **Critério:** consulta sem carregar todos os registros; filtros verificáveis.
+- **Passos:**
+  - 5.1 `PagedResponseOffSet<T>` (paginação por offset).
+  - 5.2 Correções de arquivos já entregues (view `Create`, `Add`, `DbSet<Delivery> Deliveries`, `CreateDeliveryViewModel`).
+  - 5.3 Tipos da listagem (`DeliveryListFilter`, `DeliveryListItem`, `DeliveryListViewModel`, `ToLabel()`).
+  - 5.4 Action `Index` com paginação no banco e view mínima.
+  - 5.5a Consulta com filtros (busca única com `ILike`, status e período em horário de Brasília).
+  - 5.5b Tela: formulário GET, links da paginação com filtros, estados vazios e mensagens de validação.
+  - 5.6 Destino do redirect do cadastro: continua voltando ao `Create` (decisão).
+  - 5.7 Índices adiados (decisão); limpeza dos dados de teste autorizada (execução pelo responsável).
+- **Estado:** Concluída — confirmada pelo responsável em 12/11/2026, em grande parte por relato; testes automatizados
+  adiados (D-021). Ver `checkpoints/STEP-05.md` e a revisão do D-024 em `DECISIONS.md`.
 
 ### Etapa 6 — Entrega e cancelamento
 - Entrega com nome de quem retirou; cancelamento com justificativa; transições validadas; concorrência.
 - **Critério:** transições proibidas são impedidas e conflitos tratados de forma compreensível.
+- **Estado:** Pendente — **próxima etapa**, ainda não iniciada. Cancelar é a "exclusão" do sistema: o registro não é apagado
+  (PROMPT, seção 6.2) e guarda quem cancelou, quando e por quê. Começar pelo passo 6.1 (decisões); ver `HANDOFF.md`, seção 11.
 
 ### Etapa 7 — Auditoria
 - `AuditEvent`, registro de criação/entrega/cancelamento/ações administrativas, mesma transação, página restrita a administradores.

@@ -8,6 +8,9 @@ Estados: `Fixada` (vem do prompt do projeto ou foi adotada e confirmada) · `Pro
 
 > **Nomes de código (D-023, 09/11/2026):** `Package`/`Packages` foram renomeados para `Delivery`/`Deliveries`. As
 > decisões e revisões anteriores ao D-023 mantêm os nomes da época, como histórico; a tabela de mapeamento está no D-023.
+>
+> **Correção (12/11/2026):** a **tabela é `deliveries`**, e não `packages` como o D-023 afirmava; ver "Correção do D-023"
+> nas revisões.
 
 ---
 
@@ -388,11 +391,12 @@ Estados: `Fixada` (vem do prompt do projeto ou foi adotada e confirmada) · `Pro
 | `Models/Packages/` e namespace `CondoPackages.Web.Models.Packages` | `Models/Deliveries/` e `...Models.Deliveries` |
 | `Views/Packages/` | `Views/Deliveries/` |
 | rota `/Packages/Create` | `/Deliveries/Create` |
-| tabela `packages` | **continua `packages`** (confirmado em 09/11/2026) |
-| `DbSet<Delivery> Packages` | `DbSet<Delivery> Deliveries`, com `ToTable("packages")` _(09/11/2026; `has-pending-model-changes` sem pendências, por relato)_ |
-| migração de renomeação | **não houve**; nada pendente (confirmado em 09/11/2026) |
+| tabela `packages` | ~~continua `packages`~~ → **`deliveries`** (migração de 10/11/2026; **corrigido em 12/11/2026**, ver "Correção do D-023") |
+| `DbSet<Delivery> Packages` | `DbSet<Delivery> Deliveries`, com ~~`ToTable("packages")`~~ `ToTable("deliveries")` (**corrigido em 12/11/2026**) _(09/11/2026; `has-pending-model-changes` sem pendências, por relato)_ |
+| migração de renomeação | ~~não houve~~ → **`20261110223256_RenamePackagesTableToDeliveries`** (**corrigido em 12/11/2026**) |
 
-- **Consequência do nome da tabela:** a entidade é `Delivery`, mas a tabela no banco segue `packages` (e as colunas e
+- _(Superado em 12/11/2026: a tabela é `deliveries`; em SQL manual, usar `deliveries`. Ver "Correção do D-023".)_
+  **Consequência do nome da tabela (texto original):** a entidade é `Delivery`, mas a tabela no banco segue `packages` (e as colunas e
   índices existentes mantêm os nomes). Em SQL manual, usar `packages`; ver no `AppDbContext` como o mapeamento está
   configurado.
 - **Verificação:** `dotnet build` com a saída colada em 09/11/2026 (projetos Web e Tests compilam). O restante foi
@@ -406,8 +410,8 @@ Estados: `Fixada` (vem do prompt do projeto ou foi adotada e confirmada) · `Pro
 
 ## D-024 — Listagem de encomendas (Etapa 5)
 
-- **Data/etapa:** 09/11/2026 — Etapa 5. **Estado:** **Proposta** (os itens marcados "do responsável" estão
-  confirmados; os demais aguardam aprovação).
+- **Data/etapa:** 09/11/2026 — Etapa 5. **Estado:** **Fixada** em 12/11/2026 (itens 3 a 7 aprovados pelo responsável; ver
+  "Revisão do D-024" nas revisões). _Estado anterior: Proposta._
 - **Contexto:** o PROMPT prevê listagem de encomendas pendentes, pesquisa por apartamento e nome do destinatário,
   filtros por status e período e paginação no banco.
 - **Decisões:**
@@ -583,13 +587,67 @@ não tinha o código novo). **Estado do D-022: implementado.**
   revisão mais confiável; (d) nunca apagar arquivos de migração à mão: usar `migrations remove`; (e) em migração, o
   relato não substitui o conteúdo colado.
 
+### Correção do D-023 — a tabela é `deliveries` (12/11/2026)
+
+- **Fato verificado em 11/11/2026 (saídas coladas):** `AppDbContext` com `e.ToTable("deliveries")`; `grep` em
+  `Migrations/` mostrando a migração `20261110223256_RenamePackagesTableToDeliveries` (com `RenameTable` de `packages`
+  para `deliveries` e operações sobre índices e chaves da tabela); `ToTable("deliveries")` no _snapshot_;
+  `information_schema.tables` listando `deliveries` e **não** `packages`; `has-pending-model-changes` sem mudanças.
+  O projeto tem **4 migrações**: `InitialCreate`, `AddIdentity`, `AddPackageRegistrationFields` e a de renomeação.
+- **O que estava errado:** o D-023, o HANDOFF e o checkpoint parcial da Etapa 5 afirmavam que a tabela continuava
+  `packages`, que "não houve migração de renomeação" e que o `AppDbContext` tinha `ToTable("packages")`. A ordem dos
+  eventos que levou a isso não foi reconstituída.
+- **Impacto:** em SQL manual usar `deliveries`; o `DELETE` dos dados de teste passa a ser
+  `DELETE FROM deliveries WHERE recipient_name LIKE 'Teste %';`. Os dados foram preservados pelo `RenameTable`.
+- **Pendente:** o conteúdo completo da migração de renomeação não foi revisado numa conversa; conferir com
+  `dotnet ef migrations script AddPackageRegistrationFields RenamePackagesTableToDeliveries --project CondoPackages.Web`.
+- **Lição:** um documento (ou um relato) não é o estado real; conferir a pasta `Migrations/` e o banco.
+
+### Revisão do D-024 — fechamento da Etapa 5 (12/11/2026)
+
+- **Estado:** **Fixada.** Itens 3 a 7 **aprovados pelo responsável** em 12/11/2026. Os itens 9 a 17 abaixo resolvem os
+  "pontos em aberto" do D-024 e foram aprovados na mesma data.
+- **Decisões acrescentadas:**
+  9. **Busca única** (`search`): `EF.Functions.ILike` "contém" em `Apartment` **ou** `RecipientName`. Só `Trim` (o cadastro
+     também só faz `Trim`; colapsar espaços internos faria a busca não achar nomes gravados com espaço duplo). Os
+     curingas `%`, `_` e `\` são escapados (`ESCAPE '\'`); sem isso, buscar `%` devolveria tudo.
+  10. **Período:** "de" e "até" são **dias no horário de Brasília** (`America/Sao_Paulo`), convertidos para UTC por
+      `CondominiumTime.StartOfDayUtc`: `ReceivedAtUtc >= início do dia "de"` e `ReceivedAtUtc < início do dia seguinte ao
+      "até"` (as duas pontas inclusivas). Tratamento de bordas: dia sem meia-noite (horário de verão, como 04/11/2018:
+      sem a guarda, `ConvertTimeToUtc` lança `ArgumentException`) e `DateOnly.MaxValue` (o `AddDays(1)` estoura; o limite
+      superior é simplesmente omitido). **Alternativa descartada:** filtrar pela data em UTC, que empurra para o dia
+      seguinte as encomendas recebidas entre 21h e 23h59 em Brasília. O `DateTime` enviado ao Npgsql tem `Kind = Utc`
+      (exigido pelo `timestamptz`).
+  11. **Exibição:** a data da lista aparece em horário de Brasília (`CondominiumTime.ToLocal`), com o cabeçalho
+      "Recebida em (Brasília)".
+  12. **Validação:** `From` maior que `To` ignora o período e mostra uma mensagem (erro do formulário, chave vazia no
+      `ModelState`); valor inválido de campo (binder) é ignorado com um aviso genérico em português, sem expor a mensagem
+      em inglês do binder; `page` menor que 1 vira 1 e maior que o total vira a última página (`Math.Clamp`).
+  13. **Estados vazios distintos:** "Nenhuma encomenda registrada ainda" (sem filtros) e "Nenhuma encomenda encontrada
+      com esses filtros" (com link para limpar).
+  14. **Redirect do cadastro:** continua voltando ao `Create` (registro em sequência).
+  15. **Índices adiados:** `ILIKE '%texto%'` não usa um índice B-tree comum e o volume é baixo; reavaliar com `EXPLAIN` se
+      o volume crescer (por exemplo, índice de trigramas com `pg_trgm`).
+  16. **Correção do `PagedResponseOffSet`:** a guarda duplicada de `pageSize` passou a validar `pageNumber`.
+  17. **Nome do tipo:** o código mantém `PagedResponseOffSet`; os documentos passam a segui-lo (o texto histórico do D-024
+      usa `PagedResponseOffset`). Renomear é opcional e vai em commit próprio.
+- **Verificação:** `dotnet build` e `has-pending-model-changes` com saída colada (11/11/2026). O restante do 5a e do 5b foi
+  confirmado **por relato** ("deu bom"); **o SQL do console não foi informado**. O assistente testou a lógica de fuso
+  (console .NET 8) e a renderização da view (app MVC mínimo) fora do projeto; o controller real não foi compilado por ele.
+- **Pendência registrada:** o `DeliveriesController` enviado em 11/11/2026 ainda usava `CreatePackageViewModel` e
+  `AddRange`, e o `grep` pelos nomes de ViewModel não retornou nada (relato); não esclarecido. Ver `STEP-05.md`, seção 7.
+- **Próximo:** Etapa 6 (cancelamento é a exclusão lógica; colunas de quem entregou e de quem cancelou na `Delivery`,
+  a decidir no passo 6.1).
+
 ---
 
 ## Decisões pendentes (a confirmar com o responsável pelo condomínio, em etapas futuras)
 
 - Política de retenção e exclusão de dados (LGPD) — o prazo **não** será inventado.
 - Quem pode consultar os registros e por quanto tempo.
-- Fuso horário do condomínio para exibição (armazenamento em UTC).
+- ~~Fuso horário do condomínio para exibição (armazenamento em UTC).~~ — **resolvido em 12/11/2026** para o filtro e a
+  exibição da listagem (`America/Sao_Paulo`, fixo em `CondominiumTime`). Em aberto: torná-lo configurável e garantir o
+  `tzdata` na produção (Etapa 10).
 - Estratégia de backup e plano de hospedagem (Etapa 10).
 - ~~Rótulo da cobertura (D-022)~~ — **resolvido em 08/11/2026:** `Cobertura`.
 - Retomada dos testes automatizados e escolha da estratégia de banco de teste (D-021).
