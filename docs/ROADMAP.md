@@ -4,7 +4,7 @@ Legenda de estado: `Pendente` · `Em andamento` · `Aguardando validação` · `
 
 > Uma etapa só passa a `Concluída` depois que o responsável pelo projeto confirmar que os critérios foram atendidos.
 
-_Última atualização: 12/11/2026._
+_Última atualização: 15/11/2026._
 
 ## Visão geral
 
@@ -15,7 +15,7 @@ _Última atualização: 12/11/2026._
 | 3 | Identity e autorização | **Concluída** (confirmada em 04/11/2026) | 2 |
 | 4 | Cadastro de encomendas | **Concluída** (confirmada em 08/11/2026; testes automatizados adiados, D-021) | 3 |
 | 5 | Listagem, pesquisa e filtros | **Concluída** (confirmada em 12/11/2026, em grande parte por relato) | 4 |
-| 6 | Entrega e cancelamento | Pendente | 5 |
+| 6 | Entrega e cancelamento | **Em andamento** (6.1 e 6.2 concluídos em 15/11/2026) | 5 |
 | 7 | Auditoria | Pendente | 6 |
 | 8 | Gerenciamento de usuários | Pendente | 3, 7 |
 | 9 | Revisão de segurança e testes | Pendente | 1–8 |
@@ -86,8 +86,19 @@ _Última atualização: 12/11/2026._
 ### Etapa 6 — Entrega e cancelamento
 - Entrega com nome de quem retirou; cancelamento com justificativa; transições validadas; concorrência.
 - **Critério:** transições proibidas são impedidas e conflitos tratados de forma compreensível.
-- **Estado:** Pendente — **próxima etapa**, ainda não iniciada. Cancelar é a "exclusão" do sistema: o registro não é apagado
-  (PROMPT, seção 6.2) e guarda quem cancelou, quando e por quê. Começar pelo passo 6.1 (decisões); ver `HANDOFF.md`, seção 11.
+- **Passos:**
+  - 6.1 Decisões (D-025): estados finais, quem entrega e cancela, colunas, token de concorrência, onde ficam as regras,
+    testes, limites. **Concluído em 15/11/2026.**
+  - 6.2 Modelo e migração `AddDeliveryAndCancellationFields` (seis colunas anuláveis, `Version` mapeada para `xmin`),
+    revisada com `migrations script` e aplicada. **Concluído em 15/11/2026** (script, snapshot e `information_schema`
+    conferidos; ver `PROGRESS.md`).
+  - 6.3 Entrega (só `Pending`; nome de quem retirou; data e usuário definidos no servidor; conflito tratado).
+  - 6.4 Cancelamento com justificativa (estado verificado; nada de apagar o registro).
+  - 6.5 Botões na listagem (só para pendentes), confirmação, bloqueio de duplo envio e mensagens.
+  - 6.6 Testes unitários dos métodos `TryMarkAsDelivered` e `TryCancel` (4 testes, D-025) e fechamento (`STEP-06.md`).
+- **Estado:** Em andamento — iniciada em 15/11/2026; 6.1 e 6.2 concluídos; **próximo: 6.3**. Cancelar é a "exclusão" do
+  sistema: o registro não é apagado (PROMPT, seção 6.2) e guarda quem cancelou, quando e por quê. `Delivered` e
+  `Cancelled` são estados finais (D-025). Ver `HANDOFF.md`, seção 11.
 
 ### Etapa 7 — Auditoria
 - `AuditEvent`, registro de criação/entrega/cancelamento/ações administrativas, mesma transação, página restrita a administradores.

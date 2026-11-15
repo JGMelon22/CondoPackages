@@ -447,6 +447,146 @@ Estados: `Fixada` (vem do prompt do projeto ou foi adotada e confirmada) · `Pro
 
 ---
 
+## D-025 — Entrega e cancelamento (Etapa 6): regras, modelo, concorrência e testes
+
+- **Data/etapa:** 15/11/2026 — Etapa 6, passo 6.1. **Estado:** Fixada (decisões do responsável, itens (a) a (g)).
+- **Contexto operacional (informado pelo responsável):** há **um porteiro por vez** na torre, e cada porteiro faz
+  logout ao fechar o turno. O único risco concreto de concorrência é o **duplo clique** (ou reenvio) do botão. O sistema
+  é simples e as soluções devem ser proporcionais a isso. Cada porteiro continua precisando de **conta própria**, para o
+  rastro de quem entregou e cancelou fazer sentido (Etapa 8).
+
+### (a) Transições de estado
+
+| De \ Para | `Delivered` | `Cancelled` |
+| --- | --- | --- |
+| `Pending` | permitida (entrega) | permitida (cancelamento) |
+| `Delivered` | — | **proibida** |
+| `Cancelled` | proibida | — |
+
+- `Delivered` e `Cancelled` são **estados finais** para `Operator` e `Admin` (regra inicial do PROMPT, seção 8).
+- Reabrir uma encomenda cancelada fica **fora do MVP**; se o cancelamento foi engano, registra-se uma encomenda nova.
+- Consequência assumida: uma entrega marcada por engano **não tem correção pela interface**. A correção seria por SQL
+  direto no banco, que a auditoria da Etapa 7 não registraria. Mitigação: confirmação antes de entregar (passo 6.5), com
+  apartamento e destinatário na tela. Ver a pendência de negócio abaixo.
+
+### (b) Quem entrega e cancela
+
+- `Operator` e `Admin`, **sem restrição por autor** do registro (um operador pode cancelar o que outro registrou).
+- A autorização já vem do `[Authorize(Roles = Roles.OperatorOrAdmin)]` na **classe** `DeliveriesController`; as novas
+  actions herdam a proteção no servidor.
+- Os controles são a justificativa obrigatória e o registro de quem cancelou, quando e por quê.
+
+### (c) Colunas novas na `Delivery`
+
+Seis colunas **anuláveis** na própria tabela `deliveries`, sem propriedades de navegação:
+
+| Propriedade | Tipo | Observação |
+| --- | --- | --- |
+| `DeliveredAtUtc` | `DateTime?` | definida no servidor |
+| `DeliveredByUserId` | `string?` | FK para `AspNetUsers`, `Restrict` (como `ReceivedByUserId`) |
+| `CollectedByName` | `string?` | quem retirou; máx. **200** |
+| `CancelledAtUtc` | `DateTime?` | definida no servidor |
+| `CancelledByUserId` | `string?` | FK para `AspNetUsers`, `Restrict` |
+| `CancellationReason` | `string?` | justificativa; máx. **500** |
+
+- Todas anuláveis: sem `defaultValue` na migração e sem tratamento das linhas existentes.
+- A auditoria da Etapa 7 é **complementar**: o estado fica visível no próprio registro.
+- **`CHECK` constraints: não adicionadas** (decidido no 6.2). A coerência entre `Status` e os campos é garantida pelos
+  métodos `Try...` e pelos testes.
+- **FKs de usuário sem limite explícito:** `ReceivedByUserId`, `DeliveredByUserId` e `CancelledByUserId` ficam `text`,
+  como o `AspNetUsers.Id` do Identity (decisão do responsável em 15/11/2026). O aviso do Rider "Possible performance
+  issues caused by unlimited string length" é uma inspeção da IDE, escrita com o SQL Server em mente; no PostgreSQL
+  `text` e `varchar(n)` têm o mesmo desempenho. O valor real é um GUID em texto (36 caracteres).
+
+### (d) Token de concorrência (versão enxuta)
+
+- Propriedade `uint Version` com o atributo **`[Timestamp]`** na entidade, que o provedor Npgsql mapeia para a coluna de
+  sistema **`xmin`** (documentação oficial do Npgsql, `npgsql.org/efcore/modeling/concurrency.html`, consultada em
+  15/11/2026). **Não usar `IsRowVersion()` em fluent:** no 6.2 ele gerou uma coluna real
+  `version bigint NOT NULL DEFAULT 0`, que o banco nunca atualiza (token inútil, sem nenhum aviso). O atributo
+  `[Timestamp]` gerou o mapeamento correto.
+- Existe **só para o duplo clique**: sem retry automático e sem campo oculto com a versão na tela. A tela desatualizada
+  já é coberta pela regra de estado (a).
+- `DbUpdateConcurrencyException` e a recusa pela regra de estado mostram a **mesma mensagem** e atualizam a lista:
+  _"Esta encomenda já foi alterada (por outro envio, outra aba ou outro usuário). A lista foi atualizada; confira o
+  status atual antes de tentar novamente."_
+- **Verificado no 6.2 (15/11/2026):** o `migrations script` não tem coluna `version` nem `xmin`; o snapshot mapeia
+  `Version` com `HasColumnName("xmin")`, `HasColumnType("xid")`, `IsConcurrencyToken()` e
+  `ValueGeneratedOnAddOrUpdate()`; `information_schema.columns` não tem coluna `version` e `SELECT xmin FROM deliveries`
+  devolve valor (800 no registro existente). O relato de bug `npgsql/efcore.pg` issue 3854 (`AddColumn` de `xmin`,
+  versão 10.0.1) não se repetiu com a 10.0.3. A confirmação definitiva é o `UPDATE ... WHERE xmin = ...` gerado pelo EF
+  no 6.3. O ramo do `DbUpdateConcurrencyException` não terá teste automático nem manual simples (simultaneidade real).
+
+### (e) Onde ficam as regras
+
+- Dois métodos na **própria `Delivery`**, sem `DeliveryService` e sem interface: `TryMarkAsDelivered(...)` e
+  `TryCancel(...)`. Cada um confere `Status == Pending`; se for, preenche os campos e devolve `true`; se não for,
+  **não altera nada** e devolve `false`.
+- Assinaturas propostas (a fixar no 6.2/6.3): `bool TryMarkAsDelivered(string collectedByName, string userId, DateTime
+  nowUtc)` e `bool TryCancel(string reason, string userId, DateTime nowUtc)`. O horário e o usuário entram como
+  **parâmetros**, o que torna a regra testável sem relógio.
+- Os `set` públicos da `Delivery` **não** são trocados por privados (o `Create` usa inicializador de objeto). A regra
+  depende da disciplina de usar os métodos, e os testes a protegem.
+- **Etapa 7:** a auditoria entra salvando o `AuditEvent` no mesmo `DbContext`, num único `SaveChanges`. Reavaliar um
+  `DeliveryService` lá, só se a Etapa 7 pedir mais do que isso.
+
+### (f) Testes
+
+- Só **testes unitários** de NUnit sobre os dois métodos, em `CondoPackages.Tests/DeliveryTransitionsTests.cs`, estilo
+  AAA e `Should_ExpectedBehavior_When_StateUnderTest`. **Sem pacote novo**, sem Testcontainers e sem InMemory.
+  1. `Should_MarkAsDelivered_When_Pending`
+  2. `Should_RefuseDelivery_When_NotPending` (parametrizado: `Delivered` e `Cancelled`; nada muda)
+  3. `Should_Cancel_When_Pending`
+  4. `Should_RefuseCancellation_When_NotPending` (parametrizado: `Delivered` e `Cancelled`; nada muda)
+- **Fora da automação:** obrigatoriedade de nome e justificativa (validação do ViewModel, verificada no navegador),
+  fluxo do controller, gravação e FKs (teste manual no 6.6 e `information_schema`) e o duplo clique.
+- Os 9 testes planejados no D-021 continuam **adiados**, com revisão antes da Etapa 9.
+
+### (g) Limites e validação
+
+- `CollectedByName`: **200**; `CancellationReason`: **500**. Ambos são escolhas de desenho, sem regra de negócio por
+  trás (como no D-015). O limite não afeta o desempenho no PostgreSQL; aumentar depois é uma migração simples, e diminuir
+  pode falhar se já houver texto maior.
+- Obrigatórios nas suas operações (`Required`, que recusa texto só com espaços), `Trim` antes de gravar e **sem tamanho
+  mínimo**.
+- Limites **duplicados** no ViewModel e no `OnModelCreating` (como no D-020).
+- ViewModels de entrega e de cancelamento como **records posicionais**, com os atributos nos parâmetros
+  (`[param: ...]`), nunca em `[property: ...]`.
+- Aviso de privacidade nos formulários: não registrar documento (CPF, RG) no nome de quem retirou nem dados pessoais
+  desnecessários na justificativa.
+
+### Divergências encontradas entre documentos e código (15/11/2026, a resolver; não bloqueiam o 6.1)
+
+1. `DeliveriesController.cs` anexado estava **desatualizado** (`CreatePackageViewModel` e `AddRange`); o `grep` do
+   disco mostra `CreateDeliveryViewModel` nas linhas 62 e 66. Falta confirmar `Add` × `AddRange` no disco.
+2. `Create.cshtml` anexado sem `<label>` e sem `<span asp-validation-for>` do apartamento (o passo 5.2 diz que foram
+   restaurados).
+3. `Index.cshtml` anexado mostra "Recebida em (UTC)" sem `CondominiumTime.ToLocal`, e os **textos dos estados vazios
+   estão trocados**; "Nenhuma encomenda registrada ainda" não existe. `max="200"` no campo de busca deveria ser
+   `maxlength`.
+4. `CondoPackages.Tests.csproj`: **sem** `NSubstitute` e **sem** `Testcontainers.PostgreSql` (o HANDOFF diz "já
+   listado"); `Microsoft.NET.Test.Sdk` 18.12.0 (documentado: 18.11.0).
+5. `CondoPackages.Web.csproj`: Identity e EF Design em `[10.0.15]`, Npgsql em `[10.0.3]` (documentado: os três em
+   `[10.0.3]`); `dotnet-ef` global 10.0.14 (pode gerar aviso de versão).
+6. `Program.cs` não chama `UseAuthentication()` (o `ROADMAP`, passo 3.2, diz que chama). Hipótese: o `WebApplication`
+   a insere sozinho; recomendado chamá-la de forma explícita antes de `UseAuthorization()`.
+7. Migração `AddPackageRegistrationFields` com carimbo `20261110220758`, enquanto os documentos situam a refação e a
+   revisão em 09/11. Possível regeneração depois da revisão; conferir com `dotnet ef migrations script`.
+8. `PROGRESS.md` (histórico da Etapa 4) ainda diz 37 opções de apartamento; o correto é 85.
+
+### Pendência de negócio (adicionar a "Decisões pendentes")
+
+- **Como corrigir uma entrega registrada por engano**, já que `Delivered` é estado final e não há caminho pela
+  interface. A decidir com o responsável pelo condomínio (candidata: operação administrativa excepcional, exclusiva do
+  `Admin`, com justificativa e auditoria, na Etapa 8 ou 9).
+
+### Consequências
+
+- O passo 6.2 acrescentou as seis colunas e a `Version` ao modelo. A migração `AddDeliveryAndCancellationFields`
+  (`20261115131647`) foi revisada com `migrations script` e aplicada (15/11/2026).
+- O passo 6.3 usa `TryMarkAsDelivered`, o 6.4 usa `TryCancel`, e o 6.5 acrescenta os botões, a confirmação e o bloqueio
+  de duplo envio.
+
 ## Revisões de decisões (adicionadas sem apagar o histórico)
 
 ### Revisão do D-003 — Estrutura de pastas (02/11/2026, fim da Etapa 2)
@@ -650,4 +790,5 @@ não tinha o código novo). **Estado do D-022: implementado.**
   `tzdata` na produção (Etapa 10).
 - Estratégia de backup e plano de hospedagem (Etapa 10).
 - ~~Rótulo da cobertura (D-022)~~ — **resolvido em 08/11/2026:** `Cobertura`.
-- Retomada dos testes automatizados e escolha da estratégia de banco de teste (D-021).
+- Retomada dos testes automatizados e escolha da estratégia de banco de teste (D-021) — **parcialmente resolvido em 15/11/2026:** para a Etapa 6, o D-025 (item f) fixa 4 testes unitários sem banco; os 9 testes do ViewModel e a estratégia de banco de teste (se um dia for necessária) seguem pendentes, com revisão antes da Etapa 9.
+- **Como corrigir uma entrega registrada por engano (D-025):** `Delivered` é estado final e não há caminho pela interface; a correção hoje seria SQL direto, que a auditoria da Etapa 7 não registraria. Decidir com o responsável pelo condomínio (candidata: operação administrativa excepcional, exclusiva do `Admin`, com justificativa e auditoria, na Etapa 8 ou 9).

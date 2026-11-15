@@ -1,8 +1,9 @@
 # Handoff — retomada em nova conversa
 
-_Última atualização: 12/11/2026 — Etapas 1 a 5 concluídas (testes automatizados adiados, D-021); D-022 (dropdown de
-apartamentos) **implementada**; D-023 renomeou `Package` para `Delivery` (a tabela passou a ser `deliveries`); D-024
-**fixada**. **A Etapa 6 (Entrega e cancelamento) é a próxima e ainda não foi iniciada.**_
+_Última atualização: 15/11/2026 — Etapas 1 a 5 concluídas (testes automatizados adiados, D-021); D-022 (dropdown de
+apartamentos) implementada; D-023 renomeou `Package` para `Delivery` (tabela `deliveries`); D-024 fixada. **A Etapa 6
+(Entrega e cancelamento) está em andamento: 6.1 (decisões, D-025) e 6.2 (modelo e migração `AddDeliveryAndCancellationFields`)
+estão concluídos; o próximo é o 6.3 (entrega).**_
 
 > **Nomes de código (D-023):** desde 09/11/2026, `Package`/`Packages` passaram a ser `Delivery`/`Deliveries` (modelo,
 > ViewModel, controller, views e pastas). O projeto e o banco continuam `CondoPackages`/`condopackages_dev`. Este
@@ -36,15 +37,17 @@ histórico de auditoria. Foco exclusivo em encomendas.
 - **Etapas 1 a 5 concluídas** (01/11, 02/11, 04/11, 08/11 e 12/11/2026; a maior parte por relato). A **Etapa 4 foi
   confirmada por mim em 08/11/2026** e a **Etapa 5 em 12/11/2026**, com os critérios atendidos por relato e sem testes
   automatizados (D-021).
+- **Etapa 6 em andamento (iniciada em 15/11/2026):** 6.1 (D-025) e 6.2 concluídos; ver a seção 4.
 - **Banco:** PostgreSQL **18.6** (Alpine) em Docker (`localhost:5432`), banco `condopackages_dev`, usuário `postgres`
   (somente desenvolvimento). Migrações aplicadas: `InitialCreate`, `AddIdentity`, `AddPackageRegistrationFields` e
-  `RenamePackagesTableToDeliveries` (10/11/2026).
-- **Pacotes** (`CondoPackages.Web.csproj`): `Npgsql.EntityFrameworkCore.PostgreSQL` `[10.0.3]`,
-  `Microsoft.EntityFrameworkCore.Design` `[10.0.3]`, `Microsoft.AspNetCore.Identity.EntityFrameworkCore` `[10.0.3]`,
-  `EFCore.NamingConventions` `10.0.1` (snake_case). `dotnet-ef` 10.0.14, global, sem manifest.
-- **Projeto de testes:** NUnit 5.0.0, NUnit3TestAdapter 6.3.1, `Microsoft.NET.Test.Sdk` 18.11.0, com
-  `<Using Include="NUnit.Framework"/>`. **Sem testes** (removidos, D-021). O `.csproj` pode ainda listar `NSubstitute`
-  6.2.0 e `Testcontainers.PostgreSql` 4.16.0 sem uso: conferir.
+  `RenamePackagesTableToDeliveries` (10/11/2026) e `AddDeliveryAndCancellationFields` (15/11/2026, `20261115131647`).
+- **Pacotes** (`CondoPackages.Web.csproj`, conferido em 15/11/2026): `Npgsql.EntityFrameworkCore.PostgreSQL` `[10.0.3]`,
+  `Microsoft.EntityFrameworkCore.Design` `[10.0.15]`, `Microsoft.AspNetCore.Identity.EntityFrameworkCore` `[10.0.15]`,
+  `EFCore.NamingConventions` `[10.0.1]` (snake_case). `dotnet-ef` 10.0.14, global, sem manifest (pode avisar que é mais
+  antigo que o runtime).
+- **Projeto de testes** (conferido em 15/11/2026): NUnit 5.0.0, NUnit3TestAdapter 6.3.1, `Microsoft.NET.Test.Sdk`
+  18.12.0, `coverlet.collector` 10.1.0, `NUnit.Analyzers` 4.15.0, com `<Using Include="NUnit.Framework"/>`. **Sem testes**
+  (removidos, D-021). **Não** lista `NSubstitute` nem `Testcontainers.PostgreSql`.
 - **User Secrets:** `UserSecretsId` ativo. A string de conexão local **não** está documentada aqui (revisão do D-012). O
   User Secrets guarda também `Bootstrap:AdminUserName` e `Bootstrap:AdminPassword`.
 - **Registro do `AppDbContext` no `Program.cs`:**
@@ -53,6 +56,8 @@ histórico de auditoria. Foco exclusivo em encomendas.
   - `Delivery` (tabela `deliveries`): `Id`, `Apartment` (20), `RecipientName` (200), `Carrier` (100, opcional), `TrackingCode` (50, opcional),
     `Description` (200, opcional), `ReceivedAtUtc`, `ReceivedByUserId` (`string`, FK para `AspNetUsers.Id`, `Restrict`,
     sem propriedade de navegação) e `Status` (`Pending`/`Delivered`/`Cancelled`, gravado como texto, 20).
+    **Etapa 6 (D-025, aplicada em 15/11/2026):** `DeliveredAtUtc`, `DeliveredByUserId` (FK `Restrict`), `CollectedByName` (200), `CancelledAtUtc`, `CancelledByUserId` (FK `Restrict`) e `CancellationReason` (500), todas
+    anuláveis, mais `Version` (`uint` com `[Timestamp]`, mapeada para o `xmin` do PostgreSQL, **sem coluna**). As FKs de usuário são `text`, como `AspNetUsers.Id`. As regras de transição estão nos métodos `TryMarkAsDelivered` e `TryCancel` da própria `Delivery` (só `Pending` muda de estado).
   - Identity: `ApplicationUser : IdentityUser` (classe vazia, chave `string`), `IdentityRole`; 7 tabelas `AspNet*` em
     PascalCase (D-017).
 - **`AppDbContext : IdentityDbContext<ApplicationUser>`**, com `base.OnModelCreating` primeiro e a configuração de
@@ -81,7 +86,7 @@ histórico de auditoria. Foco exclusivo em encomendas.
   (`User.IsInRole`); o `[Authorize]` do controller é a proteção real. A página `Privacy` do template continua em inglês.
 - **Bootstrap (`Data/IdentityBootstrap.cs`):** chamado logo depois de `Build()`. Cria os papéis e, só se não houver
   nenhum `Admin`, o administrador inicial a partir de `Bootstrap:AdminUserName` e `Bootstrap:AdminPassword`.
-- **Não existe:** entrega, cancelamento, auditoria, gerenciamento de usuários, testes automatizados. Hoje só há o
+- **Não existe:** as telas e actions de entrega e cancelamento (6.3 a 6.5; o modelo e as regras já existem na `Delivery`), auditoria, gerenciamento de usuários, testes automatizados. Hoje só há o
   administrador (bootstrap); não existe nenhum usuário com o papel `Operator`.
 
 ## 4. Etapa atual e critérios pendentes
@@ -94,10 +99,12 @@ pagina no banco; ver a seção 3 e `docs/checkpoints/STEP-05.md`. Decisões de f
 voltando ao `Create`; **índices adiados**; limpeza dos 45 registros de teste **autorizada** (execução minha, não
 confirmada).
 
-**Etapa 6 — Entrega e cancelamento: NÃO iniciada.** Ver a seção 11.
+**Etapa 6 — Entrega e cancelamento: EM ANDAMENTO** (iniciada em 15/11/2026). **6.1 concluído** (decisões (a) a (g),
+**D-025**) e **6.2 concluído** (migração `AddDeliveryAndCancellationFields` revisada e aplicada; token `xmin` conferido no
+_snapshot_ e no banco). **Próximo: 6.3 (entrega).** Ver a seção 11.
 
-Pendências que não bloqueiam: testes automatizados (D-021) e o acesso de um `Operator` (só após a Etapa 8). **A esclarecer
-no início da Etapa 6:** a divergência do `DeliveriesController` e as demais pendências da seção 10.
+Pendências que não bloqueiam: testes automatizados do ViewModel (D-021) e o acesso de um `Operator` (só após a Etapa 8).
+**A esclarecer antes do 6.3:** o `DeliveriesController.cs` do disco (colar) e as demais pendências da seção 10.
 
 Histórico: em 09/11/2026 descobriu-se que a migração `AddPackageRegistrationFields` estava vazia e o banco sem as
 colunas da Etapa 4; foi refeita, revisada e aplicada (ver "Correção da migração" em `DECISIONS.md`). A melhoria dos
@@ -144,7 +151,7 @@ CondoPackages/                 # raiz do repositório local
 | `docs/HANDOFF.md` | Este arquivo. |
 | `docs/ROADMAP.md` | Etapas, estados, critérios. |
 | `docs/PROGRESS.md` | Progresso real e pendências. |
-| `docs/DECISIONS.md` | Decisões D-001 a D-024 (com revisões) e pendências de negócio. |
+| `docs/DECISIONS.md` | Decisões D-001 a D-025 (com revisões) e pendências de negócio. |
 | `docs/ARCHITECTURE.md` | Arquitetura e modelo de dados (**a atualizar**: Identity e cadastro). |
 | `docs/checkpoints/STEP-01.md` a `STEP-05.md` | Registro de cada etapa. |
 | `CondoPackages.Web/Program.cs` | Configuração da aplicação (Identity, cookie, bootstrap). |
@@ -168,7 +175,7 @@ separado, FK `Restrict`, limites duplicados, normalização, Post/Redirect/Get, 
 automatizados da Etapa 4 adiados · **D-022** dropdown de apartamentos (**Fixada** em 08/11/2026, rótulo `Cobertura`; implementada em 09/11/2026) ·
 **D-023** renomeação `Package` → `Delivery` (09/11/2026; **tabela `deliveries`**, corrigido em 12/11/2026) · **D-024**
 listagem de encomendas (**Fixada** em 12/11/2026, com a revisão de 12/11/2026: busca única, período em horário de
-Brasília, índices adiados). Detalhes em `DECISIONS.md`.
+Brasília, índices adiados) · **D-025** entrega e cancelamento (**Fixada** em 15/11/2026): `Delivered` e `Cancelled` são estados finais; `Operator` e `Admin` entregam e cancelam; seis colunas anuláveis na `Delivery` (FKs `Restrict`); token `xmin` com `[Timestamp]` (só para o duplo clique, sem retry); regras em `TryMarkAsDelivered` e `TryCancel` na própria entidade, sem `DeliveryService`; 4 testes unitários no 6.6; limites 200 e 500. Detalhes em `DECISIONS.md`.
 
 ## 8. Comandos relevantes
 
@@ -205,32 +212,37 @@ detecta migração vazia. Nunca apagar arquivos de migração à mão: usar `dot
   mudanças; as 4 migrações (com `RenamePackagesTableToDeliveries`); `information_schema.tables` (só `deliveries`).
   **Sem saída:** as URLs de teste do 5a, o SQL do console e o `grep` pelos nomes de ViewModel (vazio; não esclarecido).
   Há **45 registros de teste** no banco (`DELETE` autorizado; execução não confirmada).
+- **Etapa 6, 6.1 e 6.2 (15/11/2026):** decisões do D-025 aprovadas na conversa. Migração `AddDeliveryAndCancellationFields`
+  revisada em 3 tentativas (a 1ª recusada por `IsRowVersion()` gerar a coluna real `version`; a 2ª por `delivered_at` sem o
+  sufixo `Utc`) e **aplicada**. **Saídas coladas:** `grep "Version"` no _snapshot_ (`xmin`/`xid`, token de concorrência),
+  `information_schema.columns` (15 colunas; as 6 novas `YES`; sem `version`) e `SELECT xmin` (valor 800). `DELETE` dos dados de
+  teste **executado** (resta 1 registro `Pending`, id 46). **Sem saída:** `has-pending-model-changes` e `database update`.
 - **Não informados individualmente:** bloqueio por tentativas; anônimo na rota `/Deliveries/Create`; acesso de um usuário
   `Operator` (ainda não existe).
 
 ## 10. Erros conhecidos e questões em aberto
 
-- **A esclarecer no início da Etapa 6:**
-  - **`DeliveriesController` e ViewModel:** o arquivo enviado ao assistente em 11/11/2026 usava `CreatePackageViewModel` e
-    `AddRange`, contra o D-023 e o passo 5.2 da Etapa 5; o build passa e o `grep -rnE
-    "CreatePackageViewModel|CreateDeliveryViewModel"` **não retornou nada** (relato). O nome real do ViewModel do `Create`
-    **não foi confirmado**: `grep -n "ViewModel" CondoPackages.Web/Controllers/DeliveriesController.cs`. Enviar o controller
-    atual antes de qualquer alteração nele.
+- **A esclarecer (ver as divergências do D-025, `DECISIONS.md`):**
+  - **`DeliveriesController` e ViewModel:** o `grep` do disco (15/11) mostra `CreateDeliveryViewModel` nas linhas 62 e 66; o
+    arquivo enviado em 11/11 estava desatualizado. **Falta** confirmar `Add` × `AddRange` e **colar o controller do disco**
+    antes do 6.3.
+  - **Views anexadas em 15/11:** `Index.cshtml` em UTC e com os textos dos estados vazios trocados; `Create.cshtml` sem label
+    e sem `<span asp-validation-for>` do apartamento. Pode ser cópia desatualizada; conferir com `grep` e corrigir no 6.5.
   - **Menu:** confirmar a aplicação do link "Encomendas".
-  - **Dados de teste:** 45 registros (`recipient_name` = `Teste N`) na tabela `deliveries`; apagar (autorizado):
-    `DELETE FROM deliveries WHERE recipient_name LIKE 'Teste %';`.
-  - **Migração `RenamePackagesTableToDeliveries`:** conteúdo não revisado numa conversa; conferir com
-    `dotnet ef migrations script AddPackageRegistrationFields RenamePackagesTableToDeliveries --project CondoPackages.Web`.
-- **Testes automatizados (D-021):** retomar **no início da Etapa 6**. O provedor InMemory do EF Core não cobre FK, limites
-  de coluna, migrações nem concorrência; as transições de estado e a concorrência pedem PostgreSQL real. Decidir a
-  estratégia na retomada.
+  - **Migrações `AddPackageRegistrationFields` e `RenamePackagesTableToDeliveries`:** conteúdo não revisado numa conversa; o
+    carimbo da primeira (`20261110220758`) não bate com a data da refação nos documentos (09/11). Conferir com
+    `dotnet ef migrations script AddIdentity RenamePackagesTableToDeliveries --project CondoPackages.Web`.
+- **Testes automatizados:** na Etapa 6, 4 testes unitários de NUnit sobre os métodos `Try...` (D-025, item f), no 6.6, sem
+  banco. Os 9 testes do ViewModel (D-021) seguem adiados, com revisão antes da Etapa 9.
+- **Pendência de negócio (D-025):** como corrigir uma entrega registrada por engano (`Delivered` é estado final).
 - **Melhoria dos apartamentos (D-022, Fixada e implementada em 09/11/2026, por relato):** 85 opções (`201` a `1506` e
   `Cobertura`); o `999` forjado passou a ser recusado depois do reinício do app. A causa de ele ter sido aceito antes
   **não foi confirmada**.
 - **`.gitignore`:** a regra que ignora pastas `packages` continua valendo; evitar criar pastas com esse nome.
 - **Limites duplicados** entre `CreateDeliveryViewModel` e `OnModelCreating`.
 - **Record posicional e MVC:** atributos de validação nos parâmetros do construtor; nunca `[property: ...]`.
-- **Pacotes com versão exata `[10.0.3]`** (Npgsql, Design, Identity): atualizar os três juntos antes da Etapa 9.
+- **Pacotes com versão exata:** Npgsql `[10.0.3]`; Design e Identity `[10.0.15]`. Alinhar antes da Etapa 9.
+- **`Program.cs` não chama `UseAuthentication()`** (o `ROADMAP`, passo 3.2, diz que chama). Hipótese: o `WebApplication` a insere sozinho desde o .NET 7; considerar chamá-la de forma explícita.
 - **Bootstrap:** exige migrações aplicadas e roda em qualquer inicialização do host (incluindo testes com
   `WebApplicationFactory`); considerar na Etapa 9. Procedimento de produção na Etapa 10.
 - **Sem política global de autorização:** avaliar `FallbackPolicy` e `AutoValidateAntiforgeryToken` na Etapa 9.
@@ -243,7 +255,7 @@ detecta migração vazia. Nunca apagar arquivos de migração à mão: usar `dot
   `PagedResponseOffset` (Shift+F6 no Rider) é opcional e deve ir num commit próprio.
 - **Lições recentes (detalhes em `STEP-05.md`):** documento não é estado real (a tabela era `deliveries`, não
   `packages`); `has-pending-model-changes` não olha o banco; validar o parâmetro e não a propriedade nas guardas;
-  `timestamptz` exige `Kind = Utc`; saída vazia de comando precisa ser entendida antes de concluir.
+  `timestamptz` exige `Kind = Utc`; saída vazia de comando precisa ser entendida antes de concluir. **Etapa 6:** token de concorrência no Npgsql = `[Timestamp]` num `uint` (o `IsRowVersion()` em fluent gerou uma coluna real); o nome da coluna vem do nome da propriedade (`DeliveredAt` ≠ `DeliveredAtUtc`); revisar o script **e** o _snapshot_ antes de aplicar.
 - **Etapa 8:** `AddDefaultTokenProviders()` se houver tokens; ativar/desativar usuários; testar o acesso do `Operator`;
   rever a revalidação da sessão do cookie na documentação. **Cada porteiro precisa de conta própria** (login compartilhado
   anula o rastreio por usuário).
@@ -251,31 +263,28 @@ detecta migração vazia. Nunca apagar arquivos de migração à mão: usar `dot
   máquina local.
 - Página `Privacy` do template ainda em inglês e sem conteúdo real.
 - Em aberto (futuro): retenção de dados/LGPD, backup e plano de hospedagem.
-- Pendências herdadas: salvar o `PROMPT.md` em `docs/PROMPT.md`; conferir pacotes sem uso no `.csproj` de testes;
-  atualizar `README.md` e `docs/ARCHITECTURE.md`.
+- Pendências herdadas: salvar o `PROMPT.md` em `docs/PROMPT.md`; atualizar `README.md` e `docs/ARCHITECTURE.md`.
 
 ## 11. Próxima tarefa concreta
 
-1. **Antes de começar:** salvar estes documentos e commitar (`docs: fecha a Etapa 5 e atualiza a documentação (tabela
-   deliveries, D-024 e próxima etapa)`); executar o `DELETE` dos dados de teste; conferir as pendências da seção 10.
-2. **Etapa 6 — Entrega e cancelamento (NÃO iniciada).** O cancelamento é a "exclusão" do sistema: **não há exclusão
+1. **Antes de continuar:** salvar estes documentos e commitar (conferir `git status` e `git log` primeiro: se os commits da
+   Etapa 5 ainda estiverem pendentes, commitá-los antes); **colar o `DeliveriesController.cs` do disco** e a saída dos
+   `grep` das divergências 1 a 3 do D-025.
+2. **Etapa 6 — Entrega e cancelamento (EM ANDAMENTO).** O cancelamento é a "exclusão" do sistema: **não há exclusão
    física** (PROMPT, seção 6.2) e **não** se cria `IsDeleted`, porque `Status = Cancelled` já é a exclusão lógica.
-   Proposta de passos (**a aprovar**):
-   - **6.1 Decisões** (pedir uma de cada vez, com recomendação): (a) cancelar encomenda **já entregue**: regra inicial do
-     PROMPT = não permitir pela operação comum; (b) quem cancela (`Operator` e `Admin`); (c) colunas na `Delivery`:
-     `DeliveredAtUtc`, `DeliveredByUserId`, `CollectedByName`, `CancelledAtUtc`, `CancelledByUserId`,
-     `CancellationReason` (FKs `Restrict`, como `ReceivedByUserId`) — recomendação: já na Etapa 6, porque a auditoria
-     (Etapa 7) vem depois e o cancelamento não pode nascer sem registrar o responsável; (d) token de concorrência (no
-     Npgsql, mapeado em `xmin`; **confirmar a forma atual na documentação do provedor 10.x**) e a mensagem de conflito;
-     (e) `DeliveryService` concreto, sem interface, ou regras no controller; (f) estratégia dos testes (retomada do
-     D-021) com PostgreSQL real, por exemplo Testcontainers (já listado no `.csproj` de testes); (g) limites de
-     `CollectedByName` e `CancellationReason`.
-   - **6.2** Modelo e migração (revisada com `migrations script` antes de aplicar e conferida em `information_schema`).
-   - **6.3** Entrega (só encomendas pendentes; nome de quem retirou; data e usuário definidos no servidor; conflito
-     concorrente tratado).
-   - **6.4** Cancelamento com justificativa (estado verificado; nada de apagar o registro).
-   - **6.5** Botões na listagem (só para pendentes), confirmação e mensagens.
-   - **6.6** Testes dos cenários válidos e inválidos, e fechamento (`STEP-06.md`, `ROADMAP.md`, `PROGRESS.md`).
+   Passos:
+   - **6.1 Decisões — concluído (15/11/2026, D-025).**
+   - **6.2 Modelo e migração — concluído (15/11/2026).**
+   - **6.3 Entrega (próximo):** ViewModel posicional (nome proposto: `DeliverViewModel`) com `CollectedByName` (200,
+     obrigatório, `Trim`, aviso de privacidade); actions `GET` (confirmação mostrando apartamento e destinatário) e `POST` no
+     `DeliveriesController`: carrega a encomenda, chama `TryMarkAsDelivered(nome, userId, DateTime.UtcNow)` e
+     `SaveChangesAsync`. A recusa pela regra de estado e a `DbUpdateConcurrencyException` mostram **a mesma mensagem** e
+     atualizam a lista. Conferir no SQL do console que o `UPDATE` traz a condição `xmin`.
+   - **6.4 Cancelamento:** ViewModel com `CancellationReason` (500, obrigatória), `TryCancel`, mesma mensagem de conflito;
+     nada de apagar o registro.
+   - **6.5 Botões na listagem** (só para pendentes), confirmação, bloqueio de duplo envio no navegador e mensagens;
+     corrigir as divergências das views, se confirmadas.
+   - **6.6 Testes e fechamento:** 4 testes unitários (D-025, item f) e `STEP-06.md`, `ROADMAP.md`, `PROGRESS.md`.
 3. **Etapa 7 — Auditoria:** `AuditEvent` gravado na **mesma transação** da operação; a auditoria no banco ajuda a rastrear,
    mas **não é inviolável** contra quem tenha acesso direto ao banco (PROMPT, seção 6.3).
 4. Em passos pequenos, parando ao final de cada um. Toda mudança de modelo gera uma migração **revisada antes de
@@ -292,9 +301,11 @@ detecta migração vazia. Nunca apagar arquivos de migração à mão: usar `dot
    (`PagedResponseOffSet.cs`), `CondoPackages.Web/Controllers/DeliveriesController.cs` (**a versão atual do disco**),
    `CondoPackages.Web/Views/Deliveries/Index.cshtml` e `Create.cshtml`, `CondoPackages.Web/Views/Shared/_Layout.cshtml`, a
    saída de `ls CondoPackages.Web/Migrations` e de `ls` na raiz do repositório.
-2. Pedir que leia o estado documentado, identifique a próxima tarefa, **não repita as Etapas 1 a 5** e destaque qualquer
+2. Pedir que leia o estado documentado, identifique a próxima tarefa, **não repita as Etapas 1 a 5 nem os passos 6.1 e 6.2**
+   e destaque qualquer
    contradição entre os documentos e o código enviado.
 3. Mensagem sugerida: "Leia o PROMPT.md e o HANDOFF.md. As Etapas 1 a 5 estão concluídas e a Etapa 6 (Entrega e
-   cancelamento) ainda não foi iniciada. Siga a seção 11: comece pelo passo 6.1 (decisões), destaque as contradições
-   entre os documentos e o código e avance em passos pequenos, parando ao final de cada passo para minha confirmação."
+   cancelamento) está em andamento, com os passos 6.1 e 6.2 concluídos (D-025). Siga a seção 11: comece pelo passo 6.3
+   (entrega), destaque as contradições entre os documentos e o código e avance em passos pequenos, parando ao final de cada
+   passo para minha confirmação."
 4. Nunca enviar senhas, tokens ou strings de conexão reais.
