@@ -24,10 +24,25 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) :
             e.Property(p => p.TrackingCode).HasMaxLength(50);
             e.Property(p => p.Description).HasMaxLength(200);
 
+            e.Property(p => p.CollectedByName).HasMaxLength(200);
+            e.Property(p => p.CancellationReason).HasMaxLength(500);
+
+            e.Property(p => p.CollectedByName).HasMaxLength(200);
+
             e.HasOne<ApplicationUser>()
                 .WithMany()
                 .HasForeignKey(p => p.ReceivedByUserId)
                 .IsRequired()
+                .OnDelete(DeleteBehavior.Restrict);
+
+            e.HasOne<ApplicationUser>()
+                .WithMany()
+                .HasForeignKey(p => p.DeliveredByUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            e.HasOne<ApplicationUser>()
+                .WithMany()
+                .HasForeignKey(p => p.CancelledByUserId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
     }

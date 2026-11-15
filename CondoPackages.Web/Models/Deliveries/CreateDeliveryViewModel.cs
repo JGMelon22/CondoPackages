@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace CondoPackages.Web.Models.Deliveries;
 
-public record CreatePackageViewModel(
+public record CreateDeliveryViewModel(
     [property: Display(Name = "Apartamento")]
     [param: Required(ErrorMessage = "Informe o apartamento.")]
     [param: ValidApartment]

@@ -17,7 +17,7 @@ namespace CondoPackages.Web.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.4")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -37,10 +37,36 @@ namespace CondoPackages.Web.Migrations
                         .HasColumnType("character varying(20)")
                         .HasColumnName("apartment");
 
+                    b.Property<string>("CancellationReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("cancellation_reason");
+
+                    b.Property<DateTime?>("CancelledAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("cancelled_at_utc");
+
+                    b.Property<string>("CancelledByUserId")
+                        .HasColumnType("text")
+                        .HasColumnName("cancelled_by_user_id");
+
                     b.Property<string>("Carrier")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
                         .HasColumnName("carrier");
+
+                    b.Property<string>("CollectedByName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("collected_by_name");
+
+                    b.Property<DateTime?>("DeliveredAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("delivered_at_utc");
+
+                    b.Property<string>("DeliveredByUserId")
+                        .HasColumnType("text")
+                        .HasColumnName("delivered_by_user_id");
 
                     b.Property<string>("Description")
                         .HasMaxLength(200)
@@ -73,8 +99,20 @@ namespace CondoPackages.Web.Migrations
                         .HasColumnType("character varying(50)")
                         .HasColumnName("tracking_code");
 
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.HasKey("Id")
                         .HasName("pk_deliveries");
+
+                    b.HasIndex("CancelledByUserId")
+                        .HasDatabaseName("ix_deliveries_cancelled_by_user_id");
+
+                    b.HasIndex("DeliveredByUserId")
+                        .HasDatabaseName("ix_deliveries_delivered_by_user_id");
 
                     b.HasIndex("ReceivedByUserId")
                         .HasDatabaseName("ix_deliveries_received_by_user_id");
@@ -328,6 +366,18 @@ namespace CondoPackages.Web.Migrations
 
             modelBuilder.Entity("CondoPackages.Web.Models.Deliveries.Delivery", b =>
                 {
+                    b.HasOne("CondoPackages.Web.Models.Users.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("CancelledByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_deliveries_asp_net_users_cancelled_by_user_id");
+
+                    b.HasOne("CondoPackages.Web.Models.Users.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("DeliveredByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_deliveries_asp_net_users_delivered_by_user_id");
+
                     b.HasOne("CondoPackages.Web.Models.Users.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("ReceivedByUserId")

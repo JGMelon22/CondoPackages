@@ -59,11 +59,11 @@ public class DeliveriesController(AppDbContext dbContext) : Controller
 
     [HttpGet]
     public IActionResult Create()
-        => View(new CreatePackageViewModel());
+        => View(new CreateDeliveryViewModel());
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create(CreatePackageViewModel model)
+    public async Task<IActionResult> Create(CreateDeliveryViewModel model)
     {
         if (!ModelState.IsValid)
             return View(model);
