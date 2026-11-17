@@ -27,8 +27,6 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) :
             e.Property(p => p.CollectedByName).HasMaxLength(200);
             e.Property(p => p.CancellationReason).HasMaxLength(500);
 
-            e.Property(p => p.CollectedByName).HasMaxLength(200);
-
             e.HasOne<ApplicationUser>()
                 .WithMany()
                 .HasForeignKey(p => p.ReceivedByUserId)

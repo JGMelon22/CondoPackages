@@ -15,6 +15,10 @@ public class DeliveriesController(AppDbContext dbContext) : Controller
     private const int PageSize = 20;
     private const string LikeEscape = "\\";
 
+    private const string ConflictMessage =
+        "Esta encomenda já foi alterada (por outro envio, outra aba ou outro usuário). " +
+        "A lista foi atualizada; confira o status atual antes de tentar novamente.";
+
     [HttpGet]
     public async Task<IActionResult> Index(DeliveryListFilter filter)
     {
@@ -83,11 +87,36 @@ public class DeliveriesController(AppDbContext dbContext) : Controller
             Status = DeliveryStatus.Pending
         };
 
-        dbContext.Deliveries.AddRange(delivery);
+        dbContext.Deliveries.Add(delivery);
         await dbContext.SaveChangesAsync();
 
         TempData["Success"] = "Encomenda registrada com sucesso.";
         return RedirectToAction(nameof(Create));
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Deliver(int id)
+    {
+        var delivery = await dbContext.Deliveries
+            .AsNoTracking()
+            .Where(d => d.Id == id)
+            .Select(d => new { d.Apartment, d.RecipientName, d.Status })
+            .FirstOrDefaultAsync();
+
+        if (delivery is null)
+            return NotFound();
+
+        if (delivery.Status != DeliveryStatus.Pending)
+        {
+            TempData["Error"] = ConflictMessage;
+            return RedirectToAction(nameof(Index));
+        }
+
+        ViewData["DeliveryId"] = id;
+        ViewData["Apartment"] = delivery.Apartment;
+        ViewData["RecipientName"] = delivery.RecipientName;
+
+        return View(new DeliveryViewModel());
     }
 
     private static string? NullIfBlank(string? value)
