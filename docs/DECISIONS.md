@@ -587,7 +587,7 @@ Seis colunas **anuláveis** na própria tabela `deliveries`, sem propriedades de
 - O passo 6.3 usa `TryMarkAsDelivered`, o 6.4 usa `TryCancel`, e o 6.5 acrescenta os botões, a confirmação e o bloqueio
   de duplo envio.
 
-### Adendo ao D-025 — implementação do 6.3 (entrega), 20/11/2026
+### Adendo ao D-025 — implementação do 6.3 (entrega), 17/11/2026 (registrado em 20/11/2026)
 
 - **Divisão em dois passos:** 6.3a (tela de confirmação, `GET Deliver`) e 6.3b (`POST Deliver` e mensagens na listagem),
   para conferir a tela antes de gravar. Confirmados por relato; o log do console foi colado.
@@ -609,6 +609,31 @@ Seis colunas **anuláveis** na própria tabela `deliveries`, sem propriedades de
 - **Em aberto:** a listagem ainda não mostra quem retirou nem o funcionário que registrou ou entregou (ver as decisões
   pendentes). O ramo do `DbUpdateConcurrencyException` continua sem teste (simultaneidade real).
 - **Divergências do D-025 (lista de 15/11/2026):** o estado atualizado fica em `PROGRESS.md` e no `HANDOFF.md`, seção 10.
+
+### Adendo ao D-025 — implementação do 6.4 e do 6.5a/6.5b (cancelamento, botões e duplo envio), 20/11/2026
+
+- **6.4 Cancelamento:** `CancelViewModel` só com `CancellationReason` (obrigatória, 500, `[param: ...]`); `GET Cancel` e
+  `POST Cancel` no mesmo molde da entrega: `FindAsync`, `Trim` antes de `TryCancel`, `false` e
+  `DbUpdateConcurrencyException` com a mesma `ConflictMessage`, `TempData` e redirect. Nada é apagado. A tela avisa que o
+  cancelamento é definitivo e pede para não registrar documento nem dados pessoais desnecessários.
+- **Duplicação mantida de propósito:** `Deliver` e `Cancel` repetem o fluxo (duas ocorrências). Reavaliar no 6.6, depois
+  dos testes, em vez de abstrair cedo.
+- **6.5a Botões na listagem:** "Entregar" e "Cancelar" são **links GET** para as telas de confirmação, só nas linhas
+  `Pending`, com `aria-label` contendo o apartamento. A confirmação exigida pelo plano é a própria tela (e o `POST` com
+  token antifalsificação). Esconder o botão é conveniência; a proteção é o servidor (`Try...` e `xmin`).
+- **6.5b Duplo envio:** atributo `data-prevent-double-submit` nos formulários que alteram dados e um trecho em
+  `wwwroot/js/site.js`, escrito em **jQuery** (o template já o carrega por causa da validação). O botão só é desabilitado
+  depois que a validação do navegador passa, e é reabilitado ao restaurar a página pelo Voltar (`pageshow`). É uma
+  melhoria de experiência, **não** substitui o servidor. No `Create`, por ser inserção, é a única proteção contra clique
+  duplo.
+- **Chave de idempotência — considerada e adiada:** resolveria o `Create` (a única inserção; um registro legítimo
+  idêntico não pode ser barrado por unicidade de campos) e o caso de mostrar "sucesso" de novo numa repetição de
+  entrega/cancelamento. Custo: coluna nova com índice único (migração revisada), GUID gerado no `GET`, tratamento da
+  repetição no `POST`. Decisão do responsável: manter o `site.js`. Reavaliar na Etapa 9 se houver duplicidade real,
+  **só para o `Create`**.
+- **Cartão de apartamento e destinatário:** o desalinhamento visto no 6.4a veio de um valor de coluna trocado no `dt`/`dd`
+  pelo próprio responsável, já corrigido; não havia relação com o tema (`flatly.min.css`).
+- **Em aberto:** 6.5d (o que mostrar de quem retirou na listagem) e as divergências das views (6.5c, em `PROGRESS.md`).
 
 ## Revisões de decisões (adicionadas sem apagar o histórico)
 
@@ -814,8 +839,10 @@ não tinha o código novo). **Estado do D-022: implementado.**
 - Estratégia de backup e plano de hospedagem (Etapa 10).
 - ~~Rótulo da cobertura (D-022)~~ — **resolvido em 08/11/2026:** `Cobertura`.
 - Retomada dos testes automatizados e escolha da estratégia de banco de teste (D-021) — **parcialmente resolvido em 15/11/2026:** para a Etapa 6, o D-025 (item f) fixa 4 testes unitários sem banco; os 9 testes do ViewModel e a estratégia de banco de teste (se um dia for necessária) seguem pendentes, com revisão antes da Etapa 9.
+- **Chave de idempotência para o `Create` (adiada em 20/11/2026):** coluna com índice único, migração e tratamento da repetição,
+  só se aparecer duplicidade real. Reavaliar na revisão de segurança (Etapa 9).
 - **Como corrigir uma entrega registrada por engano (D-025):** `Delivered` é estado final e não há caminho pela interface; a correção hoje seria SQL direto, que a auditoria da Etapa 7 não registraria. Decidir com o responsável pelo condomínio (candidata: operação administrativa excepcional, exclusiva do `Admin`, com justificativa e auditoria, na Etapa 8 ou 9).
 - **O que mostrar na listagem sobre a entrega (pedido de 20/11/2026):** `CollectedByName` (quem retirou) é só um campo
   a mais na projeção; mostrar o funcionário que registrou ou entregou exige join com `AspNetUsers` (hoje só há o `Id`).
-  Decidir antes do 6.5, junto com os botões "Entregar" e "Cancelar". O botão "Editar" não está no escopo (estados
+  Decidir no 6.5d (os botões "Entregar" e "Cancelar" já existem desde o 6.5a). O botão "Editar" não está no escopo (estados
   finais, D-025).

@@ -16,11 +16,10 @@ _Última atualização: 20/11/2026_
 
 ## Etapa atual
 
-**Etapa 6 — Entrega e cancelamento: em andamento** (iniciada em 15/11/2026). **6.1 (decisões, D-025), 6.2 (modelo e
-migração) e 6.3 (entrega, por relato) concluídos.** Próximo: **6.4 (cancelamento)**, depois 6.5 (botões "Entregar" e
-"Cancelar" na listagem, confirmação e bloqueio de duplo envio) e 6.6 (testes e fechamento), conforme `docs/HANDOFF.md`,
-seção 11. **Antes do 6.4:** rodar as conferências pendentes do 6.3 (ver "Próxima ação") e decidir o que mostrar de
-"quem retirou" / "quem registrou" na listagem.
+**Etapa 6 — Entrega e cancelamento: em andamento** (iniciada em 15/11/2026). **Concluídos por relato:** 6.1 (decisões,
+D-025), 6.2 (modelo e migração), 6.3 (entrega), 6.4 (cancelamento), 6.5a (botões na listagem) e 6.5b (bloqueio de duplo
+envio). Próximo: **6.5c (correção das divergências das views)**, depois 6.5d (o que mostrar de quem retirou, a decidir) e
+6.6 (4 testes unitários e fechamento, `STEP-06.md`), conforme `docs/HANDOFF.md`, seção 11.
 
 ## Etapa 6 — situação dos itens
 
@@ -42,16 +41,25 @@ seção 11. **Antes do 6.4:** rodar as conferências pendentes do 6.3 (ver "Pró
 | 6.3a `DeliverViewModel`, `GET Deliver`, view `Deliver.cshtml`; `Add` no `Create`; linha duplicada de `CollectedByName` removida do `AppDbContext` | Sim | Sim — relato ("funcionou certinho"). Saída do `build` e prints **não** colados |
 | 6.3b `POST Deliver` (`FindAsync`, `Trim`, `TryMarkAsDelivered`, `DbUpdateConcurrencyException`), helper `SetDeliverySummary`, alertas de `TempData` no `Index` | Sim | Relato: reabrir a rota de uma encomenda já entregue é bloqueado "como o esperado". **Log do console colado:** `SELECT` da entidade com `xmin`; `UPDATE deliveries SET collected_by_name, delivered_at_utc, delivered_by_user_id, status WHERE id = @p4 AND xmin = @p5 RETURNING xmin` |
 | 6.3 Token `xmin` no `UPDATE` (confirmação definitiva do 6.2) | — | **Sim — log colado** |
-| 6.3 Conferência no banco (nome sem espaços, data, usuário) | Consulta fornecida | **Não informada** |
+| 6.3 Conferência no banco | Consulta fornecida | **Sim — resultado colado:** registro 46 `Delivered`, `collected_by_name = Maria`, `delivered_at_utc = 2026-11-17 23:43:04 UTC` (20:43 em Brasília), id do usuário preenchido. O `Trim` não ficou provado (não se sabe se havia espaços nas pontas) |
 | 6.3 Validação com nome vazio e só com espaços | Instrução | **Não informada** |
 | 6.3 Duas abas (a segunda cai no alerta de conflito) | Instrução | **Não informada**; a aparência do alerta vermelho também não foi descrita |
-| Commit do 6.3 | Sugestão de mensagem | **Não informado** |
+| Commit do 6.3 | Sugestão de mensagem | **Não informado individualmente**; entra no commit único pedido ao fim do 6.5b |
+| 6.4a `CancelViewModel`, `GET Cancel`, view `Cancel.cshtml` | Sim | Sim — build verde; tela com apartamento, destinatário, aviso e justificativa (print); `Delivered` redireciona com alerta vermelho (o que também confirmou os alertas do `Index`); 9999 dá 404; anônimo vai ao login |
+| 6.4 Cartão de apartamento/destinatário desalinhado | — | Causa: valor de coluna trocado pelo próprio responsável no `dt`/`dd`; corrigido por ele. A suspeita inicial sobre o `flatly.min.css` foi descartada |
+| 6.4b `POST Cancel` (`FindAsync`, `Trim`, `TryCancel`, `DbUpdateConcurrencyException`) | Sim (pelo responsável, a partir do molde do `POST Deliver`) | Relato: "build limpo e testes manuais passaram"; print da listagem com a linha "Cancelada". Resultado do `SELECT` e do `UPDATE` **não** colados |
+| 6.5a Botões "Entregar" e "Cancelar" nas linhas pendentes (`Index.cshtml`, coluna "Ações") | Sim | Relato: "ok e funcionais" |
+| 6.5b Bloqueio de duplo envio (`site.js` em jQuery, `data-prevent-double-submit` em `Deliver`, `Cancel` e, conforme enviado, `Create`) | Sim | Relato: teste com *throttling* "barrando duplicação". Detalhe por tela (principalmente o `Create`) não informado |
+| 6.5 Chave de idempotência | — | Avaliada e **adiada** por decisão do responsável (`site.js` escolhido); registrada como pendência para a Etapa 9 |
+| Commit do 6.4 ao 6.5b | Mensagem sugerida | Pedido pelo responsável; execução **não informada** |
 
 **Arquivos da Etapa 6 até agora:** `CondoPackages.Web/Models/Deliveries/Delivery.cs`, `Data/AppDbContext.cs`,
 `Migrations/20261115131647_AddDeliveryAndCancellationFields.cs` e `.Designer.cs`, `Migrations/AppDbContextModelSnapshot.cs`,
 `Models/Deliveries/DeliverViewModel.cs` (novo no 6.3), `Views/Deliveries/Deliver.cshtml` (novo no 6.3),
-`Controllers/DeliveriesController.cs` (actions `Deliver`, `ConflictMessage`, `SetDeliverySummary`),
-`Views/Deliveries/Index.cshtml` (bloco de alertas de `TempData`), `docs/DECISIONS.md` (D-025 e adendo do 6.3),
+`Controllers/DeliveriesController.cs` (actions `Deliver` e `Cancel`, `ConflictMessage`, `SetDeliverySummary`),
+`Models/Deliveries/CancelViewModel.cs` e `Views/Deliveries/Cancel.cshtml` (novos no 6.4),
+`Views/Deliveries/Index.cshtml` (alertas de `TempData` e botões da coluna "Ações"),
+`wwwroot/js/site.js` (bloqueio de duplo envio), `Views/Deliveries/Create.cshtml` (atributo, a confirmar), `docs/DECISIONS.md` (D-025 e adendo do 6.3),
 `docs/ROADMAP.md`, `docs/PROGRESS.md`, `docs/HANDOFF.md`.
 
 **Testes da Etapa 6:** nenhum automatizado ainda. Planejados no 6.6 (D-025, item f): 4 testes unitários de NUnit sobre
@@ -63,6 +71,11 @@ forma documentada pelo Npgsql. A revisão do script antes de aplicar evitou um t
 **Lição do 6.3:** o `UPDATE ... WHERE id = @p4 AND xmin = @p5` no log do console é a prova concreta de que o token de
 concorrência está ativo; ler o SQL gerado vale mais do que presumir. E a regra de estado fica na entidade
 (`TryMarkAsDelivered`): o controller só pergunta e reage ao `true`/`false`.
+
+**Lição do 6.4 e do 6.5b:** o `POST Cancel` repete o molde do `POST Deliver` (duas ocorrências: a duplicação foi mantida
+de propósito, reavaliar no 6.6). O bloqueio do botão melhora a experiência, mas não é a defesa: a defesa é o `xmin` com o
+`Try...`; uma chave de idempotência só faria diferença no `Create`, a única inserção. E o `site.js` do template usa jQuery
+(já carregado por causa da validação), não JavaScript puro.
 
 ## Etapa 5 — situação dos itens
 
@@ -158,7 +171,7 @@ Caminhos relativos à raiz do repositório.
   - **Resolvidas no 6.3a** (confirmado em conjunto por relato): o controller usa `CreateDeliveryViewModel` e `Add` (não
     `AddRange`); a linha duplicada de `CollectedByName` no `AppDbContext` foi removida. O link do menu está aplicado
     (rótulo "Listar encomendas", não "Encomendas").
-  - **Para corrigir no 6.5:** `Create.cshtml` — `<select>` do apartamento sem `<label>`, sem `<span asp-validation-for>` e
+  - **Para corrigir no 6.5c:** `Create.cshtml` — `<select>` do apartamento sem `<label>`, sem `<span asp-validation-for>` e
     sem `div.mb-3` (hoje o erro de apartamento vazio ou inválido não aparece em lugar nenhum); `Index.cshtml` — coluna
     "Recebida em (UTC)" sem `CondominiumTime.ToLocal` (o D-024 diz horário de Brasília), textos dos estados vazios
     trocados, `max="200"` no campo de busca (deveria ser `maxlength`) e "Limpar filtros" fora do alerta no ramo com
@@ -174,7 +187,12 @@ Caminhos relativos à raiz do repositório.
 - **Pedido do responsável, a esclarecer (acréscimo ao plano):** mostrar na listagem **quem retirou**
   (`CollectedByName`, simples) e/ou **qual funcionário registrou ou entregou** (exige join com `AspNetUsers`, hoje só há
   o `Id`), e botões na listagem. O botão "Editar" **não** está no escopo (`Delivered` e `Cancelled` são estados finais,
-  D-025); o plano prevê "Entregar" e "Cancelar" nas linhas pendentes (6.5).
+  D-025); os botões "Entregar" e "Cancelar" já existem (6.5a). **Escolha pendente (6.5d):** mostrar quem retirou, o
+  funcionário, os dois ou nenhum por enquanto.
+- **Chave de idempotência (adiada):** só para o `Create` (a única inserção; exigiria coluna, índice único e migração).
+  Reavaliar na Etapa 9 se aparecer duplicidade real. Ver o adendo do 6.5 em `DECISIONS.md`.
+- **Duplicação `Deliver`/`Cancel`:** os dois `POST` e os dois `GET` repetem o mesmo molde (duas ocorrências); reavaliar no
+  6.6, depois dos testes.
 - **Testes automatizados:** Etapa 6 decidida no D-025 (item f): 4 testes unitários de NUnit sobre os dois métodos `Try...`,
   no 6.6, **sem** PostgreSQL real, Testcontainers nem InMemory. Os 9 testes do ViewModel planejados no D-021 seguem
   **adiados**, com revisão antes da Etapa 9. O ramo de `DbUpdateConcurrencyException` não terá teste.
@@ -204,15 +222,15 @@ Caminhos relativos à raiz do repositório.
 
 ## Próxima ação
 
-1. Rodar as conferências pendentes do 6.3 (na máquina do responsável) e informar o resultado:
-   - `SELECT id, status, delivered_at_utc, delivered_by_user_id, collected_by_name FROM deliveries WHERE status = 'Delivered';`
-     (esperado: nome sem espaços nas pontas, data preenchida, id do usuário que entregou);
-   - nome vazio e nome só com espaços no formulário de entrega (esperado: mensagem sob o campo, cartão de apartamento e
-     destinatário mantido);
-   - duas abas com o mesmo formulário (esperado: a segunda cai na listagem com o alerta vermelho de conflito e o nome do
-     banco continua o da primeira).
-2. Commitar o 6.3 (se ainda não foi) e, à parte, esta atualização dos documentos:
-   `docs: registra a conclusão do passo 6.3 (entrega) e atualiza as divergências`.
-3. Decidir o pedido da listagem (quem retirou e/ou funcionário que registrou ou entregou) antes do 6.5.
-4. Seguir para o **6.4 (cancelamento)**, no mesmo molde do 6.3 (6.4a: tela de confirmação com justificativa; 6.4b: `POST`),
-   parando ao final de cada passo. Como retomar: `docs/HANDOFF.md`, seção 12.
+1. Commitar o código do 6.4 ao 6.5b e, à parte, esta atualização dos documentos (mensagens sugeridas no fim da conversa).
+2. Em nova conversa, seguir o `docs/HANDOFF.md` (seção 12): **6.5c** — corrigir as divergências das views listadas acima
+   (`Index.cshtml`, `Create.cshtml` e a busca sem `Trim` no controller). Precisa de `CondominiumTime.cs` e das demais views
+   e tipos da listagem.
+3. Responder a pergunta do **6.5d** (mostrar quem retirou, o funcionário, os dois ou nenhum por enquanto) antes do 6.5c
+   terminar.
+4. **6.6:** 4 testes unitários de NUnit sobre `TryMarkAsDelivered` e `TryCancel` (D-025, item f), conferir se o `.csproj` de
+   testes precisa de algum pacote, e fechar a Etapa 6 (`STEP-06.md`, `ROADMAP.md`, `PROGRESS.md`). A Etapa 6 só vira
+   `Concluída` depois da confirmação do responsável.
+5. Opcional, para consolidar as provas: o resultado do `SELECT` do registro cancelado (`cancelled_at_utc`,
+   `cancellation_reason` sem espaços nas pontas, `delivered_at_utc` vazio) e os testes de nome vazio e só espaços na
+   entrega.

@@ -15,7 +15,7 @@ _Última atualização: 20/11/2026._
 | 3 | Identity e autorização | **Concluída** (confirmada em 04/11/2026) | 2 |
 | 4 | Cadastro de encomendas | **Concluída** (confirmada em 08/11/2026; testes automatizados adiados, D-021) | 3 |
 | 5 | Listagem, pesquisa e filtros | **Concluída** (confirmada em 12/11/2026, em grande parte por relato) | 4 |
-| 6 | Entrega e cancelamento | **Em andamento** (6.1 e 6.2 concluídos em 15/11/2026; 6.3 concluído por relato, ver `PROGRESS.md`) | 5 |
+| 6 | Entrega e cancelamento | **Em andamento** (6.1 e 6.2 concluídos em 15/11/2026; 6.3, 6.4, 6.5a e 6.5b concluídos por relato, ver `PROGRESS.md`; próximo: 6.5c) | 5 |
 | 7 | Auditoria | Pendente | 6 |
 | 8 | Gerenciamento de usuários | Pendente | 3, 7 |
 | 9 | Revisão de segurança e testes | Pendente | 1–8 |
@@ -93,13 +93,24 @@ _Última atualização: 20/11/2026._
     revisada com `migrations script` e aplicada. **Concluído em 15/11/2026** (script, snapshot e `information_schema`
     conferidos; ver `PROGRESS.md`).
   - 6.3 Entrega (só `Pending`; nome de quem retirou; data e usuário definidos no servidor; conflito tratado).
-    **Concluído por relato**, em duas partes: 6.3a (tela de confirmação, `GET Deliver`) e 6.3b (`POST Deliver` e
-    mensagens na listagem). O log do console mostra o `UPDATE ... WHERE id = @p4 AND xmin = @p5`; a conferência no banco,
-    a validação com nome vazio e o teste das duas abas **não foram informados** (ver `PROGRESS.md`).
-  - 6.4 Cancelamento com justificativa (estado verificado; nada de apagar o registro).
-  - 6.5 Botões na listagem (só para pendentes), confirmação, bloqueio de duplo envio e mensagens.
+    **Concluído por relato** (entrega registrada em 17/11/2026), em duas partes: 6.3a (tela de confirmação, `GET Deliver`) e
+    6.3b (`POST Deliver` e mensagens na listagem). Confirmado: o log do console mostra o
+    `UPDATE ... WHERE id = @p4 AND xmin = @p5` e a conferência no banco mostrou o registro 46 `Delivered` com o nome e o
+    usuário gravados. O `Trim` e a validação com nome vazio não ficaram provados individualmente (ver `PROGRESS.md`).
+  - 6.4 Cancelamento com justificativa (estado verificado; nada de apagar o registro). **Concluído por relato**, em duas
+    partes: 6.4a (tela de confirmação, `GET Cancel`, confirmada pelos cinco testes e por print) e 6.4b (`POST Cancel`;
+    "build limpo e testes manuais passaram").
+  - 6.5 Botões na listagem (só para pendentes), confirmação, bloqueio de duplo envio e mensagens, dividido em quatro
+    partes:
+    - 6.5a Botões "Entregar" e "Cancelar" nas linhas pendentes (links GET para as telas de confirmação).
+      **Concluído por relato.**
+    - 6.5b Bloqueio de duplo envio no navegador (`data-prevent-double-submit` + `site.js`, em jQuery). **Concluído por
+      relato** (teste com *throttling* barrou a duplicação). Chave de idempotência avaliada e adiada (ver `DECISIONS.md`).
+    - 6.5c Correção das divergências das views (`Index` em horário de Brasília, textos dos estados vazios, `maxlength`,
+      "Limpar filtros", apartamento no `Create`, `Trim` da busca). **Próximo.**
+    - 6.5d O que mostrar de "quem retirou" / funcionário na listagem. **Aguardando a decisão do responsável.**
   - 6.6 Testes unitários dos métodos `TryMarkAsDelivered` e `TryCancel` (4 testes, D-025) e fechamento (`STEP-06.md`).
-- **Estado:** Em andamento — iniciada em 15/11/2026; 6.1, 6.2 e 6.3 concluídos; **próximo: 6.4**. Cancelar é a "exclusão" do
+- **Estado:** Em andamento — iniciada em 15/11/2026; 6.1 a 6.4, 6.5a e 6.5b concluídos; **próximo: 6.5c**. Cancelar é a "exclusão" do
   sistema: o registro não é apagado (PROMPT, seção 6.2) e guarda quem cancelou, quando e por quê. `Delivered` e
   `Cancelled` são estados finais (D-025). Ver `HANDOFF.md`, seção 11.
 
