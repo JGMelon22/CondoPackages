@@ -3,7 +3,7 @@
 Este arquivo registra o progresso **real**. Os itens "confirmados" foram **relatados pelo responsável** (sem a saída
 completa dos comandos colada na conversa), salvo quando indicado que a saída ou o conteúdo foi colado.
 
-_Última atualização: 15/11/2026_
+_Última atualização: 20/11/2026_
 
 ## Etapas concluídas e confirmadas
 
@@ -16,10 +16,11 @@ _Última atualização: 15/11/2026_
 
 ## Etapa atual
 
-**Etapa 6 — Entrega e cancelamento: em andamento** (iniciada em 15/11/2026). **6.1 (decisões, D-025) e 6.2 (modelo e
-migração) concluídos.** Próximo: **6.3 (entrega)**, depois 6.4 (cancelamento), 6.5 (botões e confirmação na listagem) e
-6.6 (testes e fechamento), conforme `docs/HANDOFF.md`, seção 11. **Antes do 6.3:** colar o `DeliveriesController.cs` do
-disco.
+**Etapa 6 — Entrega e cancelamento: em andamento** (iniciada em 15/11/2026). **6.1 (decisões, D-025), 6.2 (modelo e
+migração) e 6.3 (entrega, por relato) concluídos.** Próximo: **6.4 (cancelamento)**, depois 6.5 (botões "Entregar" e
+"Cancelar" na listagem, confirmação e bloqueio de duplo envio) e 6.6 (testes e fechamento), conforme `docs/HANDOFF.md`,
+seção 11. **Antes do 6.4:** rodar as conferências pendentes do 6.3 (ver "Próxima ação") e decidir o que mostrar de
+"quem retirou" / "quem registrou" na listagem.
 
 ## Etapa 6 — situação dos itens
 
@@ -37,17 +38,31 @@ disco.
 | 6.2 `has-pending-model-changes` | Comando fornecido | **Não informado** |
 | 6.2 saída do `database update` | — | Não colada (a aplicação foi comprovada pelo `information_schema`) |
 | Código do 6.2 compilado pelo assistente | — | **Não:** o ambiente do assistente não tem o SDK; o build e a migração rodaram na máquina do responsável |
-| Commit do código do 6.2 e da documentação | Sugestão (mensagens na conversa) | Não informado |
+| Commit do código do 6.2 e da documentação | Sugestão (mensagens na conversa) | **Feito** — relato do responsável (15/11/2026, "Versionado"). O `git status` e o histórico não foram colados; não se sabe se os commits da Etapa 5 estavam entre eles |
+| 6.3a `DeliverViewModel`, `GET Deliver`, view `Deliver.cshtml`; `Add` no `Create`; linha duplicada de `CollectedByName` removida do `AppDbContext` | Sim | Sim — relato ("funcionou certinho"). Saída do `build` e prints **não** colados |
+| 6.3b `POST Deliver` (`FindAsync`, `Trim`, `TryMarkAsDelivered`, `DbUpdateConcurrencyException`), helper `SetDeliverySummary`, alertas de `TempData` no `Index` | Sim | Relato: reabrir a rota de uma encomenda já entregue é bloqueado "como o esperado". **Log do console colado:** `SELECT` da entidade com `xmin`; `UPDATE deliveries SET collected_by_name, delivered_at_utc, delivered_by_user_id, status WHERE id = @p4 AND xmin = @p5 RETURNING xmin` |
+| 6.3 Token `xmin` no `UPDATE` (confirmação definitiva do 6.2) | — | **Sim — log colado** |
+| 6.3 Conferência no banco (nome sem espaços, data, usuário) | Consulta fornecida | **Não informada** |
+| 6.3 Validação com nome vazio e só com espaços | Instrução | **Não informada** |
+| 6.3 Duas abas (a segunda cai no alerta de conflito) | Instrução | **Não informada**; a aparência do alerta vermelho também não foi descrita |
+| Commit do 6.3 | Sugestão de mensagem | **Não informado** |
 
 **Arquivos da Etapa 6 até agora:** `CondoPackages.Web/Models/Deliveries/Delivery.cs`, `Data/AppDbContext.cs`,
 `Migrations/20261115131647_AddDeliveryAndCancellationFields.cs` e `.Designer.cs`, `Migrations/AppDbContextModelSnapshot.cs`,
-`docs/DECISIONS.md` (D-025), `docs/ROADMAP.md`, `docs/PROGRESS.md`, `docs/HANDOFF.md`.
+`Models/Deliveries/DeliverViewModel.cs` (novo no 6.3), `Views/Deliveries/Deliver.cshtml` (novo no 6.3),
+`Controllers/DeliveriesController.cs` (actions `Deliver`, `ConflictMessage`, `SetDeliverySummary`),
+`Views/Deliveries/Index.cshtml` (bloco de alertas de `TempData`), `docs/DECISIONS.md` (D-025 e adendo do 6.3),
+`docs/ROADMAP.md`, `docs/PROGRESS.md`, `docs/HANDOFF.md`.
 
-**Testes da Etapa 6:** nenhum ainda. Planejados no 6.6 (D-025, item f): 4 testes unitários de NUnit sobre
-`TryMarkAsDelivered` e `TryCancel`, sem pacote novo.
+**Testes da Etapa 6:** nenhum automatizado ainda. Planejados no 6.6 (D-025, item f): 4 testes unitários de NUnit sobre
+`TryMarkAsDelivered` e `TryCancel`, sem pacote novo. Manuais do 6.3: ver a tabela acima.
 
 **Lição do 6.2:** `IsRowVersion()` em fluent gerou uma coluna real em vez do `xmin`; o atributo `[Timestamp]` num `uint` é a
 forma documentada pelo Npgsql. A revisão do script antes de aplicar evitou um token de concorrência inútil e silencioso.
+
+**Lição do 6.3:** o `UPDATE ... WHERE id = @p4 AND xmin = @p5` no log do console é a prova concreta de que o token de
+concorrência está ativo; ler o SQL gerado vale mais do que presumir. E a regra de estado fica na entidade
+(`TryMarkAsDelivered`): o controller só pergunta e reage ao `true`/`false`.
 
 ## Etapa 5 — situação dos itens
 
@@ -139,20 +154,27 @@ Caminhos relativos à raiz do repositório.
 
 ## Problemas pendentes (não bloqueiam)
 
-- **A esclarecer (herdadas da Etapa 5; ver as divergências do D-025):**
-  - **`DeliveriesController` e ViewModel:** o `grep` do disco (15/11) mostra `CreateDeliveryViewModel` nas linhas 62 e 66
-    (o arquivo enviado em 11/11 estava desatualizado). **Falta** confirmar `Add` × `AddRange`
-    (`grep -nE "AddRange|\.Add\(" CondoPackages.Web/Controllers/DeliveriesController.cs`) e colar o controller do disco antes
-    do 6.3.
-  - **Link "Encomendas" no menu:** aplicação **não informada**.
-  - **`DELETE` dos dados de teste:** **executado** (ver a tabela da Etapa 6).
-  - **Migrações `AddPackageRegistrationFields` e `RenamePackagesTableToDeliveries`:** conteúdo ainda **não revisado** numa
-    conversa, e o carimbo da primeira (`20261110220758`, 10/11) não bate com a data da refação nos documentos (09/11).
-    Conferir com `dotnet ef migrations script AddIdentity RenamePackagesTableToDeliveries --project CondoPackages.Web`.
-  - **Views anexadas em 15/11 divergem da documentação:** `Index.cshtml` mostra "Recebida em (UTC)" sem
-    `CondominiumTime.ToLocal` e tem os textos dos estados vazios trocados; `Create.cshtml` sem `<label>` e sem
-    `<span asp-validation-for>` do apartamento. Pode ser cópia desatualizada: conferir com os `grep` do D-025 e corrigir
-    no 6.5, se confirmado.
+- **Divergências entre documentos e código (estado em 20/11/2026):**
+  - **Resolvidas no 6.3a** (confirmado em conjunto por relato): o controller usa `CreateDeliveryViewModel` e `Add` (não
+    `AddRange`); a linha duplicada de `CollectedByName` no `AppDbContext` foi removida. O link do menu está aplicado
+    (rótulo "Listar encomendas", não "Encomendas").
+  - **Para corrigir no 6.5:** `Create.cshtml` — `<select>` do apartamento sem `<label>`, sem `<span asp-validation-for>` e
+    sem `div.mb-3` (hoje o erro de apartamento vazio ou inválido não aparece em lugar nenhum); `Index.cshtml` — coluna
+    "Recebida em (UTC)" sem `CondominiumTime.ToLocal` (o D-024 diz horário de Brasília), textos dos estados vazios
+    trocados, `max="200"` no campo de busca (deveria ser `maxlength`) e "Limpar filtros" fora do alerta no ramo com
+    filtro.
+  - **A confirmar:** `filter.Search` entra no `ApplyFilter` sem `Trim` no controller, mas os documentos dizem "só `Trim`";
+    conferir se o `Trim` existe em outro ponto.
+  - **Migrações:** carimbos `20261110220758_AddPackageRegistrationFields` (22:07) e
+    `20261110223256_RenamePackagesTableToDeliveries` (22:32), ambos de 10/11, contra a refação datada de 09/11 nos
+    documentos; conteúdo ainda não revisado numa conversa. Conferir com
+    `dotnet ef migrations script AddIdentity RenamePackagesTableToDeliveries --project CondoPackages.Web` (não bloqueia:
+    as colunas foram conferidas no banco).
+  - **Arquivo não anexado:** `DeliveryStatus.cs` (listado no `HANDOFF`, seção 12).
+- **Pedido do responsável, a esclarecer (acréscimo ao plano):** mostrar na listagem **quem retirou**
+  (`CollectedByName`, simples) e/ou **qual funcionário registrou ou entregou** (exige join com `AspNetUsers`, hoje só há
+  o `Id`), e botões na listagem. O botão "Editar" **não** está no escopo (`Delivered` e `Cancelled` são estados finais,
+  D-025); o plano prevê "Entregar" e "Cancelar" nas linhas pendentes (6.5).
 - **Testes automatizados:** Etapa 6 decidida no D-025 (item f): 4 testes unitários de NUnit sobre os dois métodos `Try...`,
   no 6.6, **sem** PostgreSQL real, Testcontainers nem InMemory. Os 9 testes do ViewModel planejados no D-021 seguem
   **adiados**, com revisão antes da Etapa 9. O ramo de `DbUpdateConcurrencyException` não terá teste.
@@ -182,11 +204,15 @@ Caminhos relativos à raiz do repositório.
 
 ## Próxima ação
 
-1. Conferir `git status` e `git log --oneline -5`. Se os commits da Etapa 5 ainda estiverem pendentes, commitá-los antes.
-2. Commitar o código do 6.2. Sugestão de mensagem:
-   - código: `feat: adiciona campos de entrega e cancelamento e token de concorrência (xmin) à Delivery`
-3. Salvar os documentos atualizados (`DECISIONS.md` com o D-025, `ROADMAP.md`, `PROGRESS.md`, `HANDOFF.md`) e commitar.
-   Sugestão de mensagem:
-   - documentação: `docs: registra o D-025 (entrega e cancelamento) e atualiza o andamento da Etapa 6`
-4. Colar o `DeliveriesController.cs` do disco e a saída dos `grep` do D-025 (divergências 1 a 3).
-5. Seguir para o **6.3 (entrega)**, em passos pequenos, parando ao final de cada um.
+1. Rodar as conferências pendentes do 6.3 (na máquina do responsável) e informar o resultado:
+   - `SELECT id, status, delivered_at_utc, delivered_by_user_id, collected_by_name FROM deliveries WHERE status = 'Delivered';`
+     (esperado: nome sem espaços nas pontas, data preenchida, id do usuário que entregou);
+   - nome vazio e nome só com espaços no formulário de entrega (esperado: mensagem sob o campo, cartão de apartamento e
+     destinatário mantido);
+   - duas abas com o mesmo formulário (esperado: a segunda cai na listagem com o alerta vermelho de conflito e o nome do
+     banco continua o da primeira).
+2. Commitar o 6.3 (se ainda não foi) e, à parte, esta atualização dos documentos:
+   `docs: registra a conclusão do passo 6.3 (entrega) e atualiza as divergências`.
+3. Decidir o pedido da listagem (quem retirou e/ou funcionário que registrou ou entregou) antes do 6.5.
+4. Seguir para o **6.4 (cancelamento)**, no mesmo molde do 6.3 (6.4a: tela de confirmação com justificativa; 6.4b: `POST`),
+   parando ao final de cada passo. Como retomar: `docs/HANDOFF.md`, seção 12.

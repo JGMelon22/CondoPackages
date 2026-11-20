@@ -1,8 +1,8 @@
 <Solution>
-  <Folder Name="/src/">
-    <Project Path="CondoPackages.Web/CondoPackages.Web.csproj" />
-  </Folder>
-  <Folder Name="/tests/">
-    <Project Path="CondoPackages.Tests/CondoPackages.Tests.csproj" />
-  </Folder>
+    <Folder Name="/src/">
+        <Project Path="CondoPackages.Web/CondoPackages.Web.csproj"/>
+    </Folder>
+    <Folder Name="/tests/">
+        <Project Path="CondoPackages.Tests/CondoPackages.Tests.csproj"/>
+    </Folder>
 </Solution>

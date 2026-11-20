@@ -587,6 +587,29 @@ Seis colunas **anuláveis** na própria tabela `deliveries`, sem propriedades de
 - O passo 6.3 usa `TryMarkAsDelivered`, o 6.4 usa `TryCancel`, e o 6.5 acrescenta os botões, a confirmação e o bloqueio
   de duplo envio.
 
+### Adendo ao D-025 — implementação do 6.3 (entrega), 20/11/2026
+
+- **Divisão em dois passos:** 6.3a (tela de confirmação, `GET Deliver`) e 6.3b (`POST Deliver` e mensagens na listagem),
+  para conferir a tela antes de gravar. Confirmados por relato; o log do console foi colado.
+- **Nomes:** actions são verbos (`Deliver`; no 6.4, `Cancel`) e entidades são substantivos (`Delivery`). O ViewModel de
+  entrada segue o mesmo critério (`DeliverViewModel`, depois `CancelViewModel`).
+- **ViewModel de entrada mínimo:** `DeliverViewModel` só tem `CollectedByName` (obrigatório, 200, atributos em
+  `[param: ...]`). Apartamento e destinatário não fazem parte dele: o formulário não os envia, e o servidor sempre os relê
+  do banco; chegam à view por `ViewData` (`SetDeliverySummary`).
+- **Consultas:** o `GET` usa `Where` + `Select` + `AsNoTracking` (três colunas, só leitura); o `POST` usa `FindAsync`
+  (entidade completa e rastreada, para chamar `TryMarkAsDelivered` e salvar). O token `xmin` vale nos dois casos de
+  escrita porque o EF guarda o valor lido.
+- **Fluxo do `POST`:** valida o ViewModel; define usuário (claim `NameIdentifier`) e horário (`DateTime.UtcNow`) no
+  servidor; aplica `Trim` ao nome **antes** de chamar `TryMarkAsDelivered`, que grava o valor como recebe; `false` do
+  método (regra de estado) e `DbUpdateConcurrencyException` mostram a mesma `ConflictMessage` e redirecionam ao `Index`;
+  sucesso grava `TempData["Success"]`. Sempre redireciona (Post/Redirect/Get).
+- **Mensagens:** o `Index` exibe `TempData["Success"]` (verde) e `TempData["Error"]` (vermelho).
+- **Verificação:** o log do console mostra `UPDATE deliveries SET collected_by_name, delivered_at_utc,
+  delivered_by_user_id, status WHERE id = @p4 AND xmin = @p5 RETURNING xmin`, a confirmação definitiva do item (d).
+- **Em aberto:** a listagem ainda não mostra quem retirou nem o funcionário que registrou ou entregou (ver as decisões
+  pendentes). O ramo do `DbUpdateConcurrencyException` continua sem teste (simultaneidade real).
+- **Divergências do D-025 (lista de 15/11/2026):** o estado atualizado fica em `PROGRESS.md` e no `HANDOFF.md`, seção 10.
+
 ## Revisões de decisões (adicionadas sem apagar o histórico)
 
 ### Revisão do D-003 — Estrutura de pastas (02/11/2026, fim da Etapa 2)
@@ -792,3 +815,7 @@ não tinha o código novo). **Estado do D-022: implementado.**
 - ~~Rótulo da cobertura (D-022)~~ — **resolvido em 08/11/2026:** `Cobertura`.
 - Retomada dos testes automatizados e escolha da estratégia de banco de teste (D-021) — **parcialmente resolvido em 15/11/2026:** para a Etapa 6, o D-025 (item f) fixa 4 testes unitários sem banco; os 9 testes do ViewModel e a estratégia de banco de teste (se um dia for necessária) seguem pendentes, com revisão antes da Etapa 9.
 - **Como corrigir uma entrega registrada por engano (D-025):** `Delivered` é estado final e não há caminho pela interface; a correção hoje seria SQL direto, que a auditoria da Etapa 7 não registraria. Decidir com o responsável pelo condomínio (candidata: operação administrativa excepcional, exclusiva do `Admin`, com justificativa e auditoria, na Etapa 8 ou 9).
+- **O que mostrar na listagem sobre a entrega (pedido de 20/11/2026):** `CollectedByName` (quem retirou) é só um campo
+  a mais na projeção; mostrar o funcionário que registrou ou entregou exige join com `AspNetUsers` (hoje só há o `Id`).
+  Decidir antes do 6.5, junto com os botões "Entregar" e "Cancelar". O botão "Editar" não está no escopo (estados
+  finais, D-025).

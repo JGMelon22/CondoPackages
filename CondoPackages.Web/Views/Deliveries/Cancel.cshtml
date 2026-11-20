@@ -1,0 +1,48 @@
+@model CondoPackages.Web.Models.Deliveries.CancelViewModel
+
+@{
+    ViewData["Title"] = "Cancelar encomenda";
+    var deliveryId = (int)ViewData["DeliveryId"]!;
+    var apartment = ViewData["Apartment"] as string;
+    var recipientName = ViewData["RecipientName"] as string;
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <h1 class="h3 mb-3">@ViewData["Title"]</h1>
+
+        <div class="card card-body mb-3">
+            <div><strong>Apartamento:</strong> @apartment</div>
+            <div><strong>Destinatário:</strong> @recipientName</div>
+        </div>
+
+        <div class="alert alert-warning" role="alert">
+            O cancelamento é definitivo: a encomenda não volta a ficar pendente. O registro não é apagado e guarda quem
+            cancelou, quando e por quê.
+        </div>
+
+        <form asp-action="Cancel" asp-route-id="@deliveryId" method="post" data-prevent-double-submit>
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+            <div class="mb-3">
+                <label asp-for="CancellationReason" class="form-label"></label>
+                <textarea asp-for="CancellationReason" class="form-control" rows="3" maxlength="500" autofocus
+                          aria-describedby="reasonHelp"></textarea>
+                <div id="reasonHelp" class="form-text">
+                    Explique o motivo em poucas palavras. Não registre documento (CPF, RG) nem dados pessoais
+                    desnecessários.
+                </div>
+                <span asp-validation-for="CancellationReason" class="text-danger"></span>
+            </div>
+
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-danger">Confirmar cancelamento</button>
+                <a asp-action="Index" class="btn btn-outline-secondary">Voltar</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial"/>
+}

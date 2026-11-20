@@ -16,7 +16,7 @@
 
         <p class="text-muted small">Apartamento e nome do destinatário são obrigatórios.</p>
 
-        <form asp-action="Create" method="post">
+        <form asp-action="Create" method="post" data-prevent-double-submit>
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
 
             <select asp-for="Apartment" class="form-select" autofocus

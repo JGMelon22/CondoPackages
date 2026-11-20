@@ -16,5 +16,7 @@ public static class CondominiumTime
     }
 
     public static DateTime ToLocal(DateTime utc)
-        => TimeZoneInfo.ConvertTimeFromUtc(utc, Zone);
+    {
+        return TimeZoneInfo.ConvertTimeFromUtc(utc, Zone);
+    }
 }

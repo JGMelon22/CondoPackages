@@ -32,8 +32,8 @@ public class AccountController(SignInManager<ApplicationUser> signInManager) : C
         var result = await signInManager.PasswordSignInAsync(
             model.UserName,
             model.Password,
-            isPersistent: false,
-            lockoutOnFailure: true
+            false,
+            true
         );
 
         if (result.Succeeded)

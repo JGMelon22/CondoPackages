@@ -24,8 +24,7 @@ public class Delivery
     public string? CancelledByUserId { get; set; }
     public string? CancellationReason { get; set; }
 
-    [Timestamp]
-    public uint Version { get; set; }
+    [Timestamp] public uint Version { get; set; }
 
     public bool TryMarkAsDelivered(string collectedByName, string userId, DateTime nowUtc)
     {

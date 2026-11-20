@@ -23,10 +23,8 @@ public static class IdentityBootstrap
             var created = await roleManager.CreateAsync(new IdentityRole(role));
 
             if (!created.Succeeded)
-            {
                 throw new InvalidOperationException(
                     $"Não foi possível criar o papel '{role}'. Códigos: {ErrorCodes(created)}");
-            }
         }
 
         var admins = await userManager.GetUsersInRoleAsync(Roles.Admin);
@@ -68,5 +66,7 @@ public static class IdentityBootstrap
     }
 
     private static string ErrorCodes(IdentityResult result)
-        => string.Join(", ", result.Errors.Select(e => e.Code));
+    {
+        return string.Join(", ", result.Errors.Select(e => e.Code));
+    }
 }

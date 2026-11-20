@@ -27,7 +27,7 @@ public class DeliveriesController(AppDbContext dbContext) : Controller
         if (invalidPeriod)
             ModelState.AddModelError(string.Empty, "A data final não pode ser anterior à data inicial.");
 
-        var query = ApplyFilter(dbContext.Deliveries.AsNoTracking(), filter, applyPeriod: !invalidPeriod);
+        var query = ApplyFilter(dbContext.Deliveries.AsNoTracking(), filter, !invalidPeriod);
 
         var totalRecords = await query.CountAsync();
 
@@ -63,7 +63,9 @@ public class DeliveriesController(AppDbContext dbContext) : Controller
 
     [HttpGet]
     public IActionResult Create()
-        => View(new CreateDeliveryViewModel());
+    {
+        return View(new CreateDeliveryViewModel());
+    }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -112,17 +114,119 @@ public class DeliveriesController(AppDbContext dbContext) : Controller
             return RedirectToAction(nameof(Index));
         }
 
-        ViewData["DeliveryId"] = id;
-        ViewData["Apartment"] = delivery.Apartment;
-        ViewData["RecipientName"] = delivery.RecipientName;
+        SetDeliverySummary(id, delivery.Apartment, delivery.RecipientName);
 
         return View(new DeliveryViewModel());
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Deliver(int id, DeliveryViewModel model)
+    {
+        var delivery = await dbContext.Deliveries.FindAsync(id);
+
+        if (delivery is null)
+            return NotFound();
+
+        if (!ModelState.IsValid)
+        {
+            SetDeliverySummary(id, delivery.Apartment, delivery.RecipientName);
+            return View(model);
+        }
+
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
+                     ?? throw new InvalidOperationException("Usuário autenticado sem identificador.");
+
+        if (!delivery.TryMarkAsDelivered(model.CollectedByName.Trim(), userId, DateTime.UtcNow))
+        {
+            TempData["Error"] = ConflictMessage;
+            return RedirectToAction(nameof(Index));
+        }
+
+        try
+        {
+            await dbContext.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            TempData["Error"] = ConflictMessage;
+            return RedirectToAction(nameof(Index));
+        }
+
+        TempData["Success"] = "Entrega registrada com sucesso.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Cancel(int id)
+    {
+        var delivery = await dbContext.Deliveries
+            .Where(d => d.Id == id)
+            .Select(d => new { d.Apartment, d.RecipientName, d.Status })
+            .FirstOrDefaultAsync();
+
+        if (delivery is null)
+            return NotFound();
+
+        if (delivery.Status != DeliveryStatus.Pending)
+        {
+            TempData["Error"] = ConflictMessage;
+            return RedirectToAction(nameof(Index));
+        }
+
+        SetDeliverySummary(id, delivery.Apartment, delivery.RecipientName);
+
+        return View(new CancelViewModel());
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Cancel(int id, CancelViewModel model)
+    {
+        var delivery = await dbContext.Deliveries.FindAsync(id);
+
+        if (delivery is null)
+            return NotFound();
+
+        if (!ModelState.IsValid)
+        {
+            SetDeliverySummary(delivery.Id, delivery.Apartment, delivery.RecipientName);
+            return View(model);
+        }
+
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ??
+                     throw new InvalidOperationException("Usuário sem identificador.");
+
+        if (!delivery.TryCancel(model.CancellationReason.Trim(), userId, DateTime.UtcNow))
+        {
+            TempData["Error"] = ConflictMessage;
+            return RedirectToAction(nameof(Index));
+        }
+
+        try
+        {
+            await dbContext.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            TempData["Error"] = ConflictMessage;
+            return RedirectToAction(nameof(Index));
+        }
+
+        TempData["Success"] = "Encomenda cancelada com sucesso.";
+        return RedirectToAction(nameof(Index));
     }
 
     private static string? NullIfBlank(string? value)
     {
         var trimmed = value?.Trim();
         return string.IsNullOrEmpty(trimmed) ? null : trimmed;
+    }
+
+    private void SetDeliverySummary(int id, string apartment, string recipientName)
+    {
+        ViewData["DeliveryId"] = id;
+        ViewData["Apartment"] = apartment;
+        ViewData["RecipientName"] = recipientName;
     }
 
     private static IQueryable<Delivery> ApplyFilter(IQueryable<Delivery> query, DeliveryListFilter filter,
@@ -158,5 +262,7 @@ public class DeliveriesController(AppDbContext dbContext) : Controller
     }
 
     private static string EscapeLike(string value)
-        => value.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
+    {
+        return value.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
+    }
 }

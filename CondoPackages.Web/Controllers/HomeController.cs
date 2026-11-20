@@ -1,8 +1,8 @@
 using System.Diagnostics;
-using Microsoft.AspNetCore.Mvc;
 using CondoPackages.Web.Models;
 using CondoPackages.Web.Models.Users;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 
 namespace CondoPackages.Web.Controllers;
 
@@ -13,7 +13,7 @@ public class HomeController : Controller
     {
         return View();
     }
-    
+
     public IActionResult Privacy()
     {
         return View();

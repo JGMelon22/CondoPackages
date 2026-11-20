@@ -5,10 +5,13 @@ namespace CondoPackages.Web.Models.Deliveries;
 public class ValidApartmentAttribute() :
     ValidationAttribute("Selecione um apartamento da lista.")
 {
-    public override bool IsValid(object? value) => value switch
+    public override bool IsValid(object? value)
     {
-        null or "" => true,
-        string apartment => apartment.Contains(apartment),
-        _ => false
-    };
+        return value switch
+        {
+            null or "" => true,
+            string apartment => apartment.Contains(apartment),
+            _ => false
+        };
+    }
 }

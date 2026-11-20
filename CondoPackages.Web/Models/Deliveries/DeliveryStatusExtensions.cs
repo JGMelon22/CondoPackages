@@ -2,11 +2,14 @@ namespace CondoPackages.Web.Models.Deliveries;
 
 public static class DeliveryStatusExtensions
 {
-    public static string ToLabel(this DeliveryStatus status) => status switch
+    public static string ToLabel(this DeliveryStatus status)
     {
-        DeliveryStatus.Pending => "Pendente",
-        DeliveryStatus.Delivered => "Entregue",
-        DeliveryStatus.Cancelled => "Cancelada",
-        _ => throw new ArgumentOutOfRangeException(nameof(status))
-    };
+        return status switch
+        {
+            DeliveryStatus.Pending => "Pendente",
+            DeliveryStatus.Delivered => "Entregue",
+            DeliveryStatus.Cancelled => "Cancelada",
+            _ => throw new ArgumentOutOfRangeException(nameof(status))
+        };
+    }
 }

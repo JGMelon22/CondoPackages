@@ -20,7 +20,7 @@
             </dl>
         </div>
 
-        <form asp-action="Deliver" asp-route-id="@deliveryId" method="post">
+        <form asp-action="Deliver" asp-route-id="@deliveryId" method="post" data-prevent-double-submit>
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
 
             <div class="mb-3">

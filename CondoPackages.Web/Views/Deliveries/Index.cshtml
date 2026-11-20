@@ -21,13 +21,16 @@
 
 @functions{
 
-    private static string BadgeClass(DeliveryStatus status) => status switch
+    private static string BadgeClass(DeliveryStatus status)
     {
-        DeliveryStatus.Pending => "text-bg-warning",
-        DeliveryStatus.Delivered => "text-bg-success",
-        DeliveryStatus.Cancelled => "text-bg-secondary",
-        _ => "text-bg-light"
-    };
+        return status switch
+        {
+            DeliveryStatus.Pending => "text-bg-warning",
+            DeliveryStatus.Delivered => "text-bg-success",
+            DeliveryStatus.Cancelled => "text-bg-secondary",
+            _ => "text-bg-light"
+        };
+    }
 
 }
 
@@ -35,6 +38,16 @@
     <h1 class="h3 mb-0">@ViewData["Title"]</h1>
     <a asp-action="Create" class="btn btn-primary">Registrar encomenda</a>
 </div>
+
+@if (TempData["Success"] is string successMessage)
+{
+    <div class="alert alert-success" role="alert">@successMessage</div>
+}
+
+@if (TempData["Error"] is string errorMessage)
+{
+    <div class="alert alert-danger" role="alert">@errorMessage</div>
+}
 
 <form method="get" asp-action="Index" class="card card-body mb-3">
     <div class="row g-3 align-items-end">
@@ -105,6 +118,7 @@ else
                 <th scope="col">Código de rastreio</th>
                 <th scope="col">Status</th>
                 <th scope="col">Recebida em (UTC)</th>
+                <th scope="col" class="text-end">Ações</th>
             </tr>
             </thead>
             <tbody>
@@ -117,6 +131,17 @@ else
                     <td>@item.TrackingCode</td>
                     <td><span class="badge @BadgeClass(item.Status)">@item.Status.ToLabel()</span></td>
                     <td>@item.ReceivedAtUtc.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)</td>
+
+                    <td class="text-end text-nowrap">
+                        @if (item.Status == DeliveryStatus.Pending)
+                        {
+                            <a asp-action="Deliver" asp-route-id="@item.Id" class="btn btn-sm btn-success"
+                               aria-label="Entregar encomenda do apartamento @item.Apartment">Entregar</a>
+                            <a asp-action="Cancel" asp-route-id="@item.Id" class="btn btn-sm btn-outline-danger"
+                               aria-label="Cancelar encomenda do apartamento @item.Apartment">Cancelar</a>
+                        }
+                    </td>
+
                 </tr>
             }
             </tbody>
