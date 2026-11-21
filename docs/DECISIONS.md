@@ -663,6 +663,76 @@ Seis colunas **anuláveis** na própria tabela `deliveries`, sem propriedades de
   `CancelViewModel` segue o critério. O nome do arquivo `.cs` foi presumido igual ao da classe, não confirmado.
 - **Em aberto:** `GET Cancel` sem `AsNoTracking` e comentário truncado no `site.js` (6.6); `ARCHITECTURE.md` desatualizado.
 
+## D-026 — Services com gatilho concreto e relógio injetado (**Proposta**)
+
+- **Data/etapa:** 21/11/2026 — durante a Etapa 6 (6.6). **Estado:** **Proposta**, ainda **não aprovada** pelo responsável.
+  Se aprovada, revisa a consequência do D-020 e o item (e) do D-025.
+- **Contexto:** o D-020 deixou "um service para as regras de entrega e cancelamento" para avaliação; o D-025 (item e) o
+  dispensou (regras na `Delivery`, sem `DeliveryService`) e mandou reavaliar na Etapa 7 "só se a auditoria pedir mais". O
+  PROMPT proíbe camadas "por formalidade" e exige justificar qualquer padrão novo. Hoje as **regras** estão na entidade,
+  mas a **orquestração** (carregar, tentar, `SaveChanges`, tratar concorrência, montar a mensagem) está duplicada em
+  `Deliver` e `Cancel` no controller. A Etapa 7 exige auditoria na mesma transação; a Etapa 8 orquestra
+  `UserManager`/`RoleManager`; o relatório (D-027) precisa de consulta e geração de arquivo.
+- **Proposta:** adotar services **somente com gatilho concreto**: (1) **Etapa 7**, `DeliveryService`, absorvendo o fluxo
+  duplicado de entrega e cancelamento e gravando o `AuditEvent` na mesma transação; (2) **Etapa 8**,
+  `UserAdministrationService` (por exemplo `CreateOperatorAsync`); (3) `MonthlyDeliveryReportService` (D-027).
+  **Convenções:** classe concreta, `AddScoped`, **sem interface** (salvo necessidade concreta); resultado tipado
+  (`Success`, `NotFound`, `Conflict`) em vez de exceção no fluxo normal; controller fino (autorização, binding,
+  `TempData`, redirect); as regras de estado continuam na `Delivery` (D-025, item e); pasta `Services/<Funcionalidade>/`.
+- **Relógio:** os services recebem `TimeProvider` por injeção (`builder.Services.AddSingleton(TimeProvider.System)`) e
+  repassam `clock.GetUtcNow().UtcDateTime` à entidade, que **continua recebendo `nowUtc` por parâmetro** (os 4 testes do
+  D-025 seguem válidos). O `FakeTimeProvider` (`Microsoft.Extensions.TimeProvider.Testing`) só entra no projeto de testes
+  quando existir o primeiro service que leia o relógio; hoje nenhuma classe testada o lê (o `NowUtc` estático dos testes é
+  só um valor passado como argumento).
+- **Alternativas rejeitadas (proposta):** manter tudo no controller (a duplicação cresce com a auditoria); interface e
+  repositório para tudo (formalidade, contra o PROMPT).
+- **Consequência para o 6.6c:** recomenda-se **não refatorar `Deliver`/`Cancel` agora** e deixar a duplicação para a Etapa 7,
+  para não mexer duas vezes. É recomendação do assistente, a confirmar.
+- **Em aberto:** aprovação do responsável.
+
+## D-027 — Relatório mensal de entregas em `.xlsx` com ClosedXML (**Proposta**, mudança de escopo)
+
+- **Data/etapa:** 21/11/2026 — pedido do responsável durante a Etapa 6. **Estado:** **Proposta**, ainda **não aprovada**.
+  O relatório **não consta** no PROMPT nem no ROADMAP; pelo ROADMAP, mudança de escopo exige aprovação explícita e este
+  registro.
+- **Contexto:** será preciso exportar a relação de entregas de **um mês**. O PDF, se necessário, é feito pelo usuário a
+  partir do Excel ou do Google Sheets; **sem PDF no backend**.
+- **Proposta:** gerar um `.xlsx` com a biblioteca ClosedXML (justificativa exigida pelo PROMPT: o CSV no Excel pt-BR pede
+  `;` e BOM UTF-8, não tem formatação nem layout de impressão e tem o mesmo risco de injeção de fórmula).
+  Estrutura sugerida (a pasta `Services/` é nova; ver D-026):
+
+  ```text
+  CondoPackages.Web/
+  ├── Controllers/ReportsController.cs               // [Authorize(Roles = Roles.Admin)]: tela do mês e download
+  ├── Models/Deliveries/CondominiumTime.cs           // + MonthRangeUtc(year, month), reaproveitando o fuso
+  ├── Models/Reports/MonthlyReportFilter.cs          // Year, Month (1–12, não futuro)
+  ├── Models/Reports/MonthlyDeliveryRow.cs           // record: linha do relatório, sem Description
+  ├── Services/Reports/MonthlyDeliveryReportService.cs  // consulta (DbContext) + chama o writer; devolve byte[]
+  ├── Services/Reports/MonthlyDeliveryWorkbook.cs    // static, só ClosedXML: linhas -> byte[]
+  └── Views/Reports/Monthly.cshtml                   // ano/mês + botão "Baixar .xlsx"
+  ```
+
+  O `Workbook` é puro (linhas entram, bytes saem): testável sem banco, relendo o `.xlsx`, e isola a biblioteca em um
+  arquivo. Testes previstos: `Tests/Reports/MonthlyDeliveryWorkbookTests.cs` (cabeçalho, linhas, fórmula) e um teste do
+  `MonthRangeUtc` com a virada de dezembro para janeiro.
+- **Verificado em 21/11/2026 (pesquisa):** ClosedXML **0.105.1** (25/07/2026); depende de `SixLabors.Fonts` no intervalo
+  [1.0.0, 3.0.0) (segundo uma discussão no GitHub do projeto): a 1.x é Apache 2.0 e a 2.x usa a Six Labors Split License
+  (termos comerciais). Conferir com `dotnet list package --include-transitive` e não deixar outro pacote puxar a 2.x.
+  Fonte embutida desde a 0.102 (notas de versão). Ritmo de lançamentos lento (0.105.0 em maio/2025) e existem forks
+  (XLibur, XlsxSharp). **Não verificado:** a licença MIT do projeto (conhecimento prévio; confirmar na página do pacote)
+  e o suporte explícito a `net10` (hipótese; testar rodando).
+- **Cuidados de projeto:** (a) **injeção de fórmula**: escrever campos de texto livre como texto e cobrir com um teste que
+  gere `=1+1` e confira `HasFormula` falso (se vier verdadeiro, avaliar `IncludeQuotePrefix`); (b) **dados pessoais**:
+  exportação só para `Admin` (sugestão), sem `Description` (D-020 e D-024), `Cache-Control: no-store`, nome de arquivo fixo
+  `entregas-AAAA-MM.xlsx` e, na Etapa 7, auditoria da exportação; (c) datas gravadas como data real, convertidas por
+  `CondominiumTime.ToLocal`, formato `dd/MM/yyyy HH:mm`; (d) larguras de coluna fixas (sem `AdjustToContents`); (e)
+  `PageSetup` em paisagem, ajustado à largura de uma página e com o cabeçalho repetido, para o PDF do usuário (confirmar os
+  nomes na API).
+- **Em aberto (a decidir com o responsável):** (1) **critério do mês**: encomendas **recebidas** no mês, **entregues** no
+  mês, ou todas com movimento no mês (inclusive canceladas), pergunta **sem resposta**; (2) quem exporta (`Admin` ou
+  também `Operator`); (3) colunas, e se incluem o funcionário (exige join com `AspNetUsers`); (4) posição no roadmap,
+  sugerida como **Etapa 8B** (depois da 8, antes da revisão de segurança, para não renumerar); (5) aprovação do escopo.
+
 ## Revisões de decisões (adicionadas sem apagar o histórico)
 
 ### Revisão do D-003 — Estrutura de pastas (02/11/2026, fim da Etapa 2)
@@ -874,3 +944,10 @@ não tinha o código novo). **Estado do D-022: implementado.**
   foi decidida e implementada no 6.5d (21/11/2026). Mostrar o funcionário exige join com `AspNetUsers` (hoje só há o `Id`)
   e só vale a pena com contas por porteiro: reavaliar nas Etapas 7 e 8. O botão "Editar" não está no escopo (estados
   finais, D-025).
+- **Serviços, relógio injetado e relatório mensal (propostas de 21/11/2026):** ver D-026 e D-027, **não aprovadas**. A
+  pergunta do critério do relatório (recebidas, entregues ou com movimento no mês) continua sem resposta.
+- **Contas dos porteiros (intenção do responsável, 21/11/2026):** somente o `Admin` cria as contas dos `Operator`
+  (Etapa 8). Em aberto: se o `Admin` cria também outros `Admin`; senha inicial e troca no primeiro acesso (o Identity não
+  traz isso pronto: exigiria campo no `ApplicationUser` e um filtro); como desativar a conta (bloqueio ou campo próprio) e
+  a regra do último administrador. Hipótese a conferir na Etapa 8: `CreateAsync` e `AddToRoleAsync` são duas gravações
+  separadas, então a criação precisa de transação explícita.

@@ -111,7 +111,7 @@ histórico de auditoria. Foco exclusivo em encomendas.
   continua em inglês.
 - **Bootstrap (`Data/IdentityBootstrap.cs`):** chamado logo depois de `Build()`. Cria os papéis e, só se não houver
   nenhum `Admin`, o administrador inicial a partir de `Bootstrap:AdminUserName` e `Bootstrap:AdminPassword`.
-- **Não existe:** auditoria, gerenciamento de usuários, testes automatizados. Hoje só há o administrador (bootstrap); não
+- **Não existe:** auditoria, gerenciamento de usuários, `services` (a orquestração fica nos controllers), relatórios e a maioria dos testes automatizados (existem só os 4 métodos de `DeliveryTransitionsTests`, 6 execuções, implementados por relato em 21/11/2026; resultado do `dotnet test` não informado). Hoje só há o administrador (bootstrap); não
   existe nenhum usuário com o papel `Operator`. A listagem mostra quem retirou (6.5d), mas ainda não mostra qual funcionário registrou ou entregou a encomenda (fica para as Etapas 7 e 8).
 
 ## 4. Etapa atual e critérios pendentes
@@ -126,7 +126,7 @@ duplo envio) e **6.5c** (correção das divergências das views) e **6.5d** (col
 
 **Pendências que não bloqueiam:** o `Trim` da entrega e a validação com
 nome vazio não foram provados individualmente; o `UPDATE` do cancelamento não foi colado (o `SELECT` dos registros cancelados foi colado em 21/11/2026); testes
-automatizados (D-021, o 6.6 cobre `TryMarkAsDelivered` e `TryCancel`) e o acesso de um `Operator` (só após a Etapa 8). As
+automatizados (D-021; os 4 testes de `TryMarkAsDelivered` e `TryCancel` foram implementados por relato em 21/11/2026, resultado do `dotnet test` não informado) e o acesso de um `Operator` (só após a Etapa 8). As
 divergências restantes entre documentos e código estão na seção 10.
 
 Histórico: em 09/11/2026 descobriu-se que a migração `AddPackageRegistrationFields` estava vazia e o banco sem as
@@ -319,6 +319,12 @@ detecta migração vazia. Nunca apagar arquivos de migração à mão: usar `dot
 - **Lições recentes (detalhes em `STEP-05.md`):** documento não é estado real (a tabela era `deliveries`, não
   `packages`); `has-pending-model-changes` não olha o banco; validar o parâmetro e não a propriedade nas guardas;
   `timestamptz` exige `Kind = Utc`; saída vazia de comando precisa ser entendida antes de concluir. **Etapa 6:** token de concorrência no Npgsql = `[Timestamp]` num `uint` (o `IsRowVersion()` em fluent gerou uma coluna real); o nome da coluna vem do nome da propriedade (`DeliveredAt` ≠ `DeliveredAtUtc`); revisar o script **e** o _snapshot_ antes de aplicar.
+- **Propostas em aberto (21/11/2026, não aprovadas):** **D-026** (services só com gatilho concreto: `DeliveryService` na
+  Etapa 7, `UserAdministrationService` na Etapa 8; `TimeProvider` injetado nos services; sem interface; a entidade continua
+  recebendo `nowUtc`) e **D-027** (relatório mensal `.xlsx` com ClosedXML, sugerido como Etapa 8B, com a estrutura de
+  pastas e os cuidados). **Pergunta sem resposta:** o mês do relatório é de encomendas recebidas, entregues ou com
+  movimento? **Intenção do responsável:** somente o `Admin` cria as contas dos porteiros (Etapa 8). A camada de serviços
+  **não** estava no roadmap como decisão: era só uma avaliação adiada (D-020 e D-025, item e).
 - **Lições do 6.5c:** o `value` de `<input type="date">` precisa ser `yyyy-MM-dd` (o que a pessoa vê, `dd/mm/aaaa` ou
   `mm/dd/yyyy`, depende do idioma do navegador); `max` não limita texto, `maxlength` limita; comparar o código com o que
   os documentos afirmam achou o `POST Deliver` sem `[ValidateAntiForgeryToken]`. **Hipótese não testada:** valores de query
@@ -345,7 +351,10 @@ detecta migração vazia. Nunca apagar arquivos de migração à mão: usar `dot
      conferir o `.csproj` de testes, reavaliar a duplicação `Deliver`/`Cancel`, acertar os pequenos detalhes (`AsNoTracking` no `GET Cancel`, comentário truncado do `site.js`), e `STEP-06.md`, `ROADMAP.md`,
      `PROGRESS.md`. A etapa só vira `Concluída` após a minha confirmação.
 2. **Etapa 7 — Auditoria:** `AuditEvent` gravado na **mesma transação** da operação; a auditoria no banco ajuda a rastrear,
-   mas **não é inviolável** contra quem tenha acesso direto ao banco (PROMPT, seção 6.3).
+   mas **não é inviolável** contra quem tenha acesso direto ao banco (PROMPT, seção 6.3). Aqui entra a decisão sobre o
+   `DeliveryService` (D-026, proposta); a duplicação `Deliver`/`Cancel` pode ficar para esta etapa, para não refatorar duas
+   vezes (recomendação, a confirmar). **Etapa 8:** contas dos porteiros criadas só pelo `Admin` (intenção do responsável,
+   21/11/2026). **Etapa 8B (proposta):** relatório mensal em `.xlsx` (D-027).
 3. Em passos pequenos, parando ao final de cada um. Toda mudança de modelo gera uma migração **revisada antes de
    aplicar**.
 
@@ -356,7 +365,7 @@ detecta migração vazia. Nunca apagar arquivos de migração à mão: usar `dot
    `Models/Deliveries/Delivery.cs`, `DeliveryStatus.cs`, `DeliveryListFilter.cs`, `DeliveryListItem.cs`,
    `DeliveryListViewModel.cs`, `CondominiumTime.cs` (a pasta em que ele estiver), `ApartmentCatalog.cs`,
    `Controllers/DeliveriesController.cs` (**a versão atual do disco**), `Views/Deliveries/Index.cshtml`, `Create.cshtml`,
-   `Views/Shared/_Layout.cshtml`, `wwwroot/js/site.js` e `CondoPackages.Tests/CondoPackages.Tests.csproj` (para o 6.6).
+   `Views/Shared/_Layout.cshtml`, `wwwroot/js/site.js`, `CondoPackages.Tests/CondoPackages.Tests.csproj` e `CondoPackages.Tests/DeliveryTransitionsTests.cs` (para o 6.6; com este arquivo o conjunto chega ao limite de 20).
    O arquivo que define `Roles` pode ser **colado no texto**, junto com a saída de `ls CondoPackages.Web/Migrations`.
    **Fora desta rodada** (pedir se necessário): `Deliver.cshtml`, `Cancel.cshtml`, `DeliveryViewModel.cs`,
    `CancelViewModel.cs`, `ValidApartmentAttribute.cs`, `PagedResponseOffSet.cs`, `Program.cs`, `AppDbContext.cs`, `STEP-04.md`
@@ -364,6 +373,6 @@ detecta migração vazia. Nunca apagar arquivos de migração à mão: usar `dot
 2. Pedir que leia o estado documentado, identifique a próxima tarefa, **não repita as Etapas 1 a 5 nem os passos 6.1 a
    6.5d** e destaque qualquer contradição entre os documentos e o código enviado.
 3. Mensagem sugerida: "Leia o PROMPT.md e o HANDOFF.md. As Etapas 1 a 5 estão concluídas e a Etapa 6 (Entrega e
-   cancelamento) está em andamento, com os passos 6.1 a 6.4 e 6.5a a 6.5d concluídos (D-025). Siga a seção 11: comece pelo passo 6.6 (testes unitários e fechamento), destaque as contradições entre os
+   cancelamento) está em andamento, com os passos 6.1 a 6.4 e 6.5a a 6.5d concluídos (D-025). Siga a seção 11: comece pelo passo 6.6 (os testes do 6.6a já foram implementados por relato: peça o resultado do `dotnet test`; depois o 6.6b ao 6.6d), destaque as contradições entre os
    documentos e o código e avance em passos pequenos, parando ao final de cada passo para minha confirmação."
 4. Nunca enviar senhas, tokens ou strings de conexão reais.

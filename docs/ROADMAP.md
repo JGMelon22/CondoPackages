@@ -4,7 +4,7 @@ Legenda de estado: `Pendente` · `Em andamento` · `Aguardando validação` · `
 
 > Uma etapa só passa a `Concluída` depois que o responsável pelo projeto confirmar que os critérios foram atendidos.
 
-_Última atualização: 21/11/2026._
+_Última atualização: 21/11/2026 (propostas D-026 e D-027 registradas, não aprovadas)._
 
 ## Visão geral
 
@@ -18,6 +18,7 @@ _Última atualização: 21/11/2026._
 | 6 | Entrega e cancelamento | **Em andamento** (6.1 e 6.2 concluídos em 15/11/2026; 6.3, 6.4 e 6.5a a 6.5d concluídos por relato, ver `PROGRESS.md`; próximo: 6.6) | 5 |
 | 7 | Auditoria | Pendente | 6 |
 | 8 | Gerenciamento de usuários | Pendente | 3, 7 |
+| 8B | Relatório mensal de entregas (.xlsx) | **Proposta**, a aprovar (D-027) | 5, 6 (e 7, se a exportação for auditada) |
 | 9 | Revisão de segurança e testes | Pendente | 1–8 |
 | 10 | Preparação e implantação (Render) | Pendente | 9 |
 
@@ -123,7 +124,20 @@ _Última atualização: 21/11/2026._
 
 ### Etapa 8 — Gerenciamento de usuários
 - Criar/gerenciar usuários, ativar/desativar, restringir papéis, impedir ausência de administrador funcional, auditar.
+- **Intenção do responsável (21/11/2026):** somente o `Admin` cria as contas dos porteiros (`Operator`). Em aberto: se o
+  `Admin` cria também outros `Admin`, senha inicial e troca no primeiro acesso, desativação e a regra do último
+  administrador (ver "Decisões pendentes" no `DECISIONS.md`). Orquestração prevista em `UserAdministrationService` (D-026,
+  proposta).
 - **Critério:** administração funciona e é protegida por autorização no servidor.
+
+### Etapa 8B — Relatório mensal de entregas (**proposta**, a aprovar; mudança de escopo)
+- Exportar a relação de entregas de um mês em `.xlsx` com ClosedXML; o PDF, se necessário, é feito pelo usuário a partir
+  do Excel ou do Google Sheets (sem PDF no backend).
+- **Em aberto:** critério do mês (recebidas, entregues ou com movimento), quem exporta, colunas e se incluem o
+  funcionário. Estrutura de pastas, verificações e cuidados em D-027. Posição sugerida: depois da Etapa 8 e antes da 9,
+  para a revisão de segurança cobrir a exportação.
+- **Critério (proposto):** o `Admin` baixa o `.xlsx` de um mês; o arquivo não traz `Description`; texto livre não vira
+  fórmula; o mês é calculado no horário de Brasília.
 
 ### Etapa 9 — Revisão de segurança e testes
 - Revisar autenticação, autorização, CSRF, cookies, validação, logs, configuração e migrações; documentar limitações.

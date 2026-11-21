@@ -61,6 +61,7 @@ envio), 6.5c (correção das divergências das views) e 6.5d (coluna "Retirado p
 | Divergência `DeliverViewModel` × `DeliveryViewModel` | `grep` fornecido | **Resolvida em 21/11/2026:** o nome definitivo é `DeliveryViewModel` (informado pelo responsável; a saída do `grep` não foi colada). As linhas históricas do 6.3a e do adendo do D-025 mantêm o nome da época |
 | 6.5d Coluna "Retirado por": `CollectedByName` no `DeliveryListItem`, no `Select` da `Index` e na tabela do `Index.cshtml` | Sim | Relato (21/11): "tudo certo". Saída do `build` e prints **não** colados; o nome do registro 46 na coluna não foi informado individualmente |
 | 6.5d Escolha do que mostrar na listagem | Pergunta | **Decidida pelo responsável em 21/11/2026: opção (a)**, só "quem retirou" (`CollectedByName`), sem join. O funcionário fica para as Etapas 7 e 8 |
+| 6.6a Testes unitários (`CondoPackages.Tests/DeliveryTransitionsTests.cs`: 4 métodos, 6 execuções com `[TestCase]`) | Sim | Relato (21/11): "já implementei os testes unitários". **Resultado do `dotnet test`, teste de mutação opcional e commit não informados.** Conferência no NUnit 5.0.0: as notas de versão listam como incompatíveis só as asserções async e os nomes de plataforma, que o arquivo não usa |
 
 **Arquivos da Etapa 6 até agora:** `CondoPackages.Web/Models/Deliveries/Delivery.cs`, `Data/AppDbContext.cs`,
 `Migrations/20261115131647_AddDeliveryAndCancellationFields.cs` e `.Designer.cs`, `Migrations/AppDbContextModelSnapshot.cs`,
@@ -243,6 +244,13 @@ Caminhos relativos à raiz do repositório.
 - **Ambiente dos porteiros (Etapa 10):** os navegadores estarão em português do Brasil (declarado pelo responsável). O
   formato do campo de data (`dd/mm/aaaa`) depende do idioma do navegador, não do sistema; no navegador de desenvolvimento
   (inglês, EUA) o campo aparece como `mm/dd/yyyy`. Registrar na documentação de implantação.
+- **Propostas de 21/11/2026 (não aprovadas):** **D-026** (services só com gatilho concreto: `DeliveryService` na Etapa 7,
+  `UserAdministrationService` na Etapa 8; `TimeProvider` injetado nos services, `FakeTimeProvider` só quando existir o
+  primeiro service que leia o relógio) e **D-027** (relatório mensal `.xlsx` com ClosedXML, sugerido como Etapa 8B; ver
+  a estrutura de pastas e os cuidados no D-027). **Pergunta sem resposta:** o mês do relatório é de encomendas recebidas,
+  entregues ou com movimento (inclusive canceladas)?
+- **Contas dos porteiros (intenção do responsável):** somente o `Admin` cria as contas dos `Operator` (Etapa 8); detalhes
+  em aberto em "Decisões pendentes" do `DECISIONS.md`.
 - Em aberto (futuro): retenção de dados/LGPD, backup e plano de hospedagem.
 - Pendência herdada: salvar o `PROMPT.md` em `docs/PROMPT.md`. O `.csproj` de testes (15/11) **não** lista `NSubstitute` nem `Testcontainers.PostgreSql`; `Microsoft.NET.Test.Sdk` é 18.12.0 (não 18.11.0).
 - **Pendência de negócio nova (D-025):** como corrigir uma entrega registrada por engano, já que `Delivered` é estado final (ver `DECISIONS.md`, "Decisões pendentes").
@@ -250,9 +258,10 @@ Caminhos relativos à raiz do repositório.
 ## Próxima ação
 
 1. Commitar o código do 6.5c e do 6.5d e, à parte, a atualização dos documentos (esta e as anteriores).
-2. **6.6a:** 4 testes unitários de NUnit sobre `TryMarkAsDelivered` e `TryCancel` (D-025, item f; 6 execuções, com
-   `[TestCase]` para `Delivered` e `Cancelled`). O arquivo `CondoPackages.Tests/DeliveryTransitionsTests.cs` foi
-   **fornecido em 21/11/2026; a execução do `dotnet test` ainda não foi informada**.
+2. **6.6a:** os 4 testes unitários de NUnit (`TryMarkAsDelivered` e `TryCancel`; 6 execuções) foram **implementados por
+   relato em 21/11/2026**. Falta informar o resultado do `dotnet test` (esperado: `Failed: 0, Passed: 6, Total: 6`) e, se
+   quiser, o teste de mutação (comentar o `if` do `TryCancel` deve falhar os 2 casos de recusa). Commit sugerido:
+   `test: cobrir as transições de entrega e cancelamento da Delivery`.
 3. **6.6b:** testes manuais que o D-025 deixou para o 6.6 (nome vazio e só com espaços na entrega, justificativa vazia,
    token removido no `POST Deliver`, duas abas).
 4. **6.6c:** reavaliar a duplicação `Deliver`/`Cancel`; acertar os pequenos detalhes (`AsNoTracking` no `GET Cancel`,
