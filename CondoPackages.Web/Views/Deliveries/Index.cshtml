@@ -95,15 +95,14 @@
 {
     if (hasFilter)
     {
-        <div class="alert alert-info" role="status">Nenhuma encomenda encontrada.</div>
-        <a asp-action="Index" class="alert-link">Limpar filtros</a>
-    }
-    else
-    {
         <div class="alert alert-info" role="status">
             Nenhuma encomenda encontrada com esses filtros.
             <a asp-action="Index" class="alert-link">Limpar filtros</a>
         </div>
+    }
+    else
+    {
+        <div class="alert alert-info" role="status">Nenhuma encomenda registrada ainda.</div>
     }
 }
 else
