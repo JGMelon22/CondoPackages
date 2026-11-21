@@ -22,6 +22,8 @@ public class DeliveriesController(AppDbContext dbContext) : Controller
     [HttpGet]
     public async Task<IActionResult> Index(DeliveryListFilter filter)
     {
+        filter.Search = NullIfBlank(filter.Search);
+        
         var invalidPeriod = filter.From > filter.To;
 
         if (invalidPeriod)
