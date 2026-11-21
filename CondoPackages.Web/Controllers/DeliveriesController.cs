@@ -122,6 +122,7 @@ public class DeliveriesController(AppDbContext dbContext) : Controller
     }
 
     [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> Deliver(int id, DeliveryViewModel model)
     {
         var delivery = await dbContext.Deliveries.FindAsync(id);
