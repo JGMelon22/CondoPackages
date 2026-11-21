@@ -8,8 +8,8 @@
     var filter = Model.Filter;
 
     var statusText = filter.Status?.ToString();
-    var fromText = filter.From?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
-    var toText = filter.To?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+    var fromText = filter.From?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    var toText = filter.To?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
     var hasFilter = filter.Search is not null || filter.Status is not null
                                               || filter.From is not null || filter.To is not null;
