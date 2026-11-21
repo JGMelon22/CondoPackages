@@ -117,7 +117,7 @@ else
                 <th scope="col">Transportadora</th>
                 <th scope="col">Código de rastreio</th>
                 <th scope="col">Status</th>
-                <th scope="col">Recebida em (UTC)</th>
+                <th scope="col">Recebida em (Brasília)</th>
                 <th scope="col" class="text-end">Ações</th>
             </tr>
             </thead>
@@ -130,7 +130,7 @@ else
                     <td>@item.Carrier</td>
                     <td>@item.TrackingCode</td>
                     <td><span class="badge @BadgeClass(item.Status)">@item.Status.ToLabel()</span></td>
-                    <td>@item.ReceivedAtUtc.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)</td>
+                    <td>@CondominiumTime.ToLocal(item.ReceivedAtUtc).ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)</td>
 
                     <td class="text-end text-nowrap">
                         @if (item.Status == DeliveryStatus.Pending)
