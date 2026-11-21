@@ -635,6 +635,34 @@ Seis colunas **anuláveis** na própria tabela `deliveries`, sem propriedades de
   pelo próprio responsável, já corrigido; não havia relação com o tema (`flatly.min.css`).
 - **Em aberto:** 6.5d (o que mostrar de quem retirou na listagem) e as divergências das views (6.5c, em `PROGRESS.md`).
 
+### Adendo ao D-025 — implementação do 6.5c e do 6.5d e escolha do 6.5d (21/11/2026)
+
+- **6.5c, em cinco passos pequenos (por relato):** o código passou a seguir o D-024. (1) A data da listagem é convertida
+  por `CondominiumTime.ToLocal` na view, com o cabeçalho "Recebida em (Brasília)" (item 11); o `DeliveryListItem` continua
+  com o valor em UTC, pois exibir é assunto da tela. (2) Estados vazios distintos (item 13): "Nenhuma encomenda registrada
+  ainda" sem filtros; "Nenhuma encomenda encontrada com esses filtros" com o link "Limpar filtros" dentro do alerta.
+  (3) `maxlength="200"` no campo de busca (o `max` anterior não limitava texto) e `filter.Search = NullIfBlank(filter.Search)`
+  no início da `Index`, reaproveitando o helper do cadastro (item 9: "só `Trim`"). (4) **Acréscimo ao plano:** as datas dos
+  filtros e dos links da paginação passam a `yyyy-MM-dd`, o único formato aceito no `value` de `<input type="date">`; o
+  que a pessoa vê e digita continua a depender do idioma do navegador (os dos porteiros estarão em pt-BR). (5) `Create.cshtml`:
+  o `<select>` do apartamento ganhou `div.mb-3`, `<label>` e `<span asp-validation-for>`.
+- **Achado de segurança:** o `POST Deliver` estava sem `[ValidateAntiForgeryToken]`, embora o adendo do 6.5a dissesse que
+  os `POST` tinham o token. Corrigido (o atributo havia sido removido sem querer); agora `Create`, `Deliver` e `Cancel`
+  seguem o mesmo molde.
+- **6.5d (decisão do responsável e implementação por relato, 21/11/2026):** a listagem mostra só **quem retirou** (`CollectedByName`), em uma coluna,
+  sem join com `AspNetUsers`. Motivo: hoje só existe o administrador, então o funcionário seria sempre o mesmo nome; passa
+  a valer a pena quando cada porteiro tiver conta própria (Etapas 7 e 8). Alternativas descartadas por ora: mostrar o
+  funcionário, mostrar os dois, não mostrar nada.
+- **Verificação:** por relato ("deu bom", "corrigido"), sem saída do `build` nem prints. Colado: o `SELECT` dos registros
+  cancelados 47 e 48 (colunas de cancelamento preenchidas e de entrega vazias).
+- **Hipótese não testada:** valores de query string são lidos com cultura invariante, o que tornava ambíguo o formato
+  `dd/MM/yyyy` nos links da paginação.
+- **Nome do ViewModel da entrega (decisão do responsável, 21/11/2026):** `DeliveryViewModel`, o nome que o código já
+  usava. O adendo do 6.3 (17/11/2026, acima) o chamava `DeliverViewModel` e fixava o critério "ação verbo, ViewModel de
+  entrada com o mesmo verbo"; para este tipo o critério não vale, e o registro histórico foi mantido sem alteração. O
+  `CancelViewModel` segue o critério. O nome do arquivo `.cs` foi presumido igual ao da classe, não confirmado.
+- **Em aberto:** `GET Cancel` sem `AsNoTracking` e comentário truncado no `site.js` (6.6); `ARCHITECTURE.md` desatualizado.
+
 ## Revisões de decisões (adicionadas sem apagar o histórico)
 
 ### Revisão do D-003 — Estrutura de pastas (02/11/2026, fim da Etapa 2)
@@ -842,7 +870,7 @@ não tinha o código novo). **Estado do D-022: implementado.**
 - **Chave de idempotência para o `Create` (adiada em 20/11/2026):** coluna com índice único, migração e tratamento da repetição,
   só se aparecer duplicidade real. Reavaliar na revisão de segurança (Etapa 9).
 - **Como corrigir uma entrega registrada por engano (D-025):** `Delivered` é estado final e não há caminho pela interface; a correção hoje seria SQL direto, que a auditoria da Etapa 7 não registraria. Decidir com o responsável pelo condomínio (candidata: operação administrativa excepcional, exclusiva do `Admin`, com justificativa e auditoria, na Etapa 8 ou 9).
-- **O que mostrar na listagem sobre a entrega (pedido de 20/11/2026):** `CollectedByName` (quem retirou) é só um campo
-  a mais na projeção; mostrar o funcionário que registrou ou entregou exige join com `AspNetUsers` (hoje só há o `Id`).
-  Decidir no 6.5d (os botões "Entregar" e "Cancelar" já existem desde o 6.5a). O botão "Editar" não está no escopo (estados
+- **Funcionário que registrou ou entregou, na listagem (pedido de 20/11/2026):** a coluna "Retirado por" (`CollectedByName`)
+  foi decidida e implementada no 6.5d (21/11/2026). Mostrar o funcionário exige join com `AspNetUsers` (hoje só há o `Id`)
+  e só vale a pena com contas por porteiro: reavaliar nas Etapas 7 e 8. O botão "Editar" não está no escopo (estados
   finais, D-025).

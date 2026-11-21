@@ -4,7 +4,7 @@ Legenda de estado: `Pendente` · `Em andamento` · `Aguardando validação` · `
 
 > Uma etapa só passa a `Concluída` depois que o responsável pelo projeto confirmar que os critérios foram atendidos.
 
-_Última atualização: 20/11/2026._
+_Última atualização: 21/11/2026._
 
 ## Visão geral
 
@@ -15,7 +15,7 @@ _Última atualização: 20/11/2026._
 | 3 | Identity e autorização | **Concluída** (confirmada em 04/11/2026) | 2 |
 | 4 | Cadastro de encomendas | **Concluída** (confirmada em 08/11/2026; testes automatizados adiados, D-021) | 3 |
 | 5 | Listagem, pesquisa e filtros | **Concluída** (confirmada em 12/11/2026, em grande parte por relato) | 4 |
-| 6 | Entrega e cancelamento | **Em andamento** (6.1 e 6.2 concluídos em 15/11/2026; 6.3, 6.4, 6.5a e 6.5b concluídos por relato, ver `PROGRESS.md`; próximo: 6.5c) | 5 |
+| 6 | Entrega e cancelamento | **Em andamento** (6.1 e 6.2 concluídos em 15/11/2026; 6.3, 6.4 e 6.5a a 6.5d concluídos por relato, ver `PROGRESS.md`; próximo: 6.6) | 5 |
 | 7 | Auditoria | Pendente | 6 |
 | 8 | Gerenciamento de usuários | Pendente | 3, 7 |
 | 9 | Revisão de segurança e testes | Pendente | 1–8 |
@@ -106,11 +106,14 @@ _Última atualização: 20/11/2026._
       **Concluído por relato.**
     - 6.5b Bloqueio de duplo envio no navegador (`data-prevent-double-submit` + `site.js`, em jQuery). **Concluído por
       relato** (teste com *throttling* barrou a duplicação). Chave de idempotência avaliada e adiada (ver `DECISIONS.md`).
-    - 6.5c Correção das divergências das views (`Index` em horário de Brasília, textos dos estados vazios, `maxlength`,
-      "Limpar filtros", apartamento no `Create`, `Trim` da busca). **Próximo.**
-    - 6.5d O que mostrar de "quem retirou" / funcionário na listagem. **Aguardando a decisão do responsável.**
+    - 6.5c Correção das divergências das views: `Index` em horário de Brasília, textos dos estados vazios (com o
+      link "Limpar filtros" dentro do alerta), `maxlength` e `Trim` da busca, datas dos filtros em `yyyy-MM-dd`
+      (acréscimo ao plano), apartamento no `Create` (rótulo e mensagem de validação) e `[ValidateAntiForgeryToken]`
+      no `POST Deliver` (faltava). **Concluído por relato** (21/11/2026).
+    - 6.5d Coluna "Retirado por" (`CollectedByName`) na listagem, sem join com `AspNetUsers`: opção (a), decidida
+      pelo responsável em 21/11/2026 (o funcionário que registrou ou entregou fica para as Etapas 7 e 8). **Concluído por relato** (21/11/2026).
   - 6.6 Testes unitários dos métodos `TryMarkAsDelivered` e `TryCancel` (4 testes, D-025) e fechamento (`STEP-06.md`).
-- **Estado:** Em andamento — iniciada em 15/11/2026; 6.1 a 6.4, 6.5a e 6.5b concluídos; **próximo: 6.5c**. Cancelar é a "exclusão" do
+- **Estado:** Em andamento — iniciada em 15/11/2026; 6.1 a 6.4 e 6.5a a 6.5d concluídos; **próximo: 6.6**. Cancelar é a "exclusão" do
   sistema: o registro não é apagado (PROMPT, seção 6.2) e guarda quem cancelou, quando e por quê. `Delivered` e
   `Cancelled` são estados finais (D-025). Ver `HANDOFF.md`, seção 11.
 

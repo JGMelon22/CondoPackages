@@ -1,9 +1,9 @@
 # Checkpoint — Etapa 4: Cadastro de encomendas
 
-**Estado:** 🟡 Aguardando validação do responsável (08/11/2026). O critério foi atendido **por relato**: a maior parte
-das verificações não teve a saída colada (a seção 5 indica o que teve). Os **testes automatizados foram adiados por
-decisão do responsável** (D-021). Quando o responsável confirmar, trocar este estado por
-`✅ Concluída — confirmada pelo responsável em <data>` aqui, no `ROADMAP.md`, no `PROGRESS.md` e no `HANDOFF.md`.
+**Estado:** ✅ Concluída — confirmada pelo responsável em 08/11/2026 (estado corrigido em 21/11/2026, conforme o
+`ROADMAP.md`; antes constava "Aguardando validação"). O critério foi atendido **por relato**: a maior parte das
+verificações não teve a saída colada (a seção 5 indica o que teve). Os **testes automatizados foram adiados por decisão
+do responsável** (D-021).
 
 ## 1. Objetivo da etapa
 

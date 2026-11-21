@@ -23,7 +23,7 @@ public class DeliveriesController(AppDbContext dbContext) : Controller
     public async Task<IActionResult> Index(DeliveryListFilter filter)
     {
         filter.Search = NullIfBlank(filter.Search);
-        
+
         var invalidPeriod = filter.From > filter.To;
 
         if (invalidPeriod)
@@ -50,6 +50,7 @@ public class DeliveriesController(AppDbContext dbContext) : Controller
                 Carrier = d.Carrier,
                 TrackingCode = d.TrackingCode,
                 Status = d.Status,
+                CollectedByName = d.CollectedByName,
                 ReceivedAtUtc = d.ReceivedAtUtc
             })
             .ToListAsync();

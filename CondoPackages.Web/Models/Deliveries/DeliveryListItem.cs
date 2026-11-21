@@ -8,5 +8,6 @@ public record DeliveryListItem
     public string? Carrier { get; init; }
     public string? TrackingCode { get; init; }
     public DeliveryStatus Status { get; init; }
+    public string? CollectedByName { get; init; }
     public DateTime ReceivedAtUtc { get; init; }
 }

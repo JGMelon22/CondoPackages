@@ -154,3 +154,21 @@ seção 11.
 
 Enviar os arquivos listados em `docs/HANDOFF.md`, seção 12, e usar a mensagem sugerida lá. O assistente deve: ler o
 estado, **não repetir as Etapas 1 a 5**, destacar contradições entre os documentos e o código e começar pelo 6.1.
+
+## 11. Nota de correção (21/11/2026, durante a Etapa 6)
+
+Este checkpoint é o registro da Etapa 5 e **não foi reescrito**. Duas correções, para ninguém tomar o texto acima pelo
+estado do código:
+
+- **Itens descritos como feitos, mas que o código só passou a ter no 6.5c (21/11/2026, por relato):** o label e o `span`
+  de validação do apartamento na view `Create` (seção 2, passo 2); a data da listagem em horário de Brasília com o
+  cabeçalho "Recebida em (Brasília)" (passo 5b); os textos dos dois estados vazios, com o link "Limpar filtros" dentro do
+  alerta (passo 5b); e o `Trim` da busca, que o controller não aplicava (passo 5a). O 6.5c também corrigiu o formato das
+  datas dos filtros (`yyyy-MM-dd`) e o `max` do campo de busca (`maxlength`). É a Lição 6 acima de novo: documento não é
+  estado real.
+- **Pendências da seção 7 resolvidas depois:** o ViewModel do `Create` e o `Add` foram confirmados no 6.3a (o controller usa
+  `CreateDeliveryViewModel`); o link do menu está aplicado (rótulo "Listar encomendas"); o `DELETE` dos dados de teste foi
+  executado em 15/11/2026 (restou 1 registro). Seguem em aberto o conteúdo da migração `RenamePackagesTableToDeliveries` e
+  o SQL do console da listagem.
+
+Ver `PROGRESS.md`, `HANDOFF.md` (seção 10) e o adendo do 6.5c no `DECISIONS.md`.
