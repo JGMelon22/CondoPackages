@@ -3,7 +3,7 @@
 Este arquivo registra o progresso **real**. Os itens "confirmados" foram **relatados pelo responsável** (sem a saída
 completa dos comandos colada na conversa), salvo quando indicado que a saída ou o conteúdo foi colado.
 
-_Última atualização: 21/11/2026_
+_Última atualização: 22/11/2026_
 
 ## Etapas concluídas e confirmadas
 
@@ -16,9 +16,9 @@ _Última atualização: 21/11/2026_
 
 ## Etapa atual
 
-**Etapa 6 — Entrega e cancelamento: em andamento** (iniciada em 15/11/2026). **Concluídos por relato:** 6.1 (decisões,
-D-025), 6.2 (modelo e migração), 6.3 (entrega), 6.4 (cancelamento), 6.5a (botões na listagem), 6.5b (bloqueio de duplo
-envio), 6.5c (correção das divergências das views) e 6.5d (coluna "Retirado por"). Próximo: **6.6** (4 testes unitários e fechamento, `STEP-06.md`), conforme `docs/HANDOFF.md`, seção 11.
+**Etapa 6 — Entrega e cancelamento: concluída (aguardando confirmação final)** (15/11 a 22/11/2026). **Concluídos por relato:** 6.1 a 6.5d e,
+em 22/11/2026, 6.6a (saída do `dotnet test` colada: 6 de 6), 6.6b (testes manuais, sem saídas), 6.6c (pequenos acertos) e
+6.6d (documentação, `checkpoints/STEP-06.md`). Próximo: **Etapa 7 — Auditoria**, conforme `docs/HANDOFF.md`, seção 11.
 
 ## Etapa 6 — situação dos itens
 
@@ -61,7 +61,11 @@ envio), 6.5c (correção das divergências das views) e 6.5d (coluna "Retirado p
 | Divergência `DeliverViewModel` × `DeliveryViewModel` | `grep` fornecido | **Resolvida em 21/11/2026:** o nome definitivo é `DeliveryViewModel` (informado pelo responsável; a saída do `grep` não foi colada). As linhas históricas do 6.3a e do adendo do D-025 mantêm o nome da época |
 | 6.5d Coluna "Retirado por": `CollectedByName` no `DeliveryListItem`, no `Select` da `Index` e na tabela do `Index.cshtml` | Sim | Relato (21/11): "tudo certo". Saída do `build` e prints **não** colados; o nome do registro 46 na coluna não foi informado individualmente |
 | 6.5d Escolha do que mostrar na listagem | Pergunta | **Decidida pelo responsável em 21/11/2026: opção (a)**, só "quem retirou" (`CollectedByName`), sem join. O funcionário fica para as Etapas 7 e 8 |
-| 6.6a Testes unitários (`CondoPackages.Tests/DeliveryTransitionsTests.cs`: 4 métodos, 6 execuções com `[TestCase]`) | Sim | Relato (21/11): "já implementei os testes unitários". **Resultado do `dotnet test`, teste de mutação opcional e commit não informados.** Conferência no NUnit 5.0.0: as notas de versão listam como incompatíveis só as asserções async e os nomes de plataforma, que o arquivo não usa |
+| 6.6a Testes unitários (`CondoPackages.Tests/DeliveryTransitionsTests.cs`: 4 métodos, 6 execuções com `[TestCase]`) | Sim | **Sim — saída do `dotnet test` colada (22/11):** `total: 6, failed: 0, succeeded: 6`; `Web` e `Tests` compilaram. Teste de mutação opcional e commit **não informados** |
+| 6.6b Testes manuais (nome vazio e só espaços na entrega; justificativa vazia; `Trim`; token removido no `POST Deliver`; duas abas) | Roteiro fornecido (6 testes, com SQL de conferência) | Relato (22/11): "tudo certo" no banco. **Nenhuma saída, print ou SQL colado.** O responsável optou por não colar, para economizar mensagens |
+| 6.6c `AsNoTracking` no `GET Cancel`; mensagem da exceção e `SetDeliverySummary(id, ...)` alinhados no `POST Cancel`; `;` final no `site.js` | Sim | Relato (22/11): "feito". Saída do `build`/`test` não colada. O comentário simplificado do `site.js` é **proposital** |
+| 6.6c Duplicação `Deliver`/`Cancel` | Recomendação | **Não extraída.** Reavaliar na Etapa 7 (as cópias já tinham divergido em três detalhes, agora alinhados) |
+| 6.6d Fechamento: `STEP-06.md`, `PROGRESS.md`, `HANDOFF.md`, `DECISIONS.md` | Sim | A salvar pelo responsável. **`ROADMAP.md` pendente:** não foi enviado, então não foi atualizado |
 
 **Arquivos da Etapa 6 até agora:** `CondoPackages.Web/Models/Deliveries/Delivery.cs`, `Data/AppDbContext.cs`,
 `Migrations/20261115131647_AddDeliveryAndCancellationFields.cs` e `.Designer.cs`, `Migrations/AppDbContextModelSnapshot.cs`,
@@ -75,8 +79,7 @@ envio), 6.5c (correção das divergências das views) e 6.5d (coluna "Retirado p
 **Arquivos do 6.5c e do 6.5d:** `Models/Deliveries/DeliveryListItem.cs` (6.5d), `Views/Deliveries/Index.cshtml`, `Views/Deliveries/Create.cshtml` e
 `Controllers/DeliveriesController.cs` (`NullIfBlank` na busca e `[ValidateAntiForgeryToken]` no `POST Deliver`).
 
-**Testes da Etapa 6:** nenhum automatizado ainda. Planejados no 6.6 (D-025, item f): 4 testes unitários de NUnit sobre
-`TryMarkAsDelivered` e `TryCancel`, sem pacote novo. Manuais do 6.3: ver a tabela acima.
+**Testes da Etapa 6:** automatizados: 4 métodos de NUnit sobre `TryMarkAsDelivered` e `TryCancel` (6 execuções), **passando** (22/11/2026, saída colada); sem pacote novo, sem banco. Manuais: 6.3 a 6.6b, ver a tabela acima (por relato).
 
 **Lição do 6.2:** `IsRowVersion()` em fluent gerou uma coluna real em vez do `xmin`; o atributo `[Timestamp]` num `uint` é a
 forma documentada pelo Npgsql. A revisão do script antes de aplicar evitou um token de concorrência inútil e silencioso.
@@ -205,8 +208,9 @@ Caminhos relativos à raiz do repositório.
   - **`DeliverViewModel` × `DeliveryViewModel` (resolvida em 21/11/2026):** o nome definitivo é `DeliveryViewModel`, o que
     o controller já usava nas duas actions `Deliver`. Os documentos atuais foram ajustados; o nome do arquivo `.cs` foi
     presumido igual ao da classe, não confirmado.
-  - **Pequenos detalhes para o 6.6:** `GET Cancel` sem `AsNoTracking` (o `GET Deliver` tem; com projeção para tipo
-    anônimo não muda o comportamento, é só consistência); comentário truncado no início do `site.js`.
+  - **Resolvidos no 6.6c (22/11/2026, por relato):** `GET Cancel` com `AsNoTracking`; `POST Cancel` alinhado ao `POST Deliver`
+    (mensagem da exceção e `SetDeliverySummary(id, ...)`); `;` final no `site.js`. O comentário simplificado é proposital.
+  - **Redação:** "nunca `[property: ...]`" vale só para atributos de **validação**; `[property: Display]` (rótulo) é correto.
   - **`docs/ARCHITECTURE.md`** continua parado na Etapa 3 (`Package`, pacotes `[10.0.3]`, sem `Deliveries`); atualizar em
     passo próprio, com `Program.cs` e `AppDbContext.cs` à vista.
 - **Pedido do responsável (acréscimo ao plano), decidido em 21/11/2026 (6.5d, opção (a)):** a listagem passa a mostrar
@@ -215,11 +219,8 @@ Caminhos relativos à raiz do repositório.
   escopo (`Delivered` e `Cancelled` são estados finais, D-025); "Entregar" e "Cancelar" já existem (6.5a).
 - **Chave de idempotência (adiada):** só para o `Create` (a única inserção; exigiria coluna, índice único e migração).
   Reavaliar na Etapa 9 se aparecer duplicidade real. Ver o adendo do 6.5 em `DECISIONS.md`.
-- **Duplicação `Deliver`/`Cancel`:** os dois `POST` e os dois `GET` repetem o mesmo molde (duas ocorrências); reavaliar no
-  6.6, depois dos testes.
-- **Testes automatizados:** Etapa 6 decidida no D-025 (item f): 4 testes unitários de NUnit sobre os dois métodos `Try...`,
-  no 6.6, **sem** PostgreSQL real, Testcontainers nem InMemory. Os 9 testes do ViewModel planejados no D-021 seguem
-  **adiados**, com revisão antes da Etapa 9. O ramo de `DbUpdateConcurrencyException` não terá teste.
+- **Duplicação `Deliver`/`Cancel`:** **não extraída** no 6.6c; reavaliar na Etapa 7, junto com a auditoria (recomendação).
+- **Testes automatizados:** os 4 testes de `Delivery` passam (22/11/2026). Os 9 testes do ViewModel (D-021) seguem **adiados**, com revisão antes da Etapa 9. O ramo de `DbUpdateConcurrencyException` não terá teste (D-025, item d).
 - **Índices da listagem:** adiados; reavaliar com `EXPLAIN` se o volume crescer (a busca `ILIKE '%texto%'` não usa um
   índice B-tree comum).
 - **Fuso do condomínio:** fixo em `CondominiumTime` (`America/Sao_Paulo`); tornar configurável se necessário; garantir
@@ -257,15 +258,12 @@ Caminhos relativos à raiz do repositório.
 
 ## Próxima ação
 
-1. Commitar o código do 6.5c e do 6.5d e, à parte, a atualização dos documentos (esta e as anteriores).
-2. **6.6a:** os 4 testes unitários de NUnit (`TryMarkAsDelivered` e `TryCancel`; 6 execuções) foram **implementados por
-   relato em 21/11/2026**. Falta informar o resultado do `dotnet test` (esperado: `Failed: 0, Passed: 6, Total: 6`) e, se
-   quiser, o teste de mutação (comentar o `if` do `TryCancel` deve falhar os 2 casos de recusa). Commit sugerido:
-   `test: cobrir as transições de entrega e cancelamento da Delivery`.
-3. **6.6b:** testes manuais que o D-025 deixou para o 6.6 (nome vazio e só com espaços na entrega, justificativa vazia,
-   token removido no `POST Deliver`, duas abas).
-4. **6.6c:** reavaliar a duplicação `Deliver`/`Cancel`; acertar os pequenos detalhes (`AsNoTracking` no `GET Cancel`,
-   comentário truncado do `site.js`).
-5. **6.6d:** fechamento (`STEP-06.md`, `ROADMAP.md`, `PROGRESS.md`, `HANDOFF.md`, `DECISIONS.md`). A Etapa 6 só vira
-   `Concluída` depois da confirmação do responsável.
-6. Pendência herdada: atualizar `docs/ARCHITECTURE.md` e `README.md`.
+1. Commitar o código do 6.6c e, à parte, estes documentos. Sugestões: `refactor: alinhar Deliver e Cancel e corrigir o site.js` e
+   `docs: fechar a Etapa 6 e registrar o STEP-06`.
+2. **Confirmar a Etapa 6** (ver a nota de fechamento abaixo) e enviar o `ROADMAP.md` para atualizá-lo.
+3. **Etapa 7 — Auditoria:** começar pelo **7.1 (decisões)**, sem implementar antes da aprovação (ver `HANDOFF.md`, seção 11).
+4. Pendência herdada: atualizar `docs/ARCHITECTURE.md` e `README.md`; salvar o `PROMPT.md` em `docs/PROMPT.md`.
+
+**Nota de fechamento:** os documentos marcam a Etapa 6 como "concluída (aguardando confirmação final)". Quando o responsável
+confirmar, remover esse trecho entre parênteses nos quatro arquivos (`HANDOFF.md`, `PROGRESS.md`, `STEP-06.md` e
+`DECISIONS.md`).

@@ -1,10 +1,10 @@
 # Handoff — retomada em nova conversa
 
-_Última atualização: 21/11/2026 — Etapas 1 a 5 concluídas (testes automatizados adiados, D-021); D-022 (dropdown de
+_Última atualização: 22/11/2026 — Etapas 1 a 5 concluídas (testes automatizados adiados, D-021); D-022 (dropdown de
 apartamentos) implementada; D-023 renomeou `Package` para `Delivery` (tabela `deliveries`); D-024 fixada. **A Etapa 6
-(Entrega e cancelamento) está em andamento: 6.1 (decisões, D-025), 6.2 (modelo e migração), 6.3 (entrega), 6.4
-(cancelamento), 6.5a (botões na listagem), 6.5b (bloqueio de duplo envio) e 6.5c (correção das divergências das views)
-e 6.5d (coluna "Retirado por") estão concluídos por relato; o próximo é o 6.6 (testes unitários e fechamento).**_
+(Entrega e cancelamento) está concluída (aguardando confirmação final): 6.1 a 6.5d concluídos por relato; o 6.6 foi fechado em
+22/11/2026 (6.6a: `dotnet test` com 6 de 6 testes passando, saída colada; 6.6b: testes manuais por relato, sem saídas;
+6.6c: pequenos acertos por relato; 6.6d: documentação). O próximo é a Etapa 7 (Auditoria).**_
 
 > **Nomes de código (D-023):** desde 09/11/2026, `Package`/`Packages` passaram a ser `Delivery`/`Deliveries` (modelo,
 > ViewModel, controller, views e pastas). O projeto e o banco continuam `CondoPackages`/`condopackages_dev`. Este
@@ -38,7 +38,7 @@ histórico de auditoria. Foco exclusivo em encomendas.
 - **Etapas 1 a 5 concluídas** (01/11, 02/11, 04/11, 08/11 e 12/11/2026; a maior parte por relato). A **Etapa 4 foi
   confirmada por mim em 08/11/2026** e a **Etapa 5 em 12/11/2026**, com os critérios atendidos por relato e sem testes
   automatizados (D-021).
-- **Etapa 6 em andamento (iniciada em 15/11/2026):** 6.1 (D-025), 6.2, 6.3, 6.4 e 6.5a a 6.5d concluídos; ver a seção 4.
+- **Etapa 6 concluída (aguardando confirmação final) (15/11 a 22/11/2026):** 6.1 (D-025), 6.2, 6.3, 6.4, 6.5a a 6.5d e 6.6a a 6.6d concluídos; ver a seção 4 e `checkpoints/STEP-06.md`.
 - **Banco:** PostgreSQL **18.6** (Alpine) em Docker (`localhost:5432`), banco `condopackages_dev`, usuário `postgres`
   (somente desenvolvimento). Migrações aplicadas: `InitialCreate`, `AddIdentity`, `AddPackageRegistrationFields` e
   `RenamePackagesTableToDeliveries` (10/11/2026) e `AddDeliveryAndCancellationFields` (15/11/2026, `20261115131647`).
@@ -47,8 +47,7 @@ histórico de auditoria. Foco exclusivo em encomendas.
   `EFCore.NamingConventions` `[10.0.1]` (snake_case). `dotnet-ef` 10.0.14, global, sem manifest (pode avisar que é mais
   antigo que o runtime).
 - **Projeto de testes** (conferido em 15/11/2026): NUnit 5.0.0, NUnit3TestAdapter 6.3.1, `Microsoft.NET.Test.Sdk`
-  18.12.0, `coverlet.collector` 10.1.0, `NUnit.Analyzers` 4.15.0, com `<Using Include="NUnit.Framework"/>`. **Sem testes**
-  (removidos, D-021). **Não** lista `NSubstitute` nem `Testcontainers.PostgreSql`.
+  18.12.0, `coverlet.collector` 10.1.0, `NUnit.Analyzers` 4.15.0, com `<Using Include="NUnit.Framework"/>`. **Um arquivo de testes:** `DeliveryTransitionsTests.cs` (4 métodos, 6 execuções; D-025, item f). Os 19 testes do ViewModel foram removidos (D-021). **Não** lista `NSubstitute` nem `Testcontainers.PostgreSql`.
 - **User Secrets:** `UserSecretsId` ativo. A string de conexão local **não** está documentada aqui (revisão do D-012). O
   User Secrets guarda também `Bootstrap:AdminUserName` e `Bootstrap:AdminPassword`.
 - **Registro do `AppDbContext` no `Program.cs`:**
@@ -111,7 +110,7 @@ histórico de auditoria. Foco exclusivo em encomendas.
   continua em inglês.
 - **Bootstrap (`Data/IdentityBootstrap.cs`):** chamado logo depois de `Build()`. Cria os papéis e, só se não houver
   nenhum `Admin`, o administrador inicial a partir de `Bootstrap:AdminUserName` e `Bootstrap:AdminPassword`.
-- **Não existe:** auditoria, gerenciamento de usuários, `services` (a orquestração fica nos controllers), relatórios e a maioria dos testes automatizados (existem só os 4 métodos de `DeliveryTransitionsTests`, 6 execuções, implementados por relato em 21/11/2026; resultado do `dotnet test` não informado). Hoje só há o administrador (bootstrap); não
+- **Não existe:** auditoria, gerenciamento de usuários, `services` (a orquestração fica nos controllers), relatórios e a maioria dos testes automatizados (existem só os 4 métodos de `DeliveryTransitionsTests`, 6 execuções, implementados em 21/11/2026; `dotnet test` de 22/11/2026: 6 de 6 passaram, saída colada). Hoje só há o administrador (bootstrap); não
   existe nenhum usuário com o papel `Operator`. A listagem mostra quem retirou (6.5d), mas ainda não mostra qual funcionário registrou ou entregou a encomenda (fica para as Etapas 7 e 8).
 
 ## 4. Etapa atual e critérios pendentes
@@ -119,15 +118,19 @@ histórico de auditoria. Foco exclusivo em encomendas.
 **Etapas 1 a 5 concluídas.** A Etapa 4 foi confirmada por mim em 08/11/2026 e a **Etapa 5 em 12/11/2026**, ambas com o
 critério atendido em grande parte por relato e **sem testes automatizados** (D-021).
 
-**Etapa 6 — Entrega e cancelamento: EM ANDAMENTO** (iniciada em 15/11/2026). **6.1** (decisões, **D-025**) e **6.2**
-(migração `AddDeliveryAndCancellationFields`, token `xmin`) concluídos; **6.3** (entrega; registro 46 entregue em
-17/11/2026, `UPDATE` com `xmin` no log), **6.4** (cancelamento), **6.5a** (botões na listagem), **6.5b** (bloqueio de
-duplo envio) e **6.5c** (correção das divergências das views) e **6.5d** (coluna "Retirado por") concluídos **por relato**. **Próximo: 6.6**. Ver a seção 11.
+**Etapa 6 — Entrega e cancelamento: CONCLUÍDA (aguardando confirmação final)** (15/11 a 22/11/2026). **6.1** (decisões, **D-025**) e **6.2**
+(migração `AddDeliveryAndCancellationFields`, token `xmin`); **6.3** (entrega), **6.4** (cancelamento), **6.5a** (botões),
+**6.5b** (duplo envio), **6.5c** (divergências das views) e **6.5d** (coluna "Retirado por"), todos por relato. **6.6**
+(22/11/2026): **6.6a** `dotnet test` com 6 de 6 passando (**saída colada**); **6.6b** testes manuais (nome vazio e só
+espaços, `Trim`, token removido, duas abas) **por relato**, sem saídas coladas; **6.6c** `AsNoTracking` no `GET Cancel`,
+mensagem da exceção e `SetDeliverySummary(id, ...)` alinhados no `POST Cancel` e `site.js` ajustado (o comentário
+simplificado é **proposital**, escolha do responsável), por relato; **6.6d** documentação. A duplicação `Deliver`/`Cancel`
+**não** foi extraída (recomendação: reavaliar na Etapa 7). Ver a seção 11.
 
-**Pendências que não bloqueiam:** o `Trim` da entrega e a validação com
-nome vazio não foram provados individualmente; o `UPDATE` do cancelamento não foi colado (o `SELECT` dos registros cancelados foi colado em 21/11/2026); testes
-automatizados (D-021; os 4 testes de `TryMarkAsDelivered` e `TryCancel` foram implementados por relato em 21/11/2026, resultado do `dotnet test` não informado) e o acesso de um `Operator` (só após a Etapa 8). As
-divergências restantes entre documentos e código estão na seção 10.
+**Pendências que não bloqueiam:** o `UPDATE` do cancelamento e o ramo do `DbUpdateConcurrencyException` (simultaneidade
+real) não têm log nem teste, por decisão do D-025 (d); os testes manuais do 6.6b não têm saída colada; o acesso de um
+`Operator` só será exercitado após a Etapa 8; testes do ViewModel (D-021) adiados. As divergências restantes entre
+documentos e código estão na seção 10.
 
 Histórico: em 09/11/2026 descobriu-se que a migração `AddPackageRegistrationFields` estava vazia e o banco sem as
 colunas da Etapa 4; foi refeita, revisada e aplicada (ver "Correção da migração" em `DECISIONS.md`). A melhoria dos
@@ -144,7 +147,7 @@ CondoPackages/                 # raiz do repositório local
 ├── .gitignore  LICENSE  README.md
 ├── docs/
 │   ├── ROADMAP.md  PROGRESS.md  ARCHITECTURE.md  DECISIONS.md  HANDOFF.md
-│   └── checkpoints/STEP-01.md  STEP-02.md  STEP-03.md  STEP-04.md  STEP-05.md
+│   └── checkpoints/STEP-01.md  STEP-02.md  STEP-03.md  STEP-04.md  STEP-05.md  STEP-06.md
 ├── CondoPackages.Web/         # MVC
 │   ├── Controllers/           # Home, Account, Deliveries
 │   ├── Views/                 # Home, Account, Deliveries, Shared (_Layout, _LoginPartial)
@@ -163,7 +166,7 @@ CondoPackages/                 # raiz do repositório local
 │   ├── wwwroot/
 │   ├── Program.cs
 │   └── CondoPackages.Web.csproj
-└── CondoPackages.Tests/       # NUnit; referencia o projeto Web; sem testes por ora
+└── CondoPackages.Tests/       # NUnit; referencia o projeto Web; DeliveryTransitionsTests.cs (4 métodos, 6 execuções)
 ```
 
 `.idea/` aparece por causa do Rider e não faz parte da arquitetura.
@@ -177,7 +180,7 @@ CondoPackages/                 # raiz do repositório local
 | `docs/PROGRESS.md` | Progresso real e pendências. |
 | `docs/DECISIONS.md` | Decisões D-001 a D-025 (com revisões) e pendências de negócio. |
 | `docs/ARCHITECTURE.md` | Arquitetura e modelo de dados (**a atualizar**: Identity e cadastro). |
-| `docs/checkpoints/STEP-01.md` a `STEP-05.md` | Registro de cada etapa. |
+| `docs/checkpoints/STEP-01.md` a `STEP-06.md` | Registro de cada etapa. |
 | `CondoPackages.Web/Program.cs` | Configuração da aplicação (Identity, cookie, bootstrap). |
 | `CondoPackages.Web/Data/AppDbContext.cs`, `Data/IdentityBootstrap.cs` | Camada de dados e bootstrap. |
 | `CondoPackages.Web/Controllers/DeliveriesController.cs`, `Models/Deliveries/` | Cadastro, listagem e entrega de encomendas. |
@@ -231,8 +234,9 @@ detecta migração vazia. Nunca apagar arquivos de migração à mão: usar `dot
 ## 9. Resultados de testes confirmados por mim
 
 - `dotnet build`: OK (relato; saídas coladas em 09/11 e em 11/11/2026).
-- `dotnet test`: sem testes no repositório. Em 08/11/2026, 19 testes do ViewModel rodaram (7 passaram e 12 falharam
-  por causa do record posicional com `Validator.TryValidateObject`) e foram removidos (D-021).
+- `dotnet test` (22/11/2026, **saída colada**): `total: 6, failed: 0, succeeded: 6`, com `CondoPackages.Web` e
+  `CondoPackages.Tests` compilando (`Build succeeded`). Antes: em 08/11/2026, 19 testes do ViewModel rodaram (7 passaram
+  e 12 falharam por causa do record posicional com `Validator.TryValidateObject`) e foram removidos (D-021).
 - Migrações aplicadas. A `AddPackageRegistrationFields` foi **refeita em 09/11/2026** (a original tinha `Up()` vazio),
   com o conteúdo colado e revisado e o `defaultValue: ""` removido à mão.
 - Manuais, por relato: login e logout do administrador; anônimo vai ao login; acesso negado por papel; cadastro de
@@ -266,6 +270,10 @@ detecta migração vazia. Nunca apagar arquivos de migração à mão: usar `dot
   `delivered_at_utc` e `collected_by_name` vazios). Print do responsável: navegador de desenvolvimento em inglês (EUA); os
   dos porteiros estarão em pt-BR (declarado). A divergência `DeliverViewModel` × `DeliveryViewModel` foi resolvida: o nome definitivo é
   `DeliveryViewModel` (informado pelo responsável; sem a saída do `grep`). **6.5d:** opção (a) escolhida e implementada (relato "tudo certo"; sem `build` nem prints colados).
+- **Etapa 6, 6.6 (22/11/2026):** 6.6a confirmado pela saída do `dotnet test` (acima). 6.6b: o responsável relatou que
+  executou os testes manuais e que o banco está correto ("tudo certo"); **nenhuma saída, print nem SQL foi colado**
+  (nome vazio e só espaços, `Trim`, token removido, duas abas). 6.6c: "feito", sem saída do `build`/`test` colada. O
+  teste de mutação opcional do 6.6a não foi informado.
 - **Não informados individualmente:** bloqueio por tentativas; anônimo na rota `/Deliveries/Create`; acesso de um usuário
   `Operator` (ainda não existe).
 
@@ -283,7 +291,11 @@ detecta migração vazia. Nunca apagar arquivos de migração à mão: usar `dot
   - **`DeliverViewModel` × `DeliveryViewModel` (resolvida em 21/11/2026):** o nome definitivo é `DeliveryViewModel`, o
     que o controller já usava; os documentos atuais foram ajustados. O nome do arquivo `.cs` foi presumido igual ao da
     classe, não confirmado.
-  - **Detalhes para o 6.6:** `GET Cancel` sem `AsNoTracking` (só consistência); comentário truncado no `site.js`.
+    - **Resolvidos no 6.6c (22/11/2026, por relato):** `GET Cancel` com `AsNoTracking`; `POST Cancel` com a mesma mensagem de
+    exceção e o mesmo `SetDeliverySummary(id, ...)` do `POST Deliver`; `site.js` com `;` final. O comentário simplificado
+    do `site.js` é **proposital** (não é pendência).
+  - **Redação (22/11/2026):** a regra "nunca `[property: ...]`" vale para atributos de **validação**; `[property: Display]`
+    (rótulo) é usado e correto nos ViewModels de entrega e cancelamento.
   - **`ARCHITECTURE.md`** continua parado na Etapa 3; atualizar em passo próprio, com `Program.cs` e `AppDbContext.cs`.
   - **Migrações `AddPackageRegistrationFields` e `RenamePackagesTableToDeliveries`:** carimbos de 10/11 (22:07 e 22:32)
     contra a refação datada de 09/11; conteúdo não revisado numa conversa. Conferir com
@@ -294,16 +306,15 @@ detecta migração vazia. Nunca apagar arquivos de migração à mão: usar `dot
   não está no escopo (estados finais, D-025). Os botões "Entregar" e "Cancelar" já existem (6.5a).
 - **Chave de idempotência (adiada, 6.5b):** só faria diferença no `Create` (a única inserção; exigiria coluna, índice único
   e migração). Reavaliar na Etapa 9 se aparecer duplicidade real.
-- **Duplicação `Deliver`/`Cancel`:** as duas actions repetem o molde (duas ocorrências); reavaliar no 6.6.
-- **Testes automatizados:** na Etapa 6, 4 testes unitários de NUnit sobre os métodos `Try...` (D-025, item f), no 6.6, sem
-  banco. Os 9 testes do ViewModel (D-021) seguem adiados, com revisão antes da Etapa 9.
+- **Duplicação `Deliver`/`Cancel`:** as duas actions repetem o molde (duas ocorrências); **não extraída no 6.6c** (as cópias já tinham divergido em três detalhes, agora alinhados). Recomendação: reavaliar na Etapa 7, quando a auditoria mexer exatamente nesse fluxo.
+- **Testes automatizados:** os 4 testes de `Delivery` (6 execuções) passam (22/11/2026). Os 9 testes do ViewModel (D-021) seguem adiados, com revisão antes da Etapa 9. O ramo de `DbUpdateConcurrencyException` não tem teste (D-025, item d).
 - **Pendência de negócio (D-025):** como corrigir uma entrega registrada por engano (`Delivered` é estado final).
 - **Melhoria dos apartamentos (D-022, Fixada e implementada em 09/11/2026, por relato):** 85 opções (`201` a `1506` e
   `Cobertura`); o `999` forjado passou a ser recusado depois do reinício do app. A causa de ele ter sido aceito antes
   **não foi confirmada**.
 - **`.gitignore`:** a regra que ignora pastas `packages` continua valendo; evitar criar pastas com esse nome.
 - **Limites duplicados** entre `CreateDeliveryViewModel` e `OnModelCreating`.
-- **Record posicional e MVC:** atributos de validação nos parâmetros do construtor; nunca `[property: ...]`.
+- **Record posicional e MVC:** atributos de **validação** nos parâmetros do construtor (`[param: ...]`), nunca `[property: ...]`; o rótulo (`[property: Display]`) fica na propriedade.
 - **Pacotes com versão exata:** Npgsql `[10.0.3]`; Design e Identity `[10.0.15]`. Alinhar antes da Etapa 9.
 - **`Program.cs` não chama `UseAuthentication()`** (o `ROADMAP`, passo 3.2, diz que chama). Hipótese: o `WebApplication` a insere sozinho desde o .NET 7; considerar chamá-la de forma explícita.
 - **Bootstrap:** exige migrações aplicadas e roda em qualquer inicialização do host (incluindo testes com
@@ -341,48 +352,47 @@ detecta migração vazia. Nunca apagar arquivos de migração à mão: usar `dot
 
 ## 11. Próxima tarefa concreta
 
-1. **Etapa 6 — Entrega e cancelamento (EM ANDAMENTO).** O cancelamento é a "exclusão" do sistema: **não há exclusão
-   física** (PROMPT, seção 6.2) e **não** se cria `IsDeleted`, porque `Status = Cancelled` já é a exclusão lógica. Passos:
-   - **6.1 a 6.4 e 6.5a a 6.5d — concluídos por relato** (ver as seções 3, 4 e 9).
-   - **6.5d Coluna "Retirado por" — concluído por relato (21/11/2026, opção (a)):** `CollectedByName` no `DeliveryListItem`,
-     no `Select` da `Index` e na tabela do `Index.cshtml` (vazio nas linhas `Pending` e `Cancelled`). Sem join e sem
-     migração. Sem `build` nem prints colados.
-   - **6.6 Testes e fechamento:** 4 testes unitários de NUnit (D-025, item f) sobre `TryMarkAsDelivered` e `TryCancel`,
-     conferir o `.csproj` de testes, reavaliar a duplicação `Deliver`/`Cancel`, acertar os pequenos detalhes (`AsNoTracking` no `GET Cancel`, comentário truncado do `site.js`), e `STEP-06.md`, `ROADMAP.md`,
-     `PROGRESS.md`. A etapa só vira `Concluída` após a minha confirmação.
-2. **Etapa 7 — Auditoria:** `AuditEvent` gravado na **mesma transação** da operação; a auditoria no banco ajuda a rastrear,
-   mas **não é inviolável** contra quem tenha acesso direto ao banco (PROMPT, seção 6.3). Aqui entra a decisão sobre o
-   `DeliveryService` (D-026, proposta); a duplicação `Deliver`/`Cancel` pode ficar para esta etapa, para não refatorar duas
-   vezes (recomendação, a confirmar). **Etapa 8:** contas dos porteiros criadas só pelo `Admin` (intenção do responsável,
-   21/11/2026). **Etapa 8B (proposta):** relatório mensal em `.xlsx` (D-027).
-3. Em passos pequenos, parando ao final de cada um. Toda mudança de modelo gera uma migração **revisada antes de
-   aplicar**.
+1. **Etapa 6 — concluída (aguardando confirmação final).** Nada a fazer além da confirmação do responsável e dos commits (código do 6.6c e,
+   à parte, os documentos). Commit sugerido para o código: `refactor: alinhar Deliver e Cancel e corrigir o site.js`;
+   para os documentos: `docs: fechar a Etapa 6 e registrar o STEP-06`.
+2. **Etapa 7 — Auditoria (próxima).** `AuditEvent` gravado na **mesma transação** da operação (um único `SaveChanges` no
+   mesmo `DbContext`); registrar criação, entrega e cancelamento; página de consulta **só para `Admin`**, sem edição nem
+   exclusão pela interface. A auditoria no banco ajuda a rastrear, mas **não é inviolável** contra quem tenha acesso direto
+   ao banco (PROMPT, seção 6.3). Passos sugeridos (a confirmar): 7.1 decisões (campos do `AuditEvent`, o que vai em
+   `OldValues`/`NewValues` sem copiar tudo, onde o evento é montado, `Reason` no cancelamento); 7.2 entidade, configuração e
+   migração (revisada antes de aplicar); 7.3 auditoria do `Create`; 7.4 da entrega; 7.5 do cancelamento; 7.6 página para
+   `Admin`; 7.7 testes (consistência e falha sem gravação parcial) e fechamento. Aqui entram: o **D-026** (proposta, não
+   aprovada: `DeliveryService` só se a Etapa 7 pedir), a reavaliação de `IEntityTypeConfiguration<T>` (D-010) e a duplicação
+   `Deliver`/`Cancel`.
+3. **Etapa 8:** contas dos porteiros criadas só pelo `Admin` (intenção do responsável, 21/11/2026). **Etapa 8B (proposta,
+   não aprovada):** relatório mensal em `.xlsx` (D-027; pergunta do critério do mês sem resposta).
+4. Em passos pequenos, parando ao final de cada um. Toda mudança de modelo gera uma migração **revisada antes de aplicar**.
 
 ## 12. Como continuar em uma conversa nova
 
-1. Enviar ao assistente (**limite de 20 anexos**; este conjunto basta para o 6.6): `PROMPT.md`, `HANDOFF.md`,
-   `DECISIONS.md`, `PROGRESS.md`, `ROADMAP.md`, `CondoPackages.Web/CondoPackages.Web.csproj`,
-   `Models/Deliveries/Delivery.cs`, `DeliveryStatus.cs`, `DeliveryListFilter.cs`, `DeliveryListItem.cs`,
-   `DeliveryListViewModel.cs`, `CondominiumTime.cs` (a pasta em que ele estiver), `ApartmentCatalog.cs`,
-   `Controllers/DeliveriesController.cs` (**a versão atual do disco**), `Views/Deliveries/Index.cshtml`, `Create.cshtml`,
-   `Views/Shared/_Layout.cshtml`, `wwwroot/js/site.js`, `CondoPackages.Tests/CondoPackages.Tests.csproj` e `CondoPackages.Tests/DeliveryTransitionsTests.cs` (para o 6.6; com este arquivo o conjunto chega ao limite de 20).
-   **Colar como bloco de código** (o excedente dos 20 anexos): o arquivo que define `Roles`, a saída de
-   `ls CondoPackages.Web/Migrations` e, para o 6.6b, `DeliveryViewModel.cs` e `CancelViewModel.cs` (pequenos).
-   Os anexos devem ser as versões **atuais do disco**; os documentos, as versões atualizadas em 21/11/2026.
-   **Fora desta rodada** (pedir se necessário): `Deliver.cshtml`, `Cancel.cshtml`,
-   `ValidApartmentAttribute.cs`, `PagedResponseOffSet.cs`, `Program.cs`, `AppDbContext.cs`, `STEP-04.md`
-   e `STEP-05.md`.
-2. Pedir que leia o estado documentado, identifique a próxima tarefa, **não repita as Etapas 1 a 5 nem os passos 6.1 a
-   6.5d** e destaque qualquer contradição entre os documentos e o código enviado.
-3. Mensagem sugerida: "Leia o PROMPT.md e o HANDOFF.md. As Etapas 1 a 5 estão concluídas e a Etapa 6 (Entrega e
-   cancelamento) está em andamento, com os passos 6.1 a 6.4 e 6.5a a 6.5d concluídos (D-025). O 6.6a (testes unitários
-   de `Delivery`) já foi implementado por relato; o resultado do `dotnet test` está no fim desta mensagem. Siga a
-   seção 11 e o PROGRESS.md (Próxima ação): comece pelo 6.6b (testes manuais), depois 6.6c e 6.6d. Destaque as
-   contradições entre os documentos e o código e avance em passos pequenos, parando ao final de cada passo para minha
-   confirmação. O D-026 e o D-027 são propostas não aprovadas: não as implemente, só as retome quando eu pedir. Sempre
-   que precisar de arquivos meus, diga explicitamente quais anexar (limite de 20) e quais devo colar como bloco de
-   código. Resultado do `dotnet test`: <colar a saída>."
+1. Enviar ao assistente (**limite de 20 anexos**; este conjunto basta para a Etapa 7): `PROMPT.md`, `HANDOFF.md`,
+   `DECISIONS.md`, `PROGRESS.md`, `ROADMAP.md`, `STEP-06.md`, `CondoPackages.Web/CondoPackages.Web.csproj`,
+   `Models/Deliveries/Delivery.cs`, `DeliveryStatus.cs`, `Controllers/DeliveriesController.cs` (**a versão atual do
+   disco**), `Data/AppDbContext.cs`, `Program.cs`, `Data/IdentityBootstrap.cs`, `Views/Deliveries/Index.cshtml`,
+   `Deliver.cshtml`, `Cancel.cshtml`, `CondoPackages.Tests/CondoPackages.Tests.csproj` e
+   `CondoPackages.Tests/DeliveryTransitionsTests.cs` (18 arquivos; sobram 2 vagas).
+   **Colar como bloco de código:** o arquivo que define `Roles`, a saída de `ls CondoPackages.Web/Migrations`,
+   `DeliveryViewModel.cs` e `CancelViewModel.cs` (pequenos).
+   Os anexos devem ser as versões **atuais do disco**; os documentos, as versões de 22/11/2026.
+   **Fora desta rodada** (pedir se necessário): `Create.cshtml`, `_Layout.cshtml`, `site.js`, `ApartmentCatalog.cs`,
+   `CondominiumTime.cs`, `DeliveryList*.cs`, `ValidApartmentAttribute.cs`, `PagedResponseOffSet.cs`, `STEP-04.md` e
+   `STEP-05.md`.
+2. Pedir que leia o estado documentado, identifique a próxima tarefa, **não repita as Etapas 1 a 6** e destaque qualquer
+   contradição entre os documentos e o código enviado.
+3. Mensagem sugerida: "Leia o PROMPT.md e o HANDOFF.md. As Etapas 1 a 6 estão concluídas (a Etapa 6 foi fechada em
+   22/11/2026). Siga a seção 11 e o PROGRESS.md (Próxima ação): comece pelo 7.1 (decisões da auditoria), sem implementar
+   nada antes da minha aprovação. Destaque as contradições entre os documentos e o código e avance em passos pequenos,
+   parando ao final de cada passo para minha confirmação. O D-026 e o D-027 são propostas não aprovadas: não as implemente;
+   o D-026 pode ser discutido no 7.1. Sempre que precisar de arquivos meus, diga explicitamente quais anexar (limite de 20)
+   e quais devo colar como bloco de código."
 4. Nunca enviar senhas, tokens ou strings de conexão reais.
 5. **Regra combinada com o responsável:** em toda retomada, o assistente diz **explicitamente** (a) o texto a colar na
    primeira mensagem, (b) a lista numerada dos arquivos a anexar (**até 20**) e (c) o que colar como bloco de código
    quando passar de 20. Isso vale também para os pedidos de arquivos durante a conversa.
+6. **Preferência de ritmo (22/11/2026):** o responsável prefere economizar mensagens e tokens na conta gratuita: não
+   pedir saídas de comando que ele já relatou como "ok" quando o risco for baixo; registrar "por relato" e seguir.

@@ -663,6 +663,24 @@ Seis colunas **anuláveis** na própria tabela `deliveries`, sem propriedades de
   `CancelViewModel` segue o critério. O nome do arquivo `.cs` foi presumido igual ao da classe, não confirmado.
 - **Em aberto:** `GET Cancel` sem `AsNoTracking` e comentário truncado no `site.js` (6.6); `ARCHITECTURE.md` desatualizado.
 
+### Adendo ao D-025 — fechamento do 6.6 e da Etapa 6 (22/11/2026)
+
+- **Testes automatizados (6.6a):** os 4 métodos de `DeliveryTransitionsTests` (6 execuções) passaram em 22/11/2026
+  (`total: 6, failed: 0, succeeded: 6`, saída colada). O teste de mutação opcional não foi informado.
+- **Testes manuais (6.6b):** executados pelo responsável, **por relato** ("tudo certo" no banco), sem saídas coladas.
+- **Acertos (6.6c, por relato):** `AsNoTracking` no `GET Cancel`; `POST Cancel` com a mesma mensagem de exceção e o mesmo
+  `SetDeliverySummary(id, ...)` do `POST Deliver`; `;` final no `site.js`. O comentário simplificado do `site.js` é
+  **proposital** (escolha do responsável).
+- **Duplicação `Deliver`/`Cancel`: mantida.** As duas cópias tinham divergido em três detalhes (mensagem da exceção,
+  argumento do resumo, `AsNoTracking`), o que mostra o custo de manter duas cópias; ainda assim a extração fica para a
+  **Etapa 7**, porque a auditoria vai mexer exatamente nesse fluxo e refatorar duas vezes seria desperdício
+  (recomendação do assistente, sem objeção do responsável). Relaciona-se ao D-026 (proposta).
+- **Redação do item (g):** "atributos nos parâmetros (`[param: ...]`), nunca em `[property: ...]`" vale para atributos de
+  **validação**. Os ViewModels usam `[property: Display]` para o rótulo, e isso está correto; o texto do item (g) fica como
+  registro histórico.
+- **Estado da Etapa 6:** concluída (aguardando confirmação final). Pendências que não bloqueiam: sem log do `UPDATE` do cancelamento, sem teste do
+  ramo de `DbUpdateConcurrencyException` (item d) e testes manuais sem saídas coladas.
+
 ## D-026 — Services com gatilho concreto e relógio injetado (**Proposta**)
 
 - **Data/etapa:** 21/11/2026 — durante a Etapa 6 (6.6). **Estado:** **Proposta**, ainda **não aprovada** pelo responsável.
