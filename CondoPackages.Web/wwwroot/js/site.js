@@ -15,9 +15,9 @@ $(document).on('submit', 'form[data-prevent-double-submit]', function (event) {
 
 // O botão "Voltar" do navegador pode restaurar a página com o botão ainda desabilitado.
 $(window).on('pageshow', function (event) {
-    if(!event.originalEvent.persisted) return;
-    
-    $('form[data-prevent-double-submit] button[type="submit"]:disabled').each(function() {
+    if (!event.originalEvent.persisted) return;
+
+    $('form[data-prevent-double-submit] button[type="submit"]:disabled').each(function () {
         $(this).prop('disabled', false).text($(this).data('original-text'));
     });
-})
+});

@@ -164,6 +164,7 @@ public class DeliveriesController(AppDbContext dbContext) : Controller
     public async Task<IActionResult> Cancel(int id)
     {
         var delivery = await dbContext.Deliveries
+            .AsNoTracking()
             .Where(d => d.Id == id)
             .Select(d => new { d.Apartment, d.RecipientName, d.Status })
             .FirstOrDefaultAsync();
@@ -198,7 +199,7 @@ public class DeliveriesController(AppDbContext dbContext) : Controller
         }
 
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ??
-                     throw new InvalidOperationException("Usuário sem identificador.");
+                     throw new InvalidOperationException("Usuário autenticado sem identificador.");
 
         if (!delivery.TryCancel(model.CancellationReason.Trim(), userId, DateTime.UtcNow))
         {

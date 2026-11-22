@@ -366,13 +366,23 @@ detecta migração vazia. Nunca apagar arquivos de migração à mão: usar `dot
    `DeliveryListViewModel.cs`, `CondominiumTime.cs` (a pasta em que ele estiver), `ApartmentCatalog.cs`,
    `Controllers/DeliveriesController.cs` (**a versão atual do disco**), `Views/Deliveries/Index.cshtml`, `Create.cshtml`,
    `Views/Shared/_Layout.cshtml`, `wwwroot/js/site.js`, `CondoPackages.Tests/CondoPackages.Tests.csproj` e `CondoPackages.Tests/DeliveryTransitionsTests.cs` (para o 6.6; com este arquivo o conjunto chega ao limite de 20).
-   O arquivo que define `Roles` pode ser **colado no texto**, junto com a saída de `ls CondoPackages.Web/Migrations`.
-   **Fora desta rodada** (pedir se necessário): `Deliver.cshtml`, `Cancel.cshtml`, `DeliveryViewModel.cs`,
-   `CancelViewModel.cs`, `ValidApartmentAttribute.cs`, `PagedResponseOffSet.cs`, `Program.cs`, `AppDbContext.cs`, `STEP-04.md`
+   **Colar como bloco de código** (o excedente dos 20 anexos): o arquivo que define `Roles`, a saída de
+   `ls CondoPackages.Web/Migrations` e, para o 6.6b, `DeliveryViewModel.cs` e `CancelViewModel.cs` (pequenos).
+   Os anexos devem ser as versões **atuais do disco**; os documentos, as versões atualizadas em 21/11/2026.
+   **Fora desta rodada** (pedir se necessário): `Deliver.cshtml`, `Cancel.cshtml`,
+   `ValidApartmentAttribute.cs`, `PagedResponseOffSet.cs`, `Program.cs`, `AppDbContext.cs`, `STEP-04.md`
    e `STEP-05.md`.
 2. Pedir que leia o estado documentado, identifique a próxima tarefa, **não repita as Etapas 1 a 5 nem os passos 6.1 a
    6.5d** e destaque qualquer contradição entre os documentos e o código enviado.
 3. Mensagem sugerida: "Leia o PROMPT.md e o HANDOFF.md. As Etapas 1 a 5 estão concluídas e a Etapa 6 (Entrega e
-   cancelamento) está em andamento, com os passos 6.1 a 6.4 e 6.5a a 6.5d concluídos (D-025). Siga a seção 11: comece pelo passo 6.6 (os testes do 6.6a já foram implementados por relato: peça o resultado do `dotnet test`; depois o 6.6b ao 6.6d), destaque as contradições entre os
-   documentos e o código e avance em passos pequenos, parando ao final de cada passo para minha confirmação."
+   cancelamento) está em andamento, com os passos 6.1 a 6.4 e 6.5a a 6.5d concluídos (D-025). O 6.6a (testes unitários
+   de `Delivery`) já foi implementado por relato; o resultado do `dotnet test` está no fim desta mensagem. Siga a
+   seção 11 e o PROGRESS.md (Próxima ação): comece pelo 6.6b (testes manuais), depois 6.6c e 6.6d. Destaque as
+   contradições entre os documentos e o código e avance em passos pequenos, parando ao final de cada passo para minha
+   confirmação. O D-026 e o D-027 são propostas não aprovadas: não as implemente, só as retome quando eu pedir. Sempre
+   que precisar de arquivos meus, diga explicitamente quais anexar (limite de 20) e quais devo colar como bloco de
+   código. Resultado do `dotnet test`: <colar a saída>."
 4. Nunca enviar senhas, tokens ou strings de conexão reais.
+5. **Regra combinada com o responsável:** em toda retomada, o assistente diz **explicitamente** (a) o texto a colar na
+   primeira mensagem, (b) a lista numerada dos arquivos a anexar (**até 20**) e (c) o que colar como bloco de código
+   quando passar de 20. Isso vale também para os pedidos de arquivos durante a conversa.
