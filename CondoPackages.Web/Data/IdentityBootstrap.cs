@@ -53,7 +53,7 @@ public static class IdentityBootstrap
         }
 
         var roleResult = await userManager.AddToRoleAsync(user, Roles.Admin);
-        if (!createResult.Succeeded)
+        if (!roleResult.Succeeded)
         {
             await userManager.DeleteAsync(user);
             logger.LogError(
