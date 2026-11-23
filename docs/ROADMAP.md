@@ -4,7 +4,10 @@ Legenda de estado: `Pendente` · `Em andamento` · `Aguardando validação` · `
 
 > Uma etapa só passa a `Concluída` depois que o responsável pelo projeto confirmar que os critérios foram atendidos.
 
-_Última atualização: 21/11/2026 (propostas D-026 e D-027 registradas, não aprovadas)._
+_Última atualização: 23/11/2026 (Etapa 6 confirmada; pilha em .NET 11, revisão do D-002; propostas D-026 e D-027 ainda não aprovadas)._
+
+> **Pilha atual:** .NET 11 (STS) e EF Core 11 (pacotes `11.0.0`), decisão do responsável confirmada em 23/11/2026
+> (revisão do D-002 em `DECISIONS.md`). Os textos desta página que citam ".NET 10" ou pacotes `10.0.x` descrevem a época.
 
 ## Visão geral
 
@@ -15,8 +18,8 @@ _Última atualização: 21/11/2026 (propostas D-026 e D-027 registradas, não ap
 | 3 | Identity e autorização | **Concluída** (confirmada em 04/11/2026) | 2 |
 | 4 | Cadastro de encomendas | **Concluída** (confirmada em 08/11/2026; testes automatizados adiados, D-021) | 3 |
 | 5 | Listagem, pesquisa e filtros | **Concluída** (confirmada em 12/11/2026, em grande parte por relato) | 4 |
-| 6 | Entrega e cancelamento | **Em andamento** (6.1 e 6.2 concluídos em 15/11/2026; 6.3, 6.4 e 6.5a a 6.5d concluídos por relato, ver `PROGRESS.md`; próximo: 6.6) | 5 |
-| 7 | Auditoria | Pendente | 6 |
+| 6 | Entrega e cancelamento | **Concluída** (confirmada em 23/11/2026, em grande parte por relato; ver `checkpoints/STEP-06.md`) | 5 |
+| 7 | Auditoria | **Em andamento** (7.1, decisões em discussão; nada implementado) | 6 |
 | 8 | Gerenciamento de usuários | Pendente | 3, 7 |
 | 8B | Relatório mensal de entregas (.xlsx) | **Proposta**, a aprovar (D-027) | 5, 6 (e 7, se a exportação for auditada) |
 | 9 | Revisão de segurança e testes | Pendente | 1–8 |
@@ -113,14 +116,37 @@ _Última atualização: 21/11/2026 (propostas D-026 e D-027 registradas, não ap
       no `POST Deliver` (faltava). **Concluído por relato** (21/11/2026).
     - 6.5d Coluna "Retirado por" (`CollectedByName`) na listagem, sem join com `AspNetUsers`: opção (a), decidida
       pelo responsável em 21/11/2026 (o funcionário que registrou ou entregou fica para as Etapas 7 e 8). **Concluído por relato** (21/11/2026).
-  - 6.6 Testes unitários dos métodos `TryMarkAsDelivered` e `TryCancel` (4 testes, D-025) e fechamento (`STEP-06.md`).
-- **Estado:** Em andamento — iniciada em 15/11/2026; 6.1 a 6.4 e 6.5a a 6.5d concluídos; **próximo: 6.6**. Cancelar é a "exclusão" do
-  sistema: o registro não é apagado (PROMPT, seção 6.2) e guarda quem cancelou, quando e por quê. `Delivered` e
-  `Cancelled` são estados finais (D-025). Ver `HANDOFF.md`, seção 11.
+  - 6.6 Testes e fechamento, dividido em quatro partes:
+    - 6.6a Testes unitários de `TryMarkAsDelivered` e `TryCancel` (4 métodos, 6 execuções, D-025). **Concluído**
+      (22/11/2026; `dotnet test` com 6 de 6, saída colada).
+    - 6.6b Testes manuais (nome vazio e só espaços, `Trim`, justificativa vazia, token removido, duas abas).
+      **Concluído por relato**, sem saídas coladas.
+    - 6.6c Acertos: `AsNoTracking` no `GET Cancel`, mensagem da exceção e `SetDeliverySummary` alinhados no `POST Cancel`,
+      `;` final no `site.js`. **Concluído por relato.**
+    - 6.6d Fechamento: `STEP-06.md` e atualização de `PROGRESS.md`, `HANDOFF.md` e `DECISIONS.md`. **Concluído**
+      (22/11/2026).
+- **Estado:** Concluída — iniciada em 15/11/2026 e confirmada pelo responsável em 23/11/2026, em grande parte por
+  relato. Cancelar é a "exclusão" do sistema: o registro não é apagado (PROMPT, seção 6.2) e guarda quem cancelou, quando
+  e por quê. `Delivered` e `Cancelled` são estados finais (D-025). **Pendências que não bloqueiam:** o ramo do
+  `DbUpdateConcurrencyException` não tem teste (D-025, item d); os testes manuais do 6.6b não têm saídas coladas; o acesso
+  de um `Operator` só poderá ser exercitado depois da Etapa 8; como corrigir uma entrega registrada por engano
+  (pendência de negócio). Ver `checkpoints/STEP-06.md`.
 
 ### Etapa 7 — Auditoria
 - `AuditEvent`, registro de criação/entrega/cancelamento/ações administrativas, mesma transação, página restrita a administradores.
 - **Critério:** ações rastreáveis; falha de auditoria não deixa operação parcialmente persistida.
+- **Passos (propostos, a confirmar no 7.1):**
+  - 7.1 Decisões (campos do `AuditEvent`, conteúdo de `OldValues`/`NewValues`, onde o evento é montado, transação,
+    consulta, limites; discussão do D-026). **Em andamento** (proposta D-028 enviada, aguardando aprovação).
+  - 7.2a Mover a configuração das entidades para classes `IEntityTypeConfiguration<T>` (D-010), sem mudar o esquema.
+    **Proposto.**
+  - 7.2 Entidade `AuditEvent`, configuração e migração (revisada antes de aplicar).
+  - 7.3 Auditoria do `Create` (transação explícita: o `Id` só existe depois do `INSERT`).
+  - 7.4 Auditoria da entrega (mesmo `SaveChanges`). 7.5 Auditoria do cancelamento; reavaliar a duplicação
+    `Deliver`/`Cancel` ao fim do 7.5.
+  - 7.6 Página de consulta restrita ao `Admin`.
+  - 7.7 Testes (consistência e falha sem gravação parcial) e fechamento (`STEP-07.md`).
+- **Estado:** Em andamento — só o 7.1 (decisões) foi iniciado; nada foi implementado.
 
 ### Etapa 8 — Gerenciamento de usuários
 - Criar/gerenciar usuários, ativar/desativar, restringir papéis, impedir ausência de administrador funcional, auditar.

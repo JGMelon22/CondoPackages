@@ -943,6 +943,27 @@ não tinha o código novo). **Estado do D-022: implementado.**
 - **Próximo:** Etapa 6 (cancelamento é a exclusão lógica; colunas de quem entregou e de quem cancelou na `Delivery`,
   a decidir no passo 6.1).
 
+### Revisão do D-002 e do D-008 — .NET 11 e EF Core 11 (23/11/2026)
+
+- **Estado:** Fixada (decisão do responsável, confirmada em 23/11/2026). A data exata da atualização não foi
+  registrada: os documentos de 15/11/2026 ainda descreviam `10.0.x`.
+- **Contexto:** o D-002 fixou o .NET 10 (LTS) e dizia que o .NET 11 não seria usado (na época só havia prévia). O
+  .NET 11 foi lançado em 10/11/2026 como STS (dois anos de suporte). O responsável atualizou o projeto para `net11.0`;
+  os `.csproj` anexados em 23/11/2026 mostram `Npgsql.EntityFrameworkCore.PostgreSQL`,
+  `Microsoft.EntityFrameworkCore.Design`, `Microsoft.AspNetCore.Identity.EntityFrameworkCore` e `EFCore.NamingConventions`
+  em `11.0.0`, sem trava exata, e o projeto de testes também em `net11.0`.
+- **Fonte:** página oficial de política de suporte do .NET (dotnet.microsoft.com/platform/support/policy/dotnet-core),
+  consultada em 23/11/2026: .NET 11 (STS) e .NET 10 (LTS) têm o mesmo fim de suporte, 14/11/2028.
+- **Decisão:** manter .NET 11 e EF Core 11. Onde os documentos dizem "ASP.NET Core 10" ou provedor Npgsql 10.x (D-008),
+  vale a pilha 11.
+- **Consequências:**
+  - A pendência "versões exatas diferentes (`[10.0.3]`/`[10.0.15]`), alinhar antes da Etapa 9" fica **superada**: os
+    quatro pacotes estão em `11.0.0`.
+  - **A verificar antes do 7.2:** a versão do `dotnet-ef` global (era 10.0.14, D-013) frente ao `Design` 11.0.0.
+  - **Etapa 10:** confirmar o suporte ao .NET 11 no Render (runtime ou imagem Docker).
+  - Não se sabe se o `dotnet test` de 22/11/2026 (6 de 6) já rodava em `net11.0`.
+  - Migrações já aplicadas não mudam. HANDOFF §2, §3 e §10, PROGRESS e ARCHITECTURE seguem a atualizar.
+
 ---
 
 ## Decisões pendentes (a confirmar com o responsável pelo condomínio, em etapas futuras)
