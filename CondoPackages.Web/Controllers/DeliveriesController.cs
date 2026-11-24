@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using CondoPackages.Web.Data;
+using CondoPackages.Web.Models.Audit;
 using CondoPackages.Web.Models.Deliveries;
 using CondoPackages.Web.Models.Paging;
 using CondoPackages.Web.Models.Users;
@@ -80,6 +81,8 @@ public class DeliveriesController(AppDbContext dbContext) : Controller
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
                      ?? throw new InvalidOperationException("Usuário autenticado sem identificador.");
 
+        var nowUtc = DateTime.UtcNow;
+        
         var delivery = new Delivery
         {
             Apartment = model.Apartment.Trim(),
@@ -87,14 +90,21 @@ public class DeliveriesController(AppDbContext dbContext) : Controller
             Carrier = NullIfBlank(model.Carrier),
             TrackingCode = NullIfBlank(model.TrackingCode),
             Description = NullIfBlank(model.Description),
-            ReceivedAtUtc = DateTime.UtcNow,
+            ReceivedAtUtc = nowUtc,
             ReceivedByUserId = userId,
             Status = DeliveryStatus.Pending
         };
 
+        await using var transaction = await dbContext.Database.BeginTransactionAsync();
+        
         dbContext.Deliveries.Add(delivery);
         await dbContext.SaveChangesAsync();
-
+        
+        dbContext.AuditEvents.Add(AuditEvent.ForDeliveryCreated(delivery, userId, nowUtc));
+        await dbContext.SaveChangesAsync();
+        
+        await transaction.CommitAsync();
+        
         TempData["Success"] = "Encomenda registrada com sucesso.";
         return RedirectToAction(nameof(Create));
     }

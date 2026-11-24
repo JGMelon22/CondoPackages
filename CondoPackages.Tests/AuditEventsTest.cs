@@ -1,6 +1,32 @@
+using CondoPackages.Web.Models.Audit;
+using CondoPackages.Web.Models.Deliveries;
+
 namespace CondoPackages.Tests;
 
 public class AuditEventsTest
 {
-    
+    private static readonly DateTime NowUtc = new(2026, 11, 24, 12, 0, 0, 0, DateTimeKind.Utc);
+
+    [Test]
+    public void Should_BuildCreateEvent_When_DeliveryRegistered()
+    {
+        // Arrange
+        Delivery delivery = new() { Id = 42, Apartment = "1203", Status = DeliveryStatus.Pending };
+
+        // Act
+        var audit = AuditEvent.ForDeliveryCreated(delivery, "user-1", NowUtc);
+
+        // Assert
+        Assert.Multiple(() =>
+        {
+            Assert.That(audit.Action, Is.EqualTo(AuditAction.DeliveryCreated));
+            Assert.That(audit.EntityType, Is.EqualTo("Delivery"));
+            Assert.That(audit.EntityId, Is.EqualTo("42"));
+            Assert.That(audit.UserId, Is.EqualTo("user-1"));
+            Assert.That(audit.OccurredAtUtc, Is.EqualTo(NowUtc));
+            Assert.That(audit.OldValues, Is.Null);
+            Assert.That(audit.NewValues, Is.EqualTo("{\"apartment\":\"1203\",\"status\":\"Pending\"}"));
+            Assert.That(audit.Reason, Is.Null);
+        });
+    }
 }
