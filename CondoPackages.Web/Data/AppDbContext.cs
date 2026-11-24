@@ -1,4 +1,5 @@
 using CondoPackages.Web.Data.Configurations;
+using CondoPackages.Web.Models.Audit;
 using CondoPackages.Web.Models.Deliveries;
 using CondoPackages.Web.Models.Users;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
@@ -10,11 +11,13 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) :
     IdentityDbContext<ApplicationUser>(options)
 {
     public DbSet<Delivery> Deliveries => Set<Delivery>();
+    public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
 
         modelBuilder.ApplyConfiguration(new DeliveryConfiguration());
+        modelBuilder.ApplyConfiguration(new AuditEventConfiguration());
     }
 }
