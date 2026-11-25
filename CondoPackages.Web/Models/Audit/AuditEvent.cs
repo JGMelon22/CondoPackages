@@ -20,7 +20,9 @@ public class AuditEvent
 
     public static AuditEvent ForDeliveryCreated(Delivery delivery, string userId, DateTime nowUtc)
     {
-        return new AuditEvent()
+        RequiredId(delivery);
+
+        return new AuditEvent
         {
             OccurredAtUtc = nowUtc,
             UserId = userId,
@@ -33,5 +35,34 @@ public class AuditEvent
                 status = delivery.Status.ToString()
             })
         };
+    }
+
+    public static AuditEvent ForDeliveryDelivered(Delivery delivery, string userId, DateTime nowUtc)
+        => ForStatusChange(delivery, userId, nowUtc, AuditAction.DeliveryDelivered, DeliveryStatus.Pending,
+            DeliveryStatus.Delivered, null);
+
+    private static AuditEvent ForStatusChange(Delivery delivery, string userId, DateTime nowUtc,
+        AuditAction action, DeliveryStatus from, DeliveryStatus to, string? reason)
+    {
+        RequiredId(delivery);
+
+        return new AuditEvent
+        {
+            OccurredAtUtc = nowUtc,
+            UserId = userId,
+            Action = action,
+            EntityType = DeliveryEntityType,
+            EntityId = delivery.Id.ToString(CultureInfo.InvariantCulture),
+            OldValues = JsonSerializer.Serialize(new { status = from.ToString() }),
+            NewValues = JsonSerializer.Serialize(new { status = to.ToString() }),
+            Reason = reason
+        };
+    }
+
+    private static void RequiredId(Delivery delivery)
+    {
+        if (delivery.Id <= 0)
+            throw new InvalidOperationException(
+                "A encomenda precisa ter Id (grave-a antes de montar o evento de auditoria).");
     }
 }

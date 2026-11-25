@@ -29,4 +29,27 @@ public class AuditEventsTest
             Assert.That(audit.Reason, Is.Null);
         });
     }
+
+    [Test]
+    public void Should_BuildDeliveredEvent_When_DeliveryCompleted()
+    {
+        // Arrange
+        Delivery delivery = new() { Id = 42, Apartment = "1203" };
+
+        // Act
+        var audit = AuditEvent.ForDeliveryDelivered(delivery, "user-1", NowUtc);
+
+        // Assert
+        Assert.Multiple(() =>
+        {
+            Assert.That(audit.Action, Is.EqualTo(AuditAction.DeliveryDelivered));
+            Assert.That(audit.EntityType, Is.EqualTo("Delivery"));
+            Assert.That(audit.EntityId, Is.EqualTo("42"));
+            Assert.That(audit.UserId, Is.EqualTo("user-1"));
+            Assert.That(audit.OccurredAtUtc, Is.EqualTo(NowUtc));
+            Assert.That(audit.OldValues, Is.EqualTo("{\"status\":\"Pending\"}"));
+            Assert.That(audit.NewValues, Is.EqualTo("{\"status\":\"Delivered\"}"));
+            Assert.That(audit.Reason, Is.Null);
+        });
+    }
 }

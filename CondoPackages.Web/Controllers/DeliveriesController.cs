@@ -150,12 +150,16 @@ public class DeliveriesController(AppDbContext dbContext) : Controller
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
                      ?? throw new InvalidOperationException("Usuário autenticado sem identificador.");
 
+        var nowUtc = DateTime.UtcNow;
+        
         if (!delivery.TryMarkAsDelivered(model.CollectedByName.Trim(), userId, DateTime.UtcNow))
         {
             TempData["Error"] = ConflictMessage;
             return RedirectToAction(nameof(Index));
         }
 
+        dbContext.AuditEvents.Add(AuditEvent.ForDeliveryDelivered(delivery, userId, nowUtc));
+        
         try
         {
             await dbContext.SaveChangesAsync();
