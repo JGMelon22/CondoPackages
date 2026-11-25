@@ -152,7 +152,7 @@ public class DeliveriesController(AppDbContext dbContext) : Controller
 
         var nowUtc = DateTime.UtcNow;
         
-        if (!delivery.TryMarkAsDelivered(model.CollectedByName.Trim(), userId, DateTime.UtcNow))
+        if (!delivery.TryMarkAsDelivered(model.CollectedByName.Trim(), userId, nowUtc))
         {
             TempData["Error"] = ConflictMessage;
             return RedirectToAction(nameof(Index));
