@@ -1,3 +1,4 @@
+using CondoPackages.Web.Models.Audit;
 using CondoPackages.Web.Models.Deliveries;
 
 namespace CondoPackages.Tests;
@@ -92,5 +93,15 @@ public class DeliveryTransitionsTests
             Assert.That(delivery.CancelledByUserId, Is.Null);
             Assert.That(delivery.CancellationReason, Is.Null);
         });
+    }
+
+    [Test]
+    public void Should_Throw_When_DeliveryHasNoId()
+    {
+        // Arrange
+        Delivery delivery = new() { Apartment = "1203" };
+
+        // Act + Assert
+        Assert.Throws<InvalidOperationException>(() => { AuditEvent.ForDeliveryCreated(delivery, "user-1", NowUtc); });
     }
 }
