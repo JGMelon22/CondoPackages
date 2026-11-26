@@ -40,7 +40,10 @@ public class AuditEvent
     public static AuditEvent ForDeliveryDelivered(Delivery delivery, string userId, DateTime nowUtc)
         => ForStatusChange(delivery, userId, nowUtc, AuditAction.DeliveryDelivered, DeliveryStatus.Pending,
             DeliveryStatus.Delivered, null);
-
+    
+    public static AuditEvent ForDeliveryCancelled(Delivery delivery, string userId, DateTime nowUtc, string reason)
+        => ForStatusChange(delivery, userId, nowUtc, AuditAction.DeliveryCancelled, DeliveryStatus.Pending, DeliveryStatus.Cancelled, reason);
+    
     private static AuditEvent ForStatusChange(Delivery delivery, string userId, DateTime nowUtc,
         AuditAction action, DeliveryStatus from, DeliveryStatus to, string? reason)
     {

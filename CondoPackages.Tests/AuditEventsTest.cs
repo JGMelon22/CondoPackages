@@ -52,4 +52,27 @@ public class AuditEventsTest
             Assert.That(audit.Reason, Is.Null);
         });
     }
+
+    [Test]
+    public void Should_BuildCancelledEvent_When_DeliveryCancelled()
+    {
+        // Arrange
+        Delivery delivery = new() { Id = 42, Apartment = "1203" };
+
+        // Act
+        var audit = AuditEvent.ForDeliveryCancelled(delivery, "user-1", NowUtc, "Entrega na torre errada");
+
+        // Assert
+        Assert.Multiple(() =>
+        {
+            Assert.That(audit.Action, Is.EqualTo(AuditAction.DeliveryCancelled));
+            Assert.That(audit.EntityType, Is.EqualTo("Delivery"));
+            Assert.That(audit.EntityId, Is.EqualTo("42"));
+            Assert.That(audit.UserId, Is.EqualTo("user-1"));
+            Assert.That(audit.OccurredAtUtc, Is.EqualTo(NowUtc));
+            Assert.That(audit.OldValues, Is.EqualTo("{\"status\":\"Pending\"}"));
+            Assert.That(audit.NewValues, Is.EqualTo("{\"status\":\"Cancelled\"}"));
+            Assert.That(audit.Reason, Is.EqualTo("Entrega na torre errada"));
+        });
+    }
 }

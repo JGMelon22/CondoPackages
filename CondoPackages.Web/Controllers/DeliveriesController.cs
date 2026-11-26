@@ -215,12 +215,17 @@ public class DeliveriesController(AppDbContext dbContext) : Controller
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ??
                      throw new InvalidOperationException("Usuário autenticado sem identificador.");
 
-        if (!delivery.TryCancel(model.CancellationReason.Trim(), userId, DateTime.UtcNow))
+        var nowUtc = DateTime.UtcNow;
+        var reason = model.CancellationReason.Trim();
+        
+        if (!delivery.TryCancel(reason, userId, nowUtc))
         {
             TempData["Error"] = ConflictMessage;
             return RedirectToAction(nameof(Index));
         }
 
+        dbContext.AuditEvents.Add(AuditEvent.ForDeliveryCancelled(delivery, userId, nowUtc, reason));
+        
         try
         {
             await dbContext.SaveChangesAsync();
