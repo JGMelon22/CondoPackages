@@ -678,7 +678,7 @@ Seis colunas **anuláveis** na própria tabela `deliveries`, sem propriedades de
 - **Redação do item (g):** "atributos nos parâmetros (`[param: ...]`), nunca em `[property: ...]`" vale para atributos de
   **validação**. Os ViewModels usam `[property: Display]` para o rótulo, e isso está correto; o texto do item (g) fica como
   registro histórico.
-- **Estado da Etapa 6:** concluída (aguardando confirmação final). Pendências que não bloqueiam: sem log do `UPDATE` do cancelamento, sem teste do
+- **Estado da Etapa 6:** concluída (confirmada pelo responsável em 23/11/2026). Pendências que não bloqueiam: sem log do `UPDATE` do cancelamento, sem teste do
   ramo de `DbUpdateConcurrencyException` (item d) e testes manuais sem saídas coladas.
 
 ## D-026 — Services com gatilho concreto e relógio injetado (**Proposta**)
@@ -707,6 +707,10 @@ Seis colunas **anuláveis** na própria tabela `deliveries`, sem propriedades de
 - **Consequência para o 6.6c:** recomenda-se **não refatorar `Deliver`/`Cancel` agora** e deixar a duplicação para a Etapa 7,
   para não mexer duas vezes. É recomendação do assistente, a confirmar.
 - **Em aberto:** aprovação do responsável.
+- **Atualização (23/11/2026):** a parte da Etapa 7 foi decidida: **sem `DeliveryService` na Etapa 7**, com reavaliação ao
+  fim do 7.5; o `TimeProvider` fica adiado até existir um service que leia o relógio. O `UserAdministrationService`
+  (Etapa 8) e o `MonthlyDeliveryReportService` (D-027) seguem em aberto, e a proposta como um todo **continua não
+  aprovada**. Ver a "Decisão sobre o D-026 na Etapa 7" nas revisões e o D-028.
 
 ## D-027 — Relatório mensal de entregas em `.xlsx` com ClosedXML (**Proposta**, mudança de escopo)
 
@@ -750,6 +754,138 @@ Seis colunas **anuláveis** na própria tabela `deliveries`, sem propriedades de
   mês, ou todas com movimento no mês (inclusive canceladas), pergunta **sem resposta**; (2) quem exporta (`Admin` ou
   também `Operator`); (3) colunas, e se incluem o funcionário (exige join com `AspNetUsers`); (4) posição no roadmap,
   sugerida como **Etapa 8B** (depois da 8, antes da revisão de segurança, para não renumerar); (5) aprovação do escopo.
+
+## D-028 — Auditoria (Etapa 7): escopo, modelo, conteúdo, transação e consulta
+
+- **Data/etapa:** 23/11/2026 — Etapa 7, passo 7.1. **Estado:** Fixada (itens 1 a 9 aprovados pelo responsável em
+  23/11/2026, na conversa). **Implementação em andamento:** ver o adendo de 27/11/2026 no fim deste registro.
+- **Contexto:** o PROMPT (seções 6.3, 8 e 12) exige `AuditEvent`, gravação na mesma transação da operação, falha de
+  auditoria sem persistência parcial e consulta restrita a administradores, sem afirmar imutabilidade absoluta. O D-025
+  (item e) previu a auditoria no mesmo `DbContext`, num único `SaveChanges`; este registro **refina** a premissa: ela vale
+  para entrega e cancelamento, **não** para o `Create` (o `Id` só existe depois do `INSERT`; ver o item 5).
+
+### 1. Escopo
+
+- Auditar **criação, entrega e cancelamento** de encomendas.
+- Ações administrativas (usuários) entram na Etapa 8; a exportação do D-027, só se for aprovada.
+- **Não** auditar login, logout nem consultas (fora do PROMPT; minimização de dados).
+
+### 2. Campos do `AuditEvent` (tabela `audit_events`, pasta `Models/Audit/`)
+
+| Propriedade | Tipo | Observação |
+| --- | --- | --- |
+| `Id` | `long` | chave |
+| `OccurredAtUtc` | `DateTime` | UTC, definida no servidor; **o mesmo `nowUtc`** da operação. Segue o padrão do `ReceivedAtUtc`, em vez de `Timestamp` |
+| `UserId` | `string?` | FK para `AspNetUsers`, `Restrict`; anulável (ações do sistema), embora hoje seja sempre conhecido |
+| `Action` | `AuditAction` | enum gravado como texto: `DeliveryCreated`, `DeliveryDelivered`, `DeliveryCancelled`; ações novas não exigem migração |
+| `EntityType` | `string` | `"Delivery"`; limite a fixar no 7.2 (sugestão: 50) |
+| `EntityId` | `string` | **texto, sem FK**: na Etapa 8 o alvo será um usuário, cujo `Id` é GUID; limite a fixar no 7.2 (sugestão: 50) |
+| `OldValues` | `string?` | `jsonb`, anulável |
+| `NewValues` | `string?` | `jsonb`, anulável |
+| `Reason` | `string?` | 500 (como `CancellationReason`), anulável |
+
+- O mapeamento de `string` para `jsonb` (`HasColumnType("jsonb")`) e os limites **serão conferidos no script da migração**
+  (7.2), antes de aplicar.
+
+### 3. O que vai em `OldValues`/`NewValues` (minimização, LGPD)
+
+Só o que explica a transição. Nomes e demais dados continuam **apenas** na tabela `deliveries`, para não existirem duas
+cópias de dado pessoal:
+
+- **Criação:** `OldValues` nulo; `NewValues = {"apartment":"1203","status":"Pending"}`.
+- **Entrega:** `{"status":"Pending"}` → `{"status":"Delivered"}` (sem `CollectedByName`).
+- **Cancelamento:** `{"status":"Pending"}` → `{"status":"Cancelled"}`, com a justificativa em `Reason`.
+- O JSON é montado com `System.Text.Json` (nativo). `Reason` repete o `CancellationReason` por exigência do PROMPT; a
+  justificativa pode conter dado pessoal (o formulário já avisa para não registrar documento).
+
+### 4. Quem monta o evento
+
+- **Métodos estáticos em `AuditEvent`** (por exemplo `ForDeliveryCancelled(...)`): funções puras, testáveis sem banco, no
+  mesmo estilo dos `TryMarkAsDelivered`/`TryCancel` (D-025, item e). O controller adiciona o evento ao `DbContext` antes do
+  `SaveChangesAsync`.
+- **Rejeitado:** interceptor/`ChangeTracker` automático (copia tudo, contra a minimização, e não conhece o `Reason`).
+
+### 5. Transação
+
+- **Entrega e cancelamento:** `Add(audit)` e a mudança da entidade no **mesmo** `SaveChangesAsync`. O EF abre uma única
+  transação: falha na auditoria desfaz a entrega ou o cancelamento, e um conflito de `xmin` desfaz também o evento.
+- **`Create`:** **transação explícita** com dois `SaveChanges` (`BeginTransactionAsync`; grava a encomenda; monta o evento
+  com o `Id` gerado; grava o evento; `Commit`). Se o segundo falhar, não há `Commit` e tudo volta.
+- Cada action usa **uma única variável `nowUtc`** para o horário da operação e o da auditoria coincidirem.
+
+### 6. Consulta
+
+- `AuditController` com `[Authorize(Roles = Roles.Admin)]`, apenas `GET`, paginação no banco (`PagedResponseOffSet`),
+  mais recentes primeiro, filtros só por **ação** e **período**.
+- **Join com `AspNetUsers`** para mostrar quem agiu (justificado: tela só do `Admin`, poucas colunas). Horário de Brasília.
+- Nenhuma rota de edição ou exclusão. Detalhes no 7.6.
+
+### 7. Limites assumidos
+
+- A aplicação não edita nem exclui eventos, mas **não afirmamos imutabilidade**: quem tem acesso direto ao banco pode
+  alterá-los (PROMPT, seção 6.3).
+- **Reforço no banco** (`REVOKE UPDATE, DELETE` para o papel da aplicação, ou trigger) fica **documentado como opção para a
+  Etapa 10**: hoje o desenvolvimento usa o usuário `postgres` (D-011).
+- **Retenção:** `Reason`, `UserId` e os JSON entram na política de retenção/LGPD ainda pendente; nenhum prazo foi inventado.
+- **Índices:** adiados, como no D-024 (volume pequeno); reavaliar com `EXPLAIN` se crescer.
+
+### 8. D-026 e 9. D-010
+
+- **D-026:** sem `DeliveryService` na Etapa 7; reavaliar ao fim do 7.5 (ver a revisão do D-026).
+- **D-010:** passo próprio **7.2a** para mover a configuração para `IEntityTypeConfiguration<T>` (ver a nota do D-010).
+
+### Passos da Etapa 7 (propostos; o 7.1 é este registro)
+
+7.1 decisões (este D-028) · **7.2a** mover a configuração, sem mudar o esquema · 7.2 `AuditEvent`, configuração e migração
+(script revisado antes de aplicar) · 7.3 auditoria do `Create` · 7.4 da entrega · 7.5 do cancelamento (e reavaliação da
+duplicação `Deliver`/`Cancel`) · 7.6 página para `Admin` · 7.7 testes e fechamento (`STEP-07.md`).
+
+### Alternativas rejeitadas
+
+- Interceptor automático do `SaveChanges` (ver o item 4).
+- Copiar mais campos da encomenda para `OldValues`/`NewValues` (mais rico, porém duplica dado pessoal).
+- `EntityId` como `int` ou com FK (não serve ao alvo "usuário" da Etapa 8).
+- `DeliveryService` já na Etapa 7 (mais arquivos e conceitos sem ganho claro agora).
+
+### Consequências e em aberto
+
+- A FK `Restrict` de `UserId` impede apagar um usuário com histórico; a Etapa 8 prevê **desativar**, não apagar.
+- `EntityId` sem FK: sem integridade referencial entre o evento e a entidade (aceito).
+- **Em aberto:** estratégia do teste de consistência/falha da auditoria, que exige PostgreSQL real (Testcontainers ×
+  banco de teste no Docker local); decidir no 7.7.
+- **A verificar antes do 7.2:** a versão do `dotnet-ef` frente ao EF Core 11 (ver a revisão do D-002).
+
+### Adendo de implementação (27/11/2026)
+
+Registro do que foi feito nos passos 7.2a a 7.6a, com a evidência de cada um. Nada aqui altera as decisões acima.
+
+- **7.2a (por relato, conversa anterior):** `Data/Configurations/DeliveryConfiguration.cs` e `AppDbContext` com
+  `ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly)` depois do `base.OnModelCreating`. O script do 7.2 não
+  trouxe nenhum `ALTER` fora de `audit_events`, o que confirma que o esquema não mudou.
+- **7.2 (24/11/2026):** `AuditAction`, `AuditEvent`, `AuditEventConfiguration` e a migração `AddAuditEvents`
+  (`20261124214236`). **Script colado e revisado** antes de aplicar: `audit_events` com `id bigint` (identity),
+  `occurred_at_utc timestamptz`, `user_id text` (o EF copia o tipo da chave de `AspNetUsers`), `action`, `entity_type` e
+  `entity_id` `varchar(50)` obrigatórios, `old_values` e `new_values` `jsonb`, `reason varchar(500)`, FK `RESTRICT` e o
+  índice `ix_audit_events_user_id` (padrão do EF para FKs; não é o índice de consulta adiado no item 7). `dotnet ef`
+  11.0.0, igual ao `Design`. Aplicada; a conferência no banco foi **por relato**.
+- **7.3 (24/11/2026):** `ForDeliveryCreated` e o `Create` em transação explícita. **Lição:** a primeira versão tinha um só
+  `SaveChanges`, e o evento saiu com `entity_id = '0'` (o `Id` só existe depois do `INSERT`); como `EntityId` é texto sem
+  FK, o banco não reclamou. Corrigido com dois `SaveChanges`. A guarda (`RequiredId`, no código) passou a lançar exceção
+  se a encomenda não tem `Id`, com o teste `Should_Throw_When_DeliveryHasNoId`. **Colado:** `SELECT` do evento da
+  encomenda 52 (`entity_id = 52`, instantes iguais, mesmo usuário, `new_values` só com `apartment` e `status`). A prova de
+  atomicidade (`EntityId` temporário com 51 caracteres) e o `DELETE` do evento antigo: **por relato**.
+- **7.4 (25/11/2026):** `ForDeliveryDelivered`, via `ForStatusChange` (estados `from` e `to` explícitos). **Lição:** o
+  `POST Deliver` chamou `DateTime.UtcNow` duas vezes e os instantes diferiram em 1 µs; corrigido com uma variável
+  `nowUtc` só. **Colado:** o `SELECT` do evento 3 e a diferença de 1 µs.
+- **7.5:** `ForDeliveryCancelled(..., reason)`; a justificativa, já com `Trim`, é a mesma string nas duas tabelas.
+  **Colado:** `SELECT` do evento 4 (`Cancelled`, justificativa, `same_reason`, `same_instant` e `same_user`
+  verdadeiros). **`dotnet test` (colado): 10 de 10** (6 de `DeliveryTransitionsTests` e 4 de `AuditEventsTest`).
+- **7.6a (27/11/2026):** `AuditController` (`[Authorize(Roles = Roles.Admin)]`, só `GET`), `AuditListFilter`,
+  `AuditListItem`, `AuditListViewModel` e `AuditActionExtensions.ToLabel()`. O filtro de ação se chama **`ActionType`**, e
+  não `Action`: `action` é um valor de rota no MVC e o _model binder_ o preencheria com `"Index"`. O `LEFT JOIN` com
+  `AspNetUsers` vem **depois** da paginação, com o `orderby` repetido. `dotnet build` verde (colado); ainda sem view.
+- **Esclarecido na conversa:** o interceptor do `SaveChanges` continua rejeitado (item 4); o `Add` do EF não acessa o
+  banco, então `AddAsync` não é necessário com coluna `identity` no PostgreSQL.
 
 ## Revisões de decisões (adicionadas sem apagar o histórico)
 
@@ -964,6 +1100,63 @@ não tinha o código novo). **Estado do D-022: implementado.**
   - Não se sabe se o `dotnet test` de 22/11/2026 (6 de 6) já rodava em `net11.0`.
   - Migrações já aplicadas não mudam. HANDOFF §2, §3 e §10, PROGRESS e ARCHITECTURE seguem a atualizar.
 
+### Confirmação da Etapa 6 e divergências da retomada (23/11/2026)
+
+- **Confirmação:** o responsável confirmou a Etapa 6 em 23/11/2026 (critérios atendidos em grande parte por relato; ver
+  `checkpoints/STEP-06.md`). O `ROADMAP.md` foi atualizado.
+- **Divergências encontradas ao cruzar documentos e código nesta retomada:**
+  1. Projeto em `net11.0` e pacotes `11.0.0`, com os documentos em .NET 10 (ver a revisão do D-002 e do D-008).
+  2. Bug no `IdentityBootstrap` (ver a correção do D-019).
+  3. A premissa "um único `SaveChanges`" não vale para o `Create` (ver o D-028, item 5).
+  4. `ROADMAP.md` ainda mostrava a Etapa 6 "em andamento" (corrigido).
+  5. Menores: o `POST Cancel` usa `delivery.Id` (e não `id`) em `SetDeliverySummary`, o que é equivalente, mas o texto do
+     STEP-06 e do HANDOFF diz `id`; `coverlet.collector` está em 10.1.1 no código e 10.1.0 nos documentos; o
+     `Index.cshtml` não foi enviado nesta rodada; `UseAuthentication()` continua ausente (hipótese já registrada).
+
+### Correção do D-019 — verificação do papel no bootstrap (23/11/2026)
+
+- **Problema:** em `IdentityBootstrap.RunAsync`, o `if` logo depois de `AddToRoleAsync` testava `createResult.Succeeded`,
+  que ali é sempre verdadeiro (a criação já tinha dado certo, senão o método teria saído antes). A remoção do usuário e o
+  log de erro nunca executavam, e o `roleResult` nunca era lido. Se a atribuição do papel falhasse, o usuário ficaria sem
+  papel e o bootstrap seguinte falharia no `CreateAsync` (nome duplicado): sem administrador funcional. Causa informada
+  pelo responsável: bloco copiado sem ajuste.
+- **Correção:** `if (!roleResult.Succeeded)`, uma linha.
+- **Estado:** correção fornecida em 23/11/2026; **aplicação, `dotnet build` e commit ainda não confirmados**. O ramo não é
+  exercitável pela aplicação em execução (já existe um `Admin`, e o método sai em `admins.Count > 0`); a cobertura real
+  exigiria um teste de integração com o `UserManager` (Etapa 9).
+- **Relação com a Etapa 8:** criar o usuário e atribuir o papel são duas gravações separadas; o `DeleteAsync` do bootstrap
+  é uma compensação, não uma transação (hipótese da Etapa 8 mantida).
+
+### Decisão sobre o D-026 na Etapa 7 (23/11/2026)
+
+- **Decisão:** **não** criar `DeliveryService` na Etapa 7. Com o D-028, a auditoria não pede mais do que o controller
+  aguenta (poucas linhas por action e a transação explícita do `Create`), então o gatilho do D-025 (item e), "só se a
+  Etapa 7 pedir mais", não foi atendido.
+- **Ponto de decisão:** ao fim do 7.5, com o código real, reavaliar a duplicação `Deliver`/`Cancel`; extrair só se a
+  orquestração das três actions for de fato a mesma.
+- **`TimeProvider`:** adiado até existir um service que leia o relógio.
+- **Etapa 8:** o `UserAdministrationService` tem gatilho mais firme (`UserManager`, `RoleManager`, transação, regra do
+  último administrador, auditoria); a decisão fica para lá.
+- **Estado do D-026:** continua **Proposta** (não aprovada como um todo); apenas a parte da Etapa 7 foi decidida.
+- **Resultado do ponto de decisão (27/11/2026):** com as três actions auditadas e o `DeliveriesController` real à vista, o
+  responsável concordou em **não extrair**. `GET Deliver` e `GET Cancel` são idênticos, exceto pelo ViewModel; `POST
+  Deliver` e `POST Cancel` diferem em seis pontos (ViewModel, campo lido, método `Try`, fábrica do evento, mensagem de
+  sucesso e `id` × `delivery.Id`); o `Create` é de outra natureza (transação explícita). Até aqui a divergência entre os
+  gêmeos foi só cosmética, e o custo é de cerca de 50 linhas repetidas num controller de uns 230.
+- **Gatilhos para reabrir:** (1) uma quarta transição (por exemplo, a correção de entrega por engano); (2) o teste de
+  consistência do 7.7 ficar pesado de montar com o controller (`HttpContext` e `TempData` falsos); (3) a Etapa 8 criar o
+  `UserAdministrationService` e fazer sentido padronizar.
+
+### Nota sobre o D-010 (23/11/2026)
+
+- **Decisão (aprovada):** mover a configuração das entidades para classes `IEntityTypeConfiguration<T>` em
+  `Data/Configurations/` (`DeliveryConfiguration` e, depois, `AuditEventConfiguration`), com
+  `modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly)` **depois** de `base.OnModelCreating`.
+- **Como:** passo próprio, o **7.2a**, antes de criar o `AuditEvent`. O esquema **não muda**: depois de mover, o comando
+  `dotnet ef migrations has-pending-model-changes --project CondoPackages.Web` deve acusar **nenhuma mudança** (ele compara
+  o código com o _snapshot_).
+- A partir do 7.2a isto substitui a configuração inline do D-010, que fica como histórico. **Ainda não implementado.**
+
 ---
 
 ## Decisões pendentes (a confirmar com o responsável pelo condomínio, em etapas futuras)
@@ -990,3 +1183,23 @@ não tinha o código novo). **Estado do D-022: implementado.**
   traz isso pronto: exigiria campo no `ApplicationUser` e um filtro); como desativar a conta (bloqueio ou campo próprio) e
   a regra do último administrador. Hipótese a conferir na Etapa 8: `CreateAsync` e `AddToRoleAsync` são duas gravações
   separadas, então a criação precisa de transação explícita.
+- **Auditoria (D-028, 23/11/2026):**
+  - **Teste de consistência e de falha sem gravação parcial:** exige PostgreSQL real; escolher entre Testcontainers e um
+    banco de teste no Docker local (decidir no 7.7).
+  - **Retenção:** `Reason`, `UserId` e os JSON do `AuditEvent` entram na política de retenção/LGPD pendente; nenhum prazo
+    será inventado.
+  - **Reforço no banco** (`REVOKE UPDATE, DELETE` ou trigger): avaliar na Etapa 10, quando houver um papel de banco próprio
+    da aplicação (hoje o desenvolvimento usa `postgres`).
+- **Funcionário que registrou ou entregou (atualização de 23/11/2026):** a página de auditoria (7.6) mostrará quem agiu,
+  por join com `AspNetUsers`; a **listagem** de encomendas continua sem essa coluna (reavaliar nas Etapas 7 e 8).
+- **D-026 (atualização de 23/11/2026):** a parte da Etapa 7 está decidida (sem `DeliveryService`, reavaliação ao fim do
+  7.5); a Etapa 8 e o D-027 seguem em aberto.
+- **.NET 11 (revisão do D-002, 23/11/2026):** `dotnet-ef` 11.0.0 conferido em 24/11/2026 (resolvido); resta o suporte ao
+  .NET 11 no Render (Etapa 10).
+- **Bootstrap (correção do D-019, 23/11/2026):** confirmar a aplicação do `roleResult`, o `dotnet build` e o commit.
+- **Auditoria (27/11/2026):**
+  - A consulta de duplicidade de eventos (`GROUP BY ... HAVING count(*) > 1`) e o teste das duas abas com a auditoria
+    ligada não foram confirmados por saída; registrar no 7.7.
+  - **7.6b:** a view e o link do menu (só `Admin`) ainda não existem; o `AuditController` já está no código, sem view, e o
+    commit deve esperar a view.
+  - A guarda chama-se `RequiredId` no código (o texto original dizia `RequireId`); é só nome e não bloqueia.

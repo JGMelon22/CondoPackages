@@ -3,7 +3,7 @@
 Este arquivo registra o progresso **real**. Os itens "confirmados" foram **relatados pelo responsável** (sem a saída
 completa dos comandos colada na conversa), salvo quando indicado que a saída ou o conteúdo foi colado.
 
-_Última atualização: 22/11/2026_
+_Última atualização: 27/11/2026_
 
 ## Etapas concluídas e confirmadas
 
@@ -13,12 +13,31 @@ _Última atualização: 22/11/2026_
 - **Etapa 4 — Cadastro de encomendas** (confirmada em 08/11/2026; testes automatizados adiados, D-021).
 - **Etapa 5 — Listagem, pesquisa e filtros** (confirmada em 12/11/2026, em grande parte por relato; ver
   `checkpoints/STEP-05.md`).
+- **Etapa 6 — Entrega e cancelamento** (confirmada em 23/11/2026, em grande parte por relato; ver
+  `checkpoints/STEP-06.md`).
 
 ## Etapa atual
 
-**Etapa 6 — Entrega e cancelamento: concluída (aguardando confirmação final)** (15/11 a 22/11/2026). **Concluídos por relato:** 6.1 a 6.5d e,
-em 22/11/2026, 6.6a (saída do `dotnet test` colada: 6 de 6), 6.6b (testes manuais, sem saídas), 6.6c (pequenos acertos) e
-6.6d (documentação, `checkpoints/STEP-06.md`). Próximo: **Etapa 7 — Auditoria**, conforme `docs/HANDOFF.md`, seção 11.
+**Etapa 7 — Auditoria: em andamento** (iniciada em 23/11/2026; decisões no **D-028**). **Concluídos:** 7.1 (decisões),
+7.2a, 7.2 (migração `AddAuditEvents`), 7.3, 7.4 e 7.5, em grande parte por relato (com `SELECT`s e o `dotnet test` colados,
+ver a tabela abaixo). **7.6a entregue** (`AuditController`, filtro, consulta e ViewModels; `dotnet build` verde; sem view
+e sem commit). **Próximo: 7.6b** (view e link no menu), conforme `docs/HANDOFF.md`, seção 11. `dotnet test` de
+27/11/2026: **10 de 10** (saída colada). O projeto está em **.NET 11 / EF Core 11** (revisão do D-002).
+
+## Etapa 7 — situação dos itens
+
+| Item | Fornecido | Confirmado pelo responsável / evidência |
+| --- | --- | --- |
+| 7.1 Decisões (D-028) | Sim | Sim — itens 1 a 9 aprovados (23/11); D-026 decidido para a Etapa 7 em 27/11 (sem `DeliveryService`) |
+| 7.2a Configuração em `IEntityTypeConfiguration<T>` | Sim | Por relato (conversa anterior); o script do 7.2 não trouxe `ALTER` fora de `audit_events` |
+| 7.2 `AuditEvent` e migração `AddAuditEvents` (`20261124214236`) | Código e comandos | **Script colado e revisado**; `dotnet ef --version` 11.0.0 (colado); aplicada, conferência no banco por relato |
+| 7.3 Auditoria do `Create` | Sim (dois `SaveChanges` em transação) | **Colado:** `SELECT` do evento da encomenda 52. A 1ª versão gravou `entity_id = '0'` (um só `SaveChanges`) e foi corrigida; guarda `RequiredId` e teste. Atomicidade e `DELETE` do evento antigo: por relato |
+| 7.4 Auditoria da entrega | Sim | **Colado:** `SELECT` do evento 3 e a diferença de 1 µs (segunda chamada a `UtcNow`; corrigido). Teste das duas abas: não confirmado por consulta |
+| 7.5 Auditoria do cancelamento | Sim | **Colado:** `SELECT` do evento 4 (três verificações verdadeiras) e `dotnet test` com 10 de 10 |
+| Ponto de decisão do D-026 | Sim | Responsável concordou em 27/11/2026: não extrair `Deliver`/`Cancel` na Etapa 7 |
+| 7.6a `AuditController`, filtro, consulta e ViewModels | Sim (5 arquivos) | `dotnet build` verde (colado, 27/11/2026); sem view e sem commit |
+| 7.6b View e link no menu | Não | Próximo |
+| 7.7 Testes e fechamento (`STEP-07.md`) | Não | — |
 
 ## Etapa 6 — situação dos itens
 
@@ -219,14 +238,14 @@ Caminhos relativos à raiz do repositório.
   escopo (`Delivered` e `Cancelled` são estados finais, D-025); "Entregar" e "Cancelar" já existem (6.5a).
 - **Chave de idempotência (adiada):** só para o `Create` (a única inserção; exigiria coluna, índice único e migração).
   Reavaliar na Etapa 9 se aparecer duplicidade real. Ver o adendo do 6.5 em `DECISIONS.md`.
-- **Duplicação `Deliver`/`Cancel`:** **não extraída** no 6.6c; reavaliar na Etapa 7, junto com a auditoria (recomendação).
-- **Testes automatizados:** os 4 testes de `Delivery` passam (22/11/2026). Os 9 testes do ViewModel (D-021) seguem **adiados**, com revisão antes da Etapa 9. O ramo de `DbUpdateConcurrencyException` não terá teste (D-025, item d).
+- **Duplicação `Deliver`/`Cancel`:** **decidido em 27/11/2026: não extrair na Etapa 7** (D-026; gatilhos para reabrir em `DECISIONS.md`).
+- **Testes automatizados:** `dotnet test` de 27/11/2026, **saída colada: 10 de 10** (4 métodos de `Delivery`, 6 execuções, e 4 de `AuditEventsTest`). Os 9 testes do ViewModel (D-021) seguem **adiados**, com revisão antes da Etapa 9. O ramo de `DbUpdateConcurrencyException` não terá teste (D-025, item d).
 - **Índices da listagem:** adiados; reavaliar com `EXPLAIN` se o volume crescer (a busca `ILIKE '%texto%'` não usa um
   índice B-tree comum).
 - **Fuso do condomínio:** fixo em `CondominiumTime` (`America/Sao_Paulo`); tornar configurável se necessário; garantir
   `tzdata` na produção (Etapa 10).
 - **Nome do tipo de paginação:** o código usa `PagedResponseOffSet`; renomear para `Offset` é opcional (commit próprio).
-- **Versões dos pacotes (conferido em 15/11):** `Npgsql` `[10.0.3]`, mas `Design` e `Identity` `[10.0.15]` (os documentos diziam os três em 10.0.3). Alinhar antes da Etapa 9. O `dotnet-ef` global é o 10.0.14 e pode avisar que é mais antigo que o runtime.
+- ~~Versões dos pacotes~~ **superado em 23/11/2026:** projeto em .NET 11 e pacotes `11.0.0` sem trava exata (revisão do D-002); `dotnet-ef` 11.0.0 (conferido em 24/11/2026). Resta o suporte ao .NET 11 no Render (Etapa 10).
 - **`Program.cs` não chama `UseAuthentication()`** (o `ROADMAP`, passo 3.2, diz que chama). Hipótese: o `WebApplication` a insere sozinho desde o .NET 7 (o login funciona). Considerar chamá-la de forma explícita antes de `UseAuthorization()`.
 - Bootstrap exige migrações aplicadas antes da primeira execução; cuidado com testes de integração que subam o host
   (Etapa 9); procedimento de produção na Etapa 10.
@@ -235,11 +254,11 @@ Caminhos relativos à raiz do repositório.
 - Acesso do `Operator`, bloqueio por tentativas e logout isolados: não exercitados individualmente (Etapas 8 e 9). Hoje só
   existe o administrador; **cada porteiro precisa de conta própria** para o rastreio por usuário fazer sentido (Etapa 8).
 - Página `Privacy` do template ainda em inglês e sem conteúdo real.
-- Preferência por `IEntityTypeConfiguration<T>` registrada; reavaliar na Etapa 7.
+- ~~Preferência por `IEntityTypeConfiguration<T>`~~ **resolvida no 7.2a** (por relato; nota do D-010).
 - ~~Possível service para as regras de entrega e cancelamento~~ — **resolvido em 15/11/2026 (D-025, item e):** as regras
   ficam em `TryMarkAsDelivered` e `TryCancel` na própria `Delivery`, sem `DeliveryService`; reavaliar na Etapa 7 só se a
-  auditoria pedir mais. A auditoria da Etapa 7 precisa ser gravada na mesma transação da operação (um único
-  `SaveChanges` no mesmo `DbContext`).
+  auditoria pedir mais. A auditoria da Etapa 7 precisa ser gravada na mesma transação da operação (refinado no D-028: o `Create`
+  usa transação explícita com dois `SaveChanges`; entrega e cancelamento, um só).
 - A listagem não mostra "registrado por" (nem o funcionário que entregou); avaliar a propriedade de navegação nas
   Etapas 7 e 8 (6.5d decidiu mostrar só "quem retirou").
 - **Ambiente dos porteiros (Etapa 10):** os navegadores estarão em português do Brasil (declarado pelo responsável). O
@@ -256,14 +275,24 @@ Caminhos relativos à raiz do repositório.
 - Pendência herdada: salvar o `PROMPT.md` em `docs/PROMPT.md`. O `.csproj` de testes (15/11) **não** lista `NSubstitute` nem `Testcontainers.PostgreSql`; `Microsoft.NET.Test.Sdk` é 18.12.0 (não 18.11.0).
 - **Pendência de negócio nova (D-025):** como corrigir uma entrega registrada por engano, já que `Delivered` é estado final (ver `DECISIONS.md`, "Decisões pendentes").
 
+- **Etapa 7 (27/11/2026):**
+  - **Bootstrap:** a correção do `roleResult` em `IdentityBootstrap.cs` foi fornecida em 23/11/2026; aplicação, `build` e
+    commit **não confirmados**.
+  - **Duplicidade de eventos:** a consulta `HAVING count(*) > 1` e o teste das duas abas com a auditoria ligada não foram
+    confirmados por saída.
+  - **Teste de consistência (7.7):** exige PostgreSQL real; escolher entre Testcontainers e um banco de teste no Docker.
+  - **Retenção, reforço no banco e Render com .NET 11:** ver o D-028 e as "Decisões pendentes" do `DECISIONS.md`.
+  - **Quem agiu:** a página de auditoria (7.6b) mostrará o usuário (join com `AspNetUsers`); a listagem de encomendas
+    continua sem essa coluna.
+  - **Lições:** o `Create` precisa de dois `SaveChanges` (o `Id` nasce no `INSERT`); uma variável `nowUtc` só por
+    operação; o filtro de ação não pode se chamar `Action` (valor de rota do MVC).
+
 ## Próxima ação
 
-1. Commitar o código do 6.6c e, à parte, estes documentos. Sugestões: `refactor: alinhar Deliver e Cancel e corrigir o site.js` e
-   `docs: fechar a Etapa 6 e registrar o STEP-06`.
-2. **Confirmar a Etapa 6** (ver a nota de fechamento abaixo) e enviar o `ROADMAP.md` para atualizá-lo.
-3. **Etapa 7 — Auditoria:** começar pelo **7.1 (decisões)**, sem implementar antes da aprovação (ver `HANDOFF.md`, seção 11).
-4. Pendência herdada: atualizar `docs/ARCHITECTURE.md` e `README.md`; salvar o `PROMPT.md` em `docs/PROMPT.md`.
-
-**Nota de fechamento:** os documentos marcam a Etapa 6 como "concluída (aguardando confirmação final)". Quando o responsável
-confirmar, remover esse trecho entre parênteses nos quatro arquivos (`HANDOFF.md`, `PROGRESS.md`, `STEP-06.md` e
-`DECISIONS.md`).
+1. Commitar estes documentos. Sugestão: `docs: registrar a Etapa 7 até o 7.5, o D-028 e a decisão do D-026`.
+2. Confirmar a correção do `roleResult` no `IdentityBootstrap.cs` (`dotnet build` e commit).
+3. **7.6b:** `Views/Audit/Index.cshtml` e o link "Auditoria" no `_Layout.cshtml` (só `Admin`); depois, commit do 7.6a e do
+   7.6b juntos.
+4. **7.7:** testes (consistência e falha sem gravação parcial; estratégia a decidir) e fechamento (`STEP-07.md`, com a
+   atualização do `ROADMAP.md`, `PROGRESS.md`, `HANDOFF.md` e `DECISIONS.md`).
+5. Pendência herdada: atualizar `docs/ARCHITECTURE.md` e `README.md`; salvar o `PROMPT.md` em `docs/PROMPT.md`.

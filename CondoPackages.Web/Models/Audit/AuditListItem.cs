@@ -1,0 +1,13 @@
+namespace CondoPackages.Web.Models.Audit;
+
+public record AuditListItem
+{
+    public long Id { get; init; }
+    public DateTime OccurredAtUtc { get; init; }
+    public string? UserName { get; init; }
+    public AuditAction Action { get; init; }
+    public string EntityId { get; init; } = string.Empty;
+    public string? OldValues { get; init; }
+    public string? NewValues { get; init; }
+    public string? Reason { get; init; }
+}

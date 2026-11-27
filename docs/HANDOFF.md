@@ -1,10 +1,10 @@
 # Handoff — retomada em nova conversa
 
-_Última atualização: 22/11/2026 — Etapas 1 a 5 concluídas (testes automatizados adiados, D-021); D-022 (dropdown de
-apartamentos) implementada; D-023 renomeou `Package` para `Delivery` (tabela `deliveries`); D-024 fixada. **A Etapa 6
-(Entrega e cancelamento) está concluída (aguardando confirmação final): 6.1 a 6.5d concluídos por relato; o 6.6 foi fechado em
-22/11/2026 (6.6a: `dotnet test` com 6 de 6 testes passando, saída colada; 6.6b: testes manuais por relato, sem saídas;
-6.6c: pequenos acertos por relato; 6.6d: documentação). O próximo é a Etapa 7 (Auditoria).**_
+_Última atualização: 27/11/2026 — Etapas 1 a 6 concluídas (a Etapa 6 foi confirmada em 23/11/2026). **A Etapa 7
+(Auditoria) está em andamento:** 7.1 (D-028 fixada), 7.2a, 7.2 (migração `AddAuditEvents`), 7.3, 7.4 e 7.5 concluídos, em
+grande parte por relato; **7.6a entregue** (`AuditController` e consulta, `dotnet build` verde, sem view e sem commit);
+**próximo: 7.6b** (view e link no menu). `dotnet test` de 27/11/2026: 10 de 10 (saída colada). O projeto está em
+**.NET 11 / EF Core 11** (D-002 revisado em 23/11/2026). Ainda não confirmada: a correção do `roleResult` no bootstrap._
 
 > **Nomes de código (D-023):** desde 09/11/2026, `Package`/`Packages` passaram a ser `Delivery`/`Deliveries` (modelo,
 > ViewModel, controller, views e pastas). O projeto e o banco continuam `CondoPackages`/`condopackages_dev`. Este
@@ -20,7 +20,7 @@ histórico de auditoria. Foco exclusivo em encomendas.
 
 ## 2. Stack e restrições obrigatórias
 
-- C#, ASP.NET Core 10 (LTS), **MVC com Controllers + Views** (não Razor Pages), Bootstrap do template padrão.
+- C#, ASP.NET Core 11 (STS; D-002 revisado em 23/11/2026), **MVC com Controllers + Views** (não Razor Pages), Bootstrap do template padrão.
 - EF Core + PostgreSQL (provedor Npgsql); ASP.NET Core Identity com cookies; NUnit; Git; Render como opção de
   hospedagem (a avaliar na Etapa 10 com documentação oficial atual).
 - **Ambiente:** somente Claude Web gratuito (claude.ai). O assistente **não** acessa meu computador, não executa
@@ -38,16 +38,20 @@ histórico de auditoria. Foco exclusivo em encomendas.
 - **Etapas 1 a 5 concluídas** (01/11, 02/11, 04/11, 08/11 e 12/11/2026; a maior parte por relato). A **Etapa 4 foi
   confirmada por mim em 08/11/2026** e a **Etapa 5 em 12/11/2026**, com os critérios atendidos por relato e sem testes
   automatizados (D-021).
-- **Etapa 6 concluída (aguardando confirmação final) (15/11 a 22/11/2026):** 6.1 (D-025), 6.2, 6.3, 6.4, 6.5a a 6.5d e 6.6a a 6.6d concluídos; ver a seção 4 e `checkpoints/STEP-06.md`.
+- **Etapa 6 concluída (15/11 a 22/11/2026) e confirmada em 23/11/2026:** 6.1 (D-025), 6.2, 6.3, 6.4, 6.5a a 6.5d e 6.6a a 6.6d; ver a seção 4 e `checkpoints/STEP-06.md`.
+- **Etapa 7 em andamento (D-028):** 7.1 a 7.5 concluídos; 7.6a entregue; próximo 7.6b. Ver a seção 4.
 - **Banco:** PostgreSQL **18.6** (Alpine) em Docker (`localhost:5432`), banco `condopackages_dev`, usuário `postgres`
   (somente desenvolvimento). Migrações aplicadas: `InitialCreate`, `AddIdentity`, `AddPackageRegistrationFields` e
-  `RenamePackagesTableToDeliveries` (10/11/2026) e `AddDeliveryAndCancellationFields` (15/11/2026, `20261115131647`).
-- **Pacotes** (`CondoPackages.Web.csproj`, conferido em 15/11/2026): `Npgsql.EntityFrameworkCore.PostgreSQL` `[10.0.3]`,
-  `Microsoft.EntityFrameworkCore.Design` `[10.0.15]`, `Microsoft.AspNetCore.Identity.EntityFrameworkCore` `[10.0.15]`,
-  `EFCore.NamingConventions` `[10.0.1]` (snake_case). `dotnet-ef` 10.0.14, global, sem manifest (pode avisar que é mais
-  antigo que o runtime).
-- **Projeto de testes** (conferido em 15/11/2026): NUnit 5.0.0, NUnit3TestAdapter 6.3.1, `Microsoft.NET.Test.Sdk`
-  18.12.0, `coverlet.collector` 10.1.0, `NUnit.Analyzers` 4.15.0, com `<Using Include="NUnit.Framework"/>`. **Um arquivo de testes:** `DeliveryTransitionsTests.cs` (4 métodos, 6 execuções; D-025, item f). Os 19 testes do ViewModel foram removidos (D-021). **Não** lista `NSubstitute` nem `Testcontainers.PostgreSql`.
+  `RenamePackagesTableToDeliveries` (10/11/2026), `AddDeliveryAndCancellationFields` (15/11/2026, `20261115131647`) e `AddAuditEvents` (24/11/2026, `20261124214236`).
+- **Pacotes** (`CondoPackages.Web.csproj`, conferido em 23/11/2026; `net11.0`): `Npgsql.EntityFrameworkCore.PostgreSQL`
+  `11.0.0`, `Microsoft.EntityFrameworkCore.Design` `11.0.0`, `Microsoft.AspNetCore.Identity.EntityFrameworkCore` `11.0.0`,
+  `EFCore.NamingConventions` `11.0.0` (snake_case), sem trava exata de versão. `dotnet-ef` 11.0.0 (conferido em
+  24/11/2026), global, sem manifest.
+- **Projeto de testes** (conferido em 23/11/2026; `net11.0`): NUnit 5.0.0, NUnit3TestAdapter 6.3.1,
+  `Microsoft.NET.Test.Sdk` 18.12.0, `coverlet.collector` 10.1.1, `NUnit.Analyzers` 4.15.0, com
+  `<Using Include="NUnit.Framework"/>`. **Duas classes de testes:** `DeliveryTransitionsTests` (4 métodos, 6 execuções;
+  D-025, item f) e `AuditEventsTest` (4 métodos; D-028): **10 de 10** em 27/11/2026 (saída colada). Os 19 testes do
+  ViewModel foram removidos (D-021). **Não** lista `NSubstitute` nem `Testcontainers.PostgreSql`.
 - **User Secrets:** `UserSecretsId` ativo. A string de conexão local **não** está documentada aqui (revisão do D-012). O
   User Secrets guarda também `Bootstrap:AdminUserName` e `Bootstrap:AdminPassword`.
 - **Registro do `AppDbContext` no `Program.cs`:**
@@ -58,10 +62,16 @@ histórico de auditoria. Foco exclusivo em encomendas.
     sem propriedade de navegação) e `Status` (`Pending`/`Delivered`/`Cancelled`, gravado como texto, 20).
     **Etapa 6 (D-025, aplicada em 15/11/2026):** `DeliveredAtUtc`, `DeliveredByUserId` (FK `Restrict`), `CollectedByName` (200), `CancelledAtUtc`, `CancelledByUserId` (FK `Restrict`) e `CancellationReason` (500), todas
     anuláveis, mais `Version` (`uint` com `[Timestamp]`, mapeada para o `xmin` do PostgreSQL, **sem coluna**). As FKs de usuário são `text`, como `AspNetUsers.Id`. As regras de transição estão nos métodos `TryMarkAsDelivered` e `TryCancel` da própria `Delivery` (só `Pending` muda de estado).
+  - `AuditEvent` (tabela `audit_events`, D-028, migração `AddAuditEvents`): `Id` (`long`, identity), `OccurredAtUtc`, `UserId`
+    (`string?`, FK `Restrict`), `Action` (`AuditAction`, gravado como texto: `DeliveryCreated`, `DeliveryDelivered`,
+    `DeliveryCancelled`), `EntityType` (50), `EntityId` (**texto**, 50, sem FK), `OldValues` e `NewValues` (`jsonb`) e
+    `Reason` (500). Sem `Version`: só é inserido.
   - Identity: `ApplicationUser : IdentityUser` (classe vazia, chave `string`), `IdentityRole`; 7 tabelas `AspNet*` em
     PascalCase (D-017).
-- **`AppDbContext : IdentityDbContext<ApplicationUser>`**, com `base.OnModelCreating` primeiro e a configuração de
-  `Delivery` inline, com números literais nos limites (D-010, D-020).
+- **`AppDbContext : IdentityDbContext<ApplicationUser>`**, com `base.OnModelCreating` primeiro e
+  `ApplyConfigurationsFromAssembly` (D-010, nota de 23/11/2026): a configuração fica em
+  `Data/Configurations/DeliveryConfiguration.cs` e `AuditEventConfiguration.cs`, com números literais nos limites
+  (D-020). `DbSet`s: `Deliveries` e `AuditEvents`.
 - **Identity (`Program.cs`):** `AddIdentity<ApplicationUser, IdentityRole>`, senha mínima de 10 caracteres, bloqueio de
   5 tentativas por 5 minutos, cookie de 12 horas com renovação deslizante (`SecurePolicy = Always` fora de
   `Development`). Login por **nome de usuário**. Sem `AddDefaultTokenProviders()`.
@@ -104,28 +114,46 @@ histórico de auditoria. Foco exclusivo em encomendas.
   (`Deliver`, `Cancel` e, conforme enviado, `Create`) e um trecho de **jQuery** em `wwwroot/js/site.js` (o template já
   carrega o jQuery por causa da validação): desabilita o botão de envio depois que a validação passa e o reabilita ao
   restaurar a página pelo Voltar do navegador (`pageshow`). Não substitui o `xmin` nem o `Try...`.
+- **Auditoria (Etapa 7, D-028):** os eventos são montados por métodos estáticos em `AuditEvent` (`ForDeliveryCreated`,
+  `ForDeliveryDelivered`, `ForDeliveryCancelled`, estes dois via `ForStatusChange`), sem interceptor. A guarda `RequiredId`
+  lança exceção se a encomenda não tem `Id`. **`Create`:** transação explícita (`BeginTransactionAsync`) com **dois**
+  `SaveChanges` (o `Id` nasce no `INSERT`) e `Commit`. **`POST Deliver` e `POST Cancel`:** `Add(evento)` depois do `Try...`
+  e **um** `SaveChanges` (se o evento falhar, a mudança volta; um conflito de `xmin` desfaz também o evento); cada action
+  usa **uma única variável `nowUtc`**. `OldValues`/`NewValues` só com `apartment` e `status` (sem dados pessoais); a
+  justificativa vai em `Reason`. **Consulta (7.6a):** `AuditController` (`[Authorize(Roles = Roles.Admin)]`, só `GET`),
+  filtros `ActionType` (não `Action`: valor de rota do MVC) e período em horário de Brasília, 20 por página, `LEFT JOIN`
+  com `AspNetUsers` depois da paginação; `AuditActionExtensions.ToLabel()`. **Ainda sem view nem link no menu (7.6b).**
 - **Menu (`_Layout.cshtml`):** "Início", "Listar encomendas", "Registrar encomenda" e "Privacidade", só para
   `Operator`/`Admin` (`User.IsInRole`); o `[Authorize]` do controller é a proteção real. O link está aplicado (conferido
   no código enviado em 15/11/2026); o rótulo é "Listar encomendas", não "Encomendas". A página `Privacy` do template
   continua em inglês.
 - **Bootstrap (`Data/IdentityBootstrap.cs`):** chamado logo depois de `Build()`. Cria os papéis e, só se não houver
   nenhum `Admin`, o administrador inicial a partir de `Bootstrap:AdminUserName` e `Bootstrap:AdminPassword`.
-- **Não existe:** auditoria, gerenciamento de usuários, `services` (a orquestração fica nos controllers), relatórios e a maioria dos testes automatizados (existem só os 4 métodos de `DeliveryTransitionsTests`, 6 execuções, implementados em 21/11/2026; `dotnet test` de 22/11/2026: 6 de 6 passaram, saída colada). Hoje só há o administrador (bootstrap); não
-  existe nenhum usuário com o papel `Operator`. A listagem mostra quem retirou (6.5d), mas ainda não mostra qual funcionário registrou ou entregou a encomenda (fica para as Etapas 7 e 8).
+- **Não existe:** a view e o link de menu da auditoria (7.6b), gerenciamento de usuários, `services` (a orquestração fica nos controllers), relatórios e a maioria dos testes automatizados (existem `DeliveryTransitionsTests`, 4 métodos e 6 execuções, e `AuditEventsTest`, 4 métodos; `dotnet test` de 27/11/2026: 10 de 10 passaram, saída colada). Hoje só há o administrador (bootstrap); não
+  existe nenhum usuário com o papel `Operator`. A listagem mostra quem retirou (6.5d), mas ainda não mostra qual funcionário registrou ou entregou a encomenda (a página de auditoria, 7.6b, mostrará quem agiu; a listagem continua sem essa coluna).
 
 ## 4. Etapa atual e critérios pendentes
 
 **Etapas 1 a 5 concluídas.** A Etapa 4 foi confirmada por mim em 08/11/2026 e a **Etapa 5 em 12/11/2026**, ambas com o
 critério atendido em grande parte por relato e **sem testes automatizados** (D-021).
 
-**Etapa 6 — Entrega e cancelamento: CONCLUÍDA (aguardando confirmação final)** (15/11 a 22/11/2026). **6.1** (decisões, **D-025**) e **6.2**
+**Etapa 7 — Auditoria: EM ANDAMENTO** (desde 23/11/2026; D-028). **7.1** decisões; **7.2a** configuração em classes
+`IEntityTypeConfiguration<T>` (por relato); **7.2** `AuditEvent` e migração `AddAuditEvents` (script colado e revisado;
+conferência no banco por relato); **7.3** auditoria do `Create`; **7.4** da entrega; **7.5** do cancelamento (`SELECT`s
+colados; atomicidade do `Create` por relato); `dotnet test` de 27/11/2026: **10 de 10** (colado). **Ponto de decisão do
+D-026 (27/11/2026):** não extrair `Deliver`/`Cancel` nem criar `DeliveryService` na Etapa 7 (gatilhos para reabrir em
+`DECISIONS.md`). **7.6a** entregue (`dotnet build` verde; sem view; sem commit); **próximo: 7.6b** (view e link no menu);
+depois **7.7** (testes de consistência e fechamento). **Pendências:** confirmar a correção do `roleResult` no bootstrap, a
+consulta de duplicidade de eventos e a estratégia do teste de consistência.
+
+**Etapa 6 — Entrega e cancelamento: CONCLUÍDA** (15/11 a 22/11/2026; confirmada pelo responsável em 23/11/2026). **6.1** (decisões, **D-025**) e **6.2**
 (migração `AddDeliveryAndCancellationFields`, token `xmin`); **6.3** (entrega), **6.4** (cancelamento), **6.5a** (botões),
 **6.5b** (duplo envio), **6.5c** (divergências das views) e **6.5d** (coluna "Retirado por"), todos por relato. **6.6**
 (22/11/2026): **6.6a** `dotnet test` com 6 de 6 passando (**saída colada**); **6.6b** testes manuais (nome vazio e só
 espaços, `Trim`, token removido, duas abas) **por relato**, sem saídas coladas; **6.6c** `AsNoTracking` no `GET Cancel`,
 mensagem da exceção e `SetDeliverySummary(id, ...)` alinhados no `POST Cancel` e `site.js` ajustado (o comentário
 simplificado é **proposital**, escolha do responsável), por relato; **6.6d** documentação. A duplicação `Deliver`/`Cancel`
-**não** foi extraída (recomendação: reavaliar na Etapa 7). Ver a seção 11.
+**não** foi extraída (decidido em 27/11/2026: não extrair na Etapa 7, D-026). Ver a seção 11.
 
 **Pendências que não bloqueiam:** o `UPDATE` do cancelamento e o ramo do `DbUpdateConcurrencyException` (simultaneidade
 real) não têm log nem teste, por decisão do D-025 (d); os testes manuais do 6.6b não têm saída colada; o acesso de um
@@ -149,24 +177,26 @@ CondoPackages/                 # raiz do repositório local
 │   ├── ROADMAP.md  PROGRESS.md  ARCHITECTURE.md  DECISIONS.md  HANDOFF.md
 │   └── checkpoints/STEP-01.md  STEP-02.md  STEP-03.md  STEP-04.md  STEP-05.md  STEP-06.md
 ├── CondoPackages.Web/         # MVC
-│   ├── Controllers/           # Home, Account, Deliveries
+│   ├── Controllers/           # Home, Account, Deliveries, Audit
 │   ├── Views/                 # Home, Account, Deliveries, Shared (_Layout, _LoginPartial)
-│   ├── Data/                  # AppDbContext.cs, IdentityBootstrap.cs
+│   ├── Data/                  # AppDbContext.cs, IdentityBootstrap.cs, Configurations/ (Delivery, AuditEvent)
 │   ├── Models/
 │   │   ├── Deliveries/        # Delivery.cs, DeliveryStatus.cs, CreateDeliveryViewModel.cs, DeliveryViewModel.cs, CancelViewModel.cs,
 │   │   │                      # ApartmentCatalog.cs, ValidApartmentAttribute.cs,
 │   │   │                      # DeliveryStatusExtensions.cs, DeliveryListFilter.cs,
 │   │   │                      # DeliveryListItem.cs, DeliveryListViewModel.cs, CondominiumTime.cs
+│   │   ├── Audit/             # AuditEvent.cs, AuditAction.cs, AuditActionExtensions.cs, AuditListFilter.cs,
+│   │   │                      # AuditListItem.cs, AuditListViewModel.cs
 │   │   ├── Paging/            # PagedResponseOffSet.cs
 │   │   ├── Users/             # ApplicationUser.cs, Roles.cs
 │   │   └── Account/           # LoginViewModel.cs
 │   ├── Migrations/            # InitialCreate, AddIdentity, AddPackageRegistrationFields,
 │   │                          # RenamePackagesTableToDeliveries,
-│   │                          # AddDeliveryAndCancellationFields
+│   │                          # AddDeliveryAndCancellationFields, AddAuditEvents
 │   ├── wwwroot/
 │   ├── Program.cs
 │   └── CondoPackages.Web.csproj
-└── CondoPackages.Tests/       # NUnit; referencia o projeto Web; DeliveryTransitionsTests.cs (4 métodos, 6 execuções)
+└── CondoPackages.Tests/       # NUnit; referencia o projeto Web; DeliveryTransitionsTests.cs (4 métodos, 6 execuções) e AuditEventsTest (4 métodos)
 ```
 
 `.idea/` aparece por causa do Rider e não faz parte da arquitetura.
@@ -178,21 +208,22 @@ CondoPackages/                 # raiz do repositório local
 | `docs/HANDOFF.md` | Este arquivo. |
 | `docs/ROADMAP.md` | Etapas, estados, critérios. |
 | `docs/PROGRESS.md` | Progresso real e pendências. |
-| `docs/DECISIONS.md` | Decisões D-001 a D-025 (com revisões) e pendências de negócio. |
+| `docs/DECISIONS.md` | Decisões D-001 a D-028 (com revisões) e pendências de negócio. |
 | `docs/ARCHITECTURE.md` | Arquitetura e modelo de dados (**a atualizar**: Identity e cadastro). |
 | `docs/checkpoints/STEP-01.md` a `STEP-06.md` | Registro de cada etapa. |
 | `CondoPackages.Web/Program.cs` | Configuração da aplicação (Identity, cookie, bootstrap). |
 | `CondoPackages.Web/Data/AppDbContext.cs`, `Data/IdentityBootstrap.cs` | Camada de dados e bootstrap. |
-| `CondoPackages.Web/Controllers/DeliveriesController.cs`, `Models/Deliveries/` | Cadastro, listagem e entrega de encomendas. |
+| `CondoPackages.Web/Controllers/DeliveriesController.cs`, `Models/Deliveries/` | Cadastro, listagem, entrega e cancelamento de encomendas. |
+| `CondoPackages.Web/Controllers/AuditController.cs`, `Models/Audit/` | Auditoria: eventos, fábricas e consulta (só `Admin`). |
 | `CondoPackages.Web/Migrations/` | Migrações. |
 
 ## 7. Decisões já tomadas (não rediscutir sem motivo)
 
-D-001 MVC monolítico · D-002 .NET 10 LTS · D-003 nome `CondoPackages`; `src/` e `tests/` são só pastas de solução ·
+D-001 MVC monolítico · D-002 .NET 10 LTS (**revisado em 23/11/2026: .NET 11 STS e EF Core 11**) · D-003 nome `CondoPackages`; `src/` e `tests/` são só pastas de solução ·
 D-004 código em inglês, UI/docs em pt-BR · D-005 `.slnx` · D-006 testes referenciam o Web · D-007 Rider · D-008 provedor
-Npgsql 10.x · D-009 snake_case via `EFCore.NamingConventions` (exceção de nomes de tabela do Identity, D-017) · D-010
-configuração inline no `OnModelCreating` (preferência do responsável por `IEntityTypeConfiguration<T>`; reavaliar na
-Etapa 7) · D-011 PostgreSQL em Docker, `postgres` só em desenvolvimento · D-012 string de conexão fora de arquivo
+Npgsql (11.0.0 desde a revisão de 23/11/2026) · D-009 snake_case via `EFCore.NamingConventions` (exceção de nomes de tabela do Identity, D-017) · D-010
+configuração inline no `OnModelCreating`, **substituída por `IEntityTypeConfiguration<T>` no 7.2a** (nota de
+23/11/2026) · D-011 PostgreSQL em Docker, `postgres` só em desenvolvimento · D-012 string de conexão fora de arquivo
 versionado, chave `ConnectionStrings:Default` (revisado em 03/11/2026) · D-013 `dotnet-ef` global, sem manifest · D-014
 commits em pt-BR · D-015 modelo de `Delivery` (antes `Package`; campos de cadastro adicionados na Etapa 4; entrega e concorrência na
 Etapa 6) · D-016 Identity pelo núcleo com `AccountController` próprio · D-017 tabelas `AspNet*` · D-018 login por nome de
@@ -202,7 +233,7 @@ separado, FK `Restrict`, limites duplicados, normalização, Post/Redirect/Get, 
 automatizados da Etapa 4 adiados · **D-022** dropdown de apartamentos (**Fixada** em 08/11/2026, rótulo `Cobertura`; implementada em 09/11/2026) ·
 **D-023** renomeação `Package` → `Delivery` (09/11/2026; **tabela `deliveries`**, corrigido em 12/11/2026) · **D-024**
 listagem de encomendas (**Fixada** em 12/11/2026, com a revisão de 12/11/2026: busca única, período em horário de
-Brasília, índices adiados) · **D-025** entrega e cancelamento (**Fixada** em 15/11/2026): `Delivered` e `Cancelled` são estados finais; `Operator` e `Admin` entregam e cancelam; seis colunas anuláveis na `Delivery` (FKs `Restrict`); token `xmin` com `[Timestamp]` (só para o duplo clique, sem retry); regras em `TryMarkAsDelivered` e `TryCancel` na própria entidade, sem `DeliveryService`; 4 testes unitários no 6.6; limites 200 e 500. Detalhes em `DECISIONS.md`.
+Brasília, índices adiados) · **D-025** entrega e cancelamento (**Fixada** em 15/11/2026): `Delivered` e `Cancelled` são estados finais; `Operator` e `Admin` entregam e cancelam; seis colunas anuláveis na `Delivery` (FKs `Restrict`); token `xmin` com `[Timestamp]` (só para o duplo clique, sem retry); regras em `TryMarkAsDelivered` e `TryCancel` na própria entidade, sem `DeliveryService`; 4 testes unitários no 6.6; limites 200 e 500 · **D-028** auditoria (**Fixada** em 23/11/2026): escopo = criação, entrega e cancelamento; eventos montados por métodos estáticos em `AuditEvent` (sem interceptor); `Create` com transação explícita e dois `SaveChanges`, entrega e cancelamento com um só; `OldValues`/`NewValues` só com o essencial (sem dados pessoais); consulta só para `Admin`; **sem `DeliveryService` na Etapa 7** (D-026, decidido em 27/11/2026). Detalhes em `DECISIONS.md`.
 
 **Convenções do 6.3 (adendo ao D-025, `DECISIONS.md`):** actions são **verbos** (`Deliver`, no 6.4 `Cancel`) e entidades,
 substantivos; o ViewModel de entrada só tem o que o usuário digita (`DeliveryViewModel`, exceção ao critério do verbo por ser o nome definitivo em uso; depois `CancelViewModel`);
@@ -274,11 +305,25 @@ detecta migração vazia. Nunca apagar arquivos de migração à mão: usar `dot
   executou os testes manuais e que o banco está correto ("tudo certo"); **nenhuma saída, print nem SQL foi colado**
   (nome vazio e só espaços, `Trim`, token removido, duas abas). 6.6c: "feito", sem saída do `build`/`test` colada. O
   teste de mutação opcional do 6.6a não foi informado.
+- **Etapa 7 (24/11 a 27/11/2026):** **colados:** o script da migração `AddAuditEvents` (revisado) e `dotnet ef --version`
+  (11.0.0); o `SELECT` do evento da encomenda 52 (`DeliveryCreated`, instantes iguais, mesmo usuário); o do evento 3
+  (`DeliveryDelivered`, com a diferença de 1 µs que levou à correção do `nowUtc`); o do evento 4 (`DeliveryCancelled`, com
+  `same_reason`, `same_instant` e `same_user` verdadeiros); `dotnet test` com **10 de 10**; `dotnet build` do 7.6a verde.
+  **Por relato:** conferência das colunas no banco, prova de atomicidade do `Create`, `DELETE` do evento com
+  `entity_id = '0'` e o 7.2a. **Não confirmados:** a consulta de duplicidade de eventos e a correção do `roleResult`.
 - **Não informados individualmente:** bloqueio por tentativas; anônimo na rota `/Deliveries/Create`; acesso de um usuário
   `Operator` (ainda não existe).
 
 ## 10. Erros conhecidos e questões em aberto
 
+- **Etapa 7 (27/11/2026):** (1) a correção do `roleResult` em `IdentityBootstrap.cs` (o `if` após `AddToRoleAsync` testava
+  `createResult`) foi fornecida em 23/11/2026, mas **aplicação, `build` e commit não foram confirmados**; (2) a consulta de
+  duplicidade de eventos (`HAVING count(*) > 1`) e o teste das duas abas com a auditoria ligada não foram confirmados por
+  saída; (3) o teste de consistência/falha da auditoria exige PostgreSQL real (Testcontainers × banco de teste no Docker;
+  decidir no 7.7); (4) a guarda chama-se `RequiredId` no código; (5) **lições:** o `Create` precisa de dois `SaveChanges`
+  (o `Id` nasce no `INSERT`; com um só, o evento saiu com `entity_id = '0'`); uma variável `nowUtc` por operação; o filtro
+  de ação não pode se chamar `Action` (valor de rota do MVC); `Add` não acessa o banco, então `AddAsync` é desnecessário.
+  Retenção da auditoria, reforço no banco (`REVOKE UPDATE, DELETE`) e o suporte ao .NET 11 no Render: ver o D-028.
 - **Divergências entre documentos e código (estado em 21/11/2026):**
   - **Resolvidas no 6.3a** (confirmado em conjunto por relato): o controller usa `CreateDeliveryViewModel` e `Add` (não
     `AddRange`); a linha duplicada de `CollectedByName` no `AppDbContext` foi removida. O link do menu está aplicado
@@ -306,8 +351,8 @@ detecta migração vazia. Nunca apagar arquivos de migração à mão: usar `dot
   não está no escopo (estados finais, D-025). Os botões "Entregar" e "Cancelar" já existem (6.5a).
 - **Chave de idempotência (adiada, 6.5b):** só faria diferença no `Create` (a única inserção; exigiria coluna, índice único
   e migração). Reavaliar na Etapa 9 se aparecer duplicidade real.
-- **Duplicação `Deliver`/`Cancel`:** as duas actions repetem o molde (duas ocorrências); **não extraída no 6.6c** (as cópias já tinham divergido em três detalhes, agora alinhados). Recomendação: reavaliar na Etapa 7, quando a auditoria mexer exatamente nesse fluxo.
-- **Testes automatizados:** os 4 testes de `Delivery` (6 execuções) passam (22/11/2026). Os 9 testes do ViewModel (D-021) seguem adiados, com revisão antes da Etapa 9. O ramo de `DbUpdateConcurrencyException` não tem teste (D-025, item d).
+- **Duplicação `Deliver`/`Cancel`:** **decidido em 27/11/2026: não extrair na Etapa 7** (D-026; gatilhos para reabrir em `DECISIONS.md`).
+- **Testes automatizados:** `dotnet test` de 27/11/2026, **saída colada: 10 de 10** (4 métodos de `Delivery`, 6 execuções, e 4 de `AuditEventsTest`). Os 9 testes do ViewModel (D-021) seguem adiados, com revisão antes da Etapa 9. O ramo de `DbUpdateConcurrencyException` não tem teste (D-025, item d).
 - **Pendência de negócio (D-025):** como corrigir uma entrega registrada por engano (`Delivered` é estado final).
 - **Melhoria dos apartamentos (D-022, Fixada e implementada em 09/11/2026, por relato):** 85 opções (`201` a `1506` e
   `Cobertura`); o `999` forjado passou a ser recusado depois do reinício do app. A causa de ele ter sido aceito antes
@@ -315,7 +360,7 @@ detecta migração vazia. Nunca apagar arquivos de migração à mão: usar `dot
 - **`.gitignore`:** a regra que ignora pastas `packages` continua valendo; evitar criar pastas com esse nome.
 - **Limites duplicados** entre `CreateDeliveryViewModel` e `OnModelCreating`.
 - **Record posicional e MVC:** atributos de **validação** nos parâmetros do construtor (`[param: ...]`), nunca `[property: ...]`; o rótulo (`[property: Display]`) fica na propriedade.
-- **Pacotes com versão exata:** Npgsql `[10.0.3]`; Design e Identity `[10.0.15]`. Alinhar antes da Etapa 9.
+- ~~Pacotes com versão exata~~ **superado em 23/11/2026:** pacotes `11.0.0` sem trava (D-002 revisado).
 - **`Program.cs` não chama `UseAuthentication()`** (o `ROADMAP`, passo 3.2, diz que chama). Hipótese: o `WebApplication` a insere sozinho desde o .NET 7; considerar chamá-la de forma explícita.
 - **Bootstrap:** exige migrações aplicadas e roda em qualquer inicialização do host (incluindo testes com
   `WebApplicationFactory`); considerar na Etapa 9. Procedimento de produção na Etapa 10.
@@ -330,7 +375,7 @@ detecta migração vazia. Nunca apagar arquivos de migração à mão: usar `dot
 - **Lições recentes (detalhes em `STEP-05.md`):** documento não é estado real (a tabela era `deliveries`, não
   `packages`); `has-pending-model-changes` não olha o banco; validar o parâmetro e não a propriedade nas guardas;
   `timestamptz` exige `Kind = Utc`; saída vazia de comando precisa ser entendida antes de concluir. **Etapa 6:** token de concorrência no Npgsql = `[Timestamp]` num `uint` (o `IsRowVersion()` em fluent gerou uma coluna real); o nome da coluna vem do nome da propriedade (`DeliveredAt` ≠ `DeliveredAtUtc`); revisar o script **e** o _snapshot_ antes de aplicar.
-- **Propostas em aberto (21/11/2026, não aprovadas):** **D-026** (services só com gatilho concreto: `DeliveryService` na
+- **Propostas em aberto (21/11/2026, não aprovadas; o D-026 foi decidido em 27/11/2026 só para a Etapa 7: sem `DeliveryService`):** **D-026** (services só com gatilho concreto: `DeliveryService` na
   Etapa 7, `UserAdministrationService` na Etapa 8; `TimeProvider` injetado nos services; sem interface; a entidade continua
   recebendo `nowUtc`) e **D-027** (relatório mensal `.xlsx` com ClosedXML, sugerido como Etapa 8B, com a estrutura de
   pastas e os cuidados). **Pergunta sem resposta:** o mês do relatório é de encomendas recebidas, entregues ou com
@@ -352,43 +397,36 @@ detecta migração vazia. Nunca apagar arquivos de migração à mão: usar `dot
 
 ## 11. Próxima tarefa concreta
 
-1. **Etapa 6 — concluída (aguardando confirmação final).** Nada a fazer além da confirmação do responsável e dos commits (código do 6.6c e,
-   à parte, os documentos). Commit sugerido para o código: `refactor: alinhar Deliver e Cancel e corrigir o site.js`;
-   para os documentos: `docs: fechar a Etapa 6 e registrar o STEP-06`.
-2. **Etapa 7 — Auditoria (próxima).** `AuditEvent` gravado na **mesma transação** da operação (um único `SaveChanges` no
-   mesmo `DbContext`); registrar criação, entrega e cancelamento; página de consulta **só para `Admin`**, sem edição nem
-   exclusão pela interface. A auditoria no banco ajuda a rastrear, mas **não é inviolável** contra quem tenha acesso direto
-   ao banco (PROMPT, seção 6.3). Passos sugeridos (a confirmar): 7.1 decisões (campos do `AuditEvent`, o que vai em
-   `OldValues`/`NewValues` sem copiar tudo, onde o evento é montado, `Reason` no cancelamento); 7.2 entidade, configuração e
-   migração (revisada antes de aplicar); 7.3 auditoria do `Create`; 7.4 da entrega; 7.5 do cancelamento; 7.6 página para
-   `Admin`; 7.7 testes (consistência e falha sem gravação parcial) e fechamento. Aqui entram: o **D-026** (proposta, não
-   aprovada: `DeliveryService` só se a Etapa 7 pedir), a reavaliação de `IEntityTypeConfiguration<T>` (D-010) e a duplicação
-   `Deliver`/`Cancel`.
+1. **Etapa 6 — concluída e confirmada (23/11/2026).** Nada a fazer.
+2. **Etapa 7 — Auditoria (em andamento).** Concluídos por relato: 7.1 (D-028), 7.2a, 7.2, 7.3, 7.4 e 7.5. **7.6a entregue**
+   (`AuditController`, `AuditListFilter`, `AuditListItem`, `AuditListViewModel` e `AuditActionExtensions`; `dotnet build`
+   verde; **sem commit**, porque a rota ainda não tem view). **Próximo: 7.6b** — `Views/Audit/Index.cshtml` (formulário GET
+   com ação e período; tabela com data em horário de Brasília, ação por `ToLabel()`, encomenda, usuário, justificativa e
+   os JSON de `OldValues`/`NewValues` em texto pequeno; estados vazios; paginação que preserva os filtros; no molde do
+   `Index.cshtml` de `Deliveries`) e o link "Auditoria" no `_Layout.cshtml`, num bloco `@if (User.IsInRole(Roles.Admin))`
+   logo depois de "Registrar encomenda"; depois, commit do 7.6a e do 7.6b juntos. Em seguida, **7.7**: testes de
+   consistência e falha sem gravação parcial (estratégia a decidir) e fechamento (`STEP-07.md` e atualização dos
+   documentos). **Antes do fechamento:** confirmar a correção do `roleResult`, a consulta de duplicidade de eventos e a
+   decisão do teste de consistência. D-026: sem `DeliveryService` na Etapa 7 (decidido em 27/11/2026).
 3. **Etapa 8:** contas dos porteiros criadas só pelo `Admin` (intenção do responsável, 21/11/2026). **Etapa 8B (proposta,
    não aprovada):** relatório mensal em `.xlsx` (D-027; pergunta do critério do mês sem resposta).
 4. Em passos pequenos, parando ao final de cada um. Toda mudança de modelo gera uma migração **revisada antes de aplicar**.
 
 ## 12. Como continuar em uma conversa nova
 
-1. Enviar ao assistente (**limite de 20 anexos**; este conjunto basta para a Etapa 7): `PROMPT.md`, `HANDOFF.md`,
+1. Enviar ao assistente (**limite de 20 anexos**; este conjunto basta para o 7.6b e o 7.7): `PROMPT.md`, `HANDOFF.md`,
    `DECISIONS.md`, `PROGRESS.md`, `ROADMAP.md`, `STEP-06.md`, `CondoPackages.Web/CondoPackages.Web.csproj`,
-   `Models/Deliveries/Delivery.cs`, `DeliveryStatus.cs`, `Controllers/DeliveriesController.cs` (**a versão atual do
-   disco**), `Data/AppDbContext.cs`, `Program.cs`, `Data/IdentityBootstrap.cs`, `Views/Deliveries/Index.cshtml`,
-   `Deliver.cshtml`, `Cancel.cshtml`, `CondoPackages.Tests/CondoPackages.Tests.csproj` e
-   `CondoPackages.Tests/DeliveryTransitionsTests.cs` (18 arquivos; sobram 2 vagas).
-   **Colar como bloco de código:** o arquivo que define `Roles`, a saída de `ls CondoPackages.Web/Migrations`,
-   `DeliveryViewModel.cs` e `CancelViewModel.cs` (pequenos).
-   Os anexos devem ser as versões **atuais do disco**; os documentos, as versões de 22/11/2026.
-   **Fora desta rodada** (pedir se necessário): `Create.cshtml`, `_Layout.cshtml`, `site.js`, `ApartmentCatalog.cs`,
-   `CondominiumTime.cs`, `DeliveryList*.cs`, `ValidApartmentAttribute.cs`, `PagedResponseOffSet.cs`, `STEP-04.md` e
-   `STEP-05.md`.
+   `Models/Deliveries/Delivery.cs`, `Controllers/DeliveriesController.cs`, `Controllers/AuditController.cs`,
+   `Models/Audit/AuditEvent.cs`, `Models/Audit/AuditListFilter.cs`, `AuditListItem.cs`, `AuditListViewModel.cs`,
+   `Data/AppDbContext.cs`, `Views/Deliveries/Index.cshtml`, `Views/Shared/_Layout.cshtml`,
+   `CondoPackages.Tests/CondoPackages.Tests.csproj`, `DeliveryTransitionsTests.cs` e o arquivo da classe
+   `AuditEventsTest` (20 arquivos). Os anexos devem ser as versões **atuais do disco**; os documentos, as versões de
+   27/11/2026. **Fora desta rodada** (pedir se necessário): `Program.cs`, `IdentityBootstrap.cs`, `Deliver.cshtml`,
+   `Cancel.cshtml`, `Create.cshtml`, `site.js`, `CondominiumTime.cs`, `PagedResponseOffSet.cs`, `DeliveryList*.cs`,
+   `AuditEventConfiguration.cs`, `STEP-04.md` e `STEP-05.md`.
 2. Pedir que leia o estado documentado, identifique a próxima tarefa, **não repita as Etapas 1 a 6** e destaque qualquer
    contradição entre os documentos e o código enviado.
-3. Mensagem sugerida: "Leia o PROMPT.md e o HANDOFF.md. As Etapas 1 a 6 estão concluídas (a Etapa 6 foi fechada em
-   22/11/2026). Siga a seção 11 e o PROGRESS.md (Próxima ação): comece pelo 7.1 (decisões da auditoria), sem implementar
-   nada antes da minha aprovação. Destaque as contradições entre os documentos e o código e avance em passos pequenos,
-   parando ao final de cada passo para minha confirmação. O D-026 e o D-027 são propostas não aprovadas: não as implemente;
-   o D-026 pode ser discutido no 7.1. Sempre que precisar de arquivos meus, diga explicitamente quais anexar (limite de 20)
+3. Mensagem sugerida: "Leia o PROMPT.md e o HANDOFF.md. As Etapas 1 a 6 estão concluídas e a Etapa 7 está em andamento (7.1 a 7.5 concluídos; 7.6a entregue). Siga a seção 11 e o PROGRESS.md (Próxima ação): comece pelo 7.6b, sem implementar nada além do combinado. Destaque as contradições entre os documentos e o código e avance em passos pequenos, parando ao final de cada passo para minha confirmação. O D-027 é proposta não aprovada: não a implemente. Sempre que precisar de arquivos meus, diga explicitamente quais anexar (limite de 20)
    e quais devo colar como bloco de código."
 4. Nunca enviar senhas, tokens ou strings de conexão reais.
 5. **Regra combinada com o responsável:** em toda retomada, o assistente diz **explicitamente** (a) o texto a colar na

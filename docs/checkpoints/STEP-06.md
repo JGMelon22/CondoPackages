@@ -1,6 +1,6 @@
 # Checkpoint — Etapa 6: Entrega e cancelamento
 
-_Período: 15/11/2026 a 22/11/2026 · Estado: **concluída (aguardando confirmação final)**._
+_Período: 15/11/2026 a 22/11/2026 · Estado: **concluída** (confirmada pelo responsável em 23/11/2026)._
 
 > Nomes de código: `Delivery`/`Deliveries` (D-023). A maior parte da validação foi **por relato** do responsável, sem
 > saídas coladas, salvo onde indicado.
@@ -73,8 +73,8 @@ D-025 (itens a a g) e seus adendos (6.3, 6.4/6.5a/6.5b, 6.5c/6.5d e o de fechame
 - Duplicação `Deliver`/`Cancel` mantida; reavaliar na Etapa 7.
 - Acesso de um `Operator` só após a Etapa 8; testes do ViewModel (D-021) adiados.
 - Como corrigir uma entrega registrada por engano (pendência de negócio, D-025).
-- `ARCHITECTURE.md` e `README.md` desatualizados; `ROADMAP.md` **não foi atualizado** nesta rodada (não enviado).
-- Pacotes com versões exatas e diferentes (`Npgsql` `[10.0.3]`, `Design`/`Identity` `[10.0.15]`): alinhar antes da Etapa 9.
+- `ARCHITECTURE.md` e `README.md` desatualizados; `ROADMAP.md` atualizado em 23/11/2026.
+- ~~Pacotes com versões exatas e diferentes (`Npgsql` `[10.0.3]`, `Design`/`Identity` `[10.0.15]`)~~: **superado em 23/11/2026**; o projeto está em .NET 11 e os pacotes em `11.0.0`, sem trava (revisão do D-002).
 
 ## 7. Critérios de conclusão e estado real
 
@@ -86,7 +86,7 @@ D-025 (itens a a g) e seus adendos (6.3, 6.4/6.5a/6.5b, 6.5c/6.5d e o de fechame
 | Conflito tratado de forma compreensível | Atendido por relato (`ConflictMessage`); ramo do `xmin` sem teste, por decisão |
 | Testes para cenários válidos e inválidos | Atendido no que o D-025 (f) definiu; validação do ViewModel só manual |
 
-**Estado: concluída (aguardando confirmação final do responsável).**
+**Estado: concluída (confirmada pelo responsável em 23/11/2026).**
 
 ## 8. Próxima etapa sugerida
 

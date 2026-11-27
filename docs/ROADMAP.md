@@ -4,7 +4,7 @@ Legenda de estado: `Pendente` · `Em andamento` · `Aguardando validação` · `
 
 > Uma etapa só passa a `Concluída` depois que o responsável pelo projeto confirmar que os critérios foram atendidos.
 
-_Última atualização: 23/11/2026 (Etapa 6 confirmada; pilha em .NET 11, revisão do D-002; propostas D-026 e D-027 ainda não aprovadas)._
+_Última atualização: 27/11/2026 (Etapa 7 em andamento: 7.1 a 7.5 concluídos e 7.6a entregue; D-028 fixada; D-026 decidido só para a Etapa 7; D-027 não aprovada)._
 
 > **Pilha atual:** .NET 11 (STS) e EF Core 11 (pacotes `11.0.0`), decisão do responsável confirmada em 23/11/2026
 > (revisão do D-002 em `DECISIONS.md`). Os textos desta página que citam ".NET 10" ou pacotes `10.0.x` descrevem a época.
@@ -19,7 +19,7 @@ _Última atualização: 23/11/2026 (Etapa 6 confirmada; pilha em .NET 11, revis�
 | 4 | Cadastro de encomendas | **Concluída** (confirmada em 08/11/2026; testes automatizados adiados, D-021) | 3 |
 | 5 | Listagem, pesquisa e filtros | **Concluída** (confirmada em 12/11/2026, em grande parte por relato) | 4 |
 | 6 | Entrega e cancelamento | **Concluída** (confirmada em 23/11/2026, em grande parte por relato; ver `checkpoints/STEP-06.md`) | 5 |
-| 7 | Auditoria | **Em andamento** (7.1, decisões em discussão; nada implementado) | 6 |
+| 7 | Auditoria | **Em andamento** (7.1 a 7.5 concluídos, em grande parte por relato; 7.6a entregue; próximo: 7.6b) | 6 |
 | 8 | Gerenciamento de usuários | Pendente | 3, 7 |
 | 8B | Relatório mensal de entregas (.xlsx) | **Proposta**, a aprovar (D-027) | 5, 6 (e 7, se a exportação for auditada) |
 | 9 | Revisão de segurança e testes | Pendente | 1–8 |
@@ -135,18 +135,22 @@ _Última atualização: 23/11/2026 (Etapa 6 confirmada; pilha em .NET 11, revis�
 ### Etapa 7 — Auditoria
 - `AuditEvent`, registro de criação/entrega/cancelamento/ações administrativas, mesma transação, página restrita a administradores.
 - **Critério:** ações rastreáveis; falha de auditoria não deixa operação parcialmente persistida.
-- **Passos (propostos, a confirmar no 7.1):**
-  - 7.1 Decisões (campos do `AuditEvent`, conteúdo de `OldValues`/`NewValues`, onde o evento é montado, transação,
-    consulta, limites; discussão do D-026). **Em andamento** (proposta D-028 enviada, aguardando aprovação).
-  - 7.2a Mover a configuração das entidades para classes `IEntityTypeConfiguration<T>` (D-010), sem mudar o esquema.
-    **Proposto.**
-  - 7.2 Entidade `AuditEvent`, configuração e migração (revisada antes de aplicar).
-  - 7.3 Auditoria do `Create` (transação explícita: o `Id` só existe depois do `INSERT`).
-  - 7.4 Auditoria da entrega (mesmo `SaveChanges`). 7.5 Auditoria do cancelamento; reavaliar a duplicação
-    `Deliver`/`Cancel` ao fim do 7.5.
-  - 7.6 Página de consulta restrita ao `Admin`.
+- **Passos (D-028):**
+  - 7.1 Decisões (D-028, **Fixada** em 23/11/2026). O D-026 foi decidido para a Etapa 7 em 27/11/2026: sem
+    `DeliveryService`. **Concluído.**
+  - 7.2a Configuração das entidades em `IEntityTypeConfiguration<T>` (D-010), sem mudar o esquema. **Concluído por
+    relato.**
+  - 7.2 `AuditEvent`, `AuditAction`, `AuditEventConfiguration` e migração `AddAuditEvents` (`20261124214236`): script
+    colado e revisado, aplicada. **Concluído** (conferência no banco por relato).
+  - 7.3 Auditoria do `Create` (transação explícita, dois `SaveChanges`). **Concluído** (`SELECT` colado; prova de
+    atomicidade por relato).
+  - 7.4 Auditoria da entrega (mesmo `SaveChanges`). **Concluído** (`SELECT` colado; o `nowUtc` único foi corrigido).
+  - 7.5 Auditoria do cancelamento. **Concluído** (`SELECT` colado; `dotnet test` com 10 de 10, saída colada).
+  - 7.6 Página de consulta restrita ao `Admin`, em duas partes: **7.6a** `AuditController`, filtro, consulta e
+    ViewModels (**entregue**, `dotnet build` verde, ainda sem view); **7.6b** view e link no menu (**próximo**).
   - 7.7 Testes (consistência e falha sem gravação parcial) e fechamento (`STEP-07.md`).
-- **Estado:** Em andamento — só o 7.1 (decisões) foi iniciado; nada foi implementado.
+- **Estado:** Em andamento — 7.1 a 7.5 concluídos; 7.6a entregue; próximo: 7.6b. Ver `DECISIONS.md` (D-028, adendo de
+  27/11/2026) e `HANDOFF.md`, seção 11.
 
 ### Etapa 8 — Gerenciamento de usuários
 - Criar/gerenciar usuários, ativar/desativar, restringir papéis, impedir ausência de administrador funcional, auditar.
