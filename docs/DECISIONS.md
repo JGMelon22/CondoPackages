@@ -883,7 +883,15 @@ Registro do que foi feito nos passos 7.2a a 7.6a, com a evidência de cada um. N
 - **7.6a (27/11/2026):** `AuditController` (`[Authorize(Roles = Roles.Admin)]`, só `GET`), `AuditListFilter`,
   `AuditListItem`, `AuditListViewModel` e `AuditActionExtensions.ToLabel()`. O filtro de ação se chama **`ActionType`**, e
   não `Action`: `action` é um valor de rota no MVC e o _model binder_ o preencheria com `"Index"`. O `LEFT JOIN` com
-  `AspNetUsers` vem **depois** da paginação, com o `orderby` repetido. `dotnet build` verde (colado); ainda sem view.
+  `AspNetUsers` vem **depois** da paginação, com o `orderby` repetido. `dotnet build` verde (colado).
+- **7.6b (27/11/2026, por relato):** `Views/Audit/Index.cshtml` (formulário GET com ação e período, tabela com data em
+  Brasília, ação, encomenda, usuário, justificativa e os JSON de "Antes" e "Depois", estados vazios, paginação que
+  preserva os filtros) e o link "Auditoria" no `_Layout.cshtml`, dentro de `@if (User.IsInRole(Roles.Admin))`. Build ok,
+  listagem e filtro funcionando; commit e push feitos. **Não informados:** a paginação com mais de uma página, o período
+  inválido, o valor forjado de `actionType` e o acesso anônimo; o acesso de um `Operator` não pode ser testado ainda
+  (nenhum existe).
+- **7.7 (28/11/2026):** os testes de integração foram **declinados por ora** (ver a decisão correspondente nas revisões).
+  O fechamento da etapa (`STEP-07.md`) ainda está pendente.
 - **Esclarecido na conversa:** o interceptor do `SaveChanges` continua rejeitado (item 4); o `Add` do EF não acessa o
   banco, então `AddAsync` não é necessário com coluna `identity` no PostgreSQL.
 
@@ -1121,7 +1129,7 @@ não tinha o código novo). **Estado do D-022: implementado.**
   papel e o bootstrap seguinte falharia no `CreateAsync` (nome duplicado): sem administrador funcional. Causa informada
   pelo responsável: bloco copiado sem ajuste.
 - **Correção:** `if (!roleResult.Succeeded)`, uma linha.
-- **Estado:** correção fornecida em 23/11/2026; **aplicação, `dotnet build` e commit ainda não confirmados**. O ramo não é
+- **Estado:** correção fornecida em 23/11/2026 e **aplicada e commitada** (confirmado pelo responsável em 27/11/2026, sem saída colada). O ramo não é
   exercitável pela aplicação em execução (já existe um `Admin`, e o método sai em `admins.Count > 0`); a cobertura real
   exigiria um teste de integração com o `UserManager` (Etapa 9).
 - **Relação com a Etapa 8:** criar o usuário e atribuir o papel são duas gravações separadas; o `DeleteAsync` do bootstrap
@@ -1157,6 +1165,35 @@ não tinha o código novo). **Estado do D-022: implementado.**
   o código com o _snapshot_).
 - A partir do 7.2a isto substitui a configuração inline do D-010, que fica como histórico. **Ainda não implementado.**
 
+### Testes de integração com Testcontainers na Etapa 7: declinados por ora (28/11/2026)
+
+- **Proposta (opção A do 7.7):** `Testcontainers.PostgreSql` + `WebApplicationFactory<Program>` + NUnit, com testes do
+  controller contra PostgreSQL real: caminho feliz (`Create` e `Deliver`) e falha da auditoria (`Create`, `Deliver` e
+  `Cancel`), forçada por uma `CHECK (false) NOT VALID` em `audit_events`.
+- **Decisão do responsável (28/11/2026):** **declinar por ora**, por custo × benefício (pacotes novos, Docker ligado nos
+  testes e complexidade para um projeto de uma pessoa). O código preparado **não entra no repositório**; os pacotes
+  `Microsoft.AspNetCore.Mvc.Testing` e `Testcontainers.PostgreSql` **não** são adicionados e o `Program.cs` não ganha
+  `public partial class Program;`. O D-025 (item f, sem Testcontainers) continua valendo.
+- **O que fica sem cobertura automatizada:** a atomicidade da auditoria no `Create`, no `Deliver` e no `Cancel` (ordem dos
+  `SaveChanges` e `nowUtc` único). **Evidência existente:** a prova manual da falha no `Create` (por relato); o desenho
+  (um `SaveChanges` em `Deliver` e `Cancel`, transação explícita no `Create`); os `SELECT`s colados dos três caminhos
+  felizes; os 10 testes unitários (fábricas e guarda `RequiredId`). A prova manual da falha no `Deliver` e no `Cancel`
+  **não foi executada**.
+- **Risco aceito:** uma regressão futura na ordem dos `SaveChanges` ou no `nowUtc` passa sem alarme. Os dois bugs reais da
+  etapa (`entity_id = '0'` e o `nowUtc` duplicado) passaram pelos testes unitários e só apareceram nos `SELECT`s.
+- **Quando reabrir:** (1) Etapa 9, quando os testes de autenticação e autorização exigirem `WebApplicationFactory`;
+  (2) antes do deploy (Etapa 10); (3) ao mexer de novo no fluxo (quarta transição ou os gatilhos do D-026).
+- **Notas técnicas para quando reabrir (aprendidas no desenho):**
+  - Subir o host com ambiente `Testing`: o `UserSecretsId` do projeto Web faria os User Secrets (e a connection string de
+    desenvolvimento) sobrescreverem a do contêiner. Manter uma trava que confere a connection string antes de qualquer
+    teste.
+  - Passar a connection string com `UseSetting("ConnectionStrings:Default", ...)`, sem substituir o `DbContextOptions`
+    (perderia o `UseSnakeCaseNamingConvention`).
+  - Migrar com um contexto avulso **antes** de criar o host: o `Program.cs` roda o `IdentityBootstrap` ao subir.
+  - Forçar a falha com `ALTER TABLE audit_events ADD CONSTRAINT ... CHECK (false) NOT VALID` (removida no `TearDown`);
+    ler com `AsNoTracking`; dar `RequestServices` ao controller para o `TempData` no caminho feliz; sem paralelismo na
+    classe de testes.
+
 ---
 
 ## Decisões pendentes (a confirmar com o responsável pelo condomínio, em etapas futuras)
@@ -1184,8 +1221,8 @@ não tinha o código novo). **Estado do D-022: implementado.**
   a regra do último administrador. Hipótese a conferir na Etapa 8: `CreateAsync` e `AddToRoleAsync` são duas gravações
   separadas, então a criação precisa de transação explícita.
 - **Auditoria (D-028, 23/11/2026):**
-  - **Teste de consistência e de falha sem gravação parcial:** exige PostgreSQL real; escolher entre Testcontainers e um
-    banco de teste no Docker local (decidir no 7.7).
+  - **Teste de consistência e de falha sem gravação parcial:** exige PostgreSQL real; **declinado por ora em
+    28/11/2026** (ver a decisão sobre testes de integração); reabrir na Etapa 9 ou antes do deploy.
   - **Retenção:** `Reason`, `UserId` e os JSON do `AuditEvent` entram na política de retenção/LGPD pendente; nenhum prazo
     será inventado.
   - **Reforço no banco** (`REVOKE UPDATE, DELETE` ou trigger): avaliar na Etapa 10, quando houver um papel de banco próprio
@@ -1196,10 +1233,11 @@ não tinha o código novo). **Estado do D-022: implementado.**
   7.5); a Etapa 8 e o D-027 seguem em aberto.
 - **.NET 11 (revisão do D-002, 23/11/2026):** `dotnet-ef` 11.0.0 conferido em 24/11/2026 (resolvido); resta o suporte ao
   .NET 11 no Render (Etapa 10).
-- **Bootstrap (correção do D-019, 23/11/2026):** confirmar a aplicação do `roleResult`, o `dotnet build` e o commit.
+- ~~**Bootstrap (correção do D-019, 23/11/2026):** confirmar a aplicação do `roleResult`, o `dotnet build` e o commit.~~ **Resolvido em 27/11/2026** (aplicada e commitada, por relato).
 - **Auditoria (27/11/2026):**
   - A consulta de duplicidade de eventos (`GROUP BY ... HAVING count(*) > 1`) e o teste das duas abas com a auditoria
     ligada não foram confirmados por saída; registrar no 7.7.
-  - **7.6b:** a view e o link do menu (só `Admin`) ainda não existem; o `AuditController` já está no código, sem view, e o
-    commit deve esperar a view.
+  - ~~7.6b~~ **concluído em 27/11/2026** (view e link no menu; commit e push feitos, por relato).
   - A guarda chama-se `RequiredId` no código (o texto original dizia `RequireId`); é só nome e não bloqueia.
+- **Prova manual da falha da auditoria no `Deliver` e no `Cancel` (28/11/2026):** não executada (só a do `Create` foi
+  feita, por relato). Opcional antes de fechar a Etapa 7; se não for feita, o `STEP-07` registra "não verificada".

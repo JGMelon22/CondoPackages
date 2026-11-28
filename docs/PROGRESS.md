@@ -3,7 +3,7 @@
 Este arquivo registra o progresso **real**. Os itens "confirmados" foram **relatados pelo responsável** (sem a saída
 completa dos comandos colada na conversa), salvo quando indicado que a saída ou o conteúdo foi colado.
 
-_Última atualização: 27/11/2026_
+_Última atualização: 28/11/2026_
 
 ## Etapas concluídas e confirmadas
 
@@ -18,11 +18,11 @@ _Última atualização: 27/11/2026_
 
 ## Etapa atual
 
-**Etapa 7 — Auditoria: em andamento** (iniciada em 23/11/2026; decisões no **D-028**). **Concluídos:** 7.1 (decisões),
-7.2a, 7.2 (migração `AddAuditEvents`), 7.3, 7.4 e 7.5, em grande parte por relato (com `SELECT`s e o `dotnet test` colados,
-ver a tabela abaixo). **7.6a entregue** (`AuditController`, filtro, consulta e ViewModels; `dotnet build` verde; sem view
-e sem commit). **Próximo: 7.6b** (view e link no menu), conforme `docs/HANDOFF.md`, seção 11. `dotnet test` de
-27/11/2026: **10 de 10** (saída colada). O projeto está em **.NET 11 / EF Core 11** (revisão do D-002).
+**Etapa 7 — Auditoria: em andamento** (iniciada em 23/11/2026; decisões no **D-028**). **Concluídos, em grande parte por
+relato:** 7.1 a 7.6 (inclui a página de consulta, `Views/Audit/Index.cshtml`, e o link no menu; commit e push feitos). **7.7:**
+os testes de integração com Testcontainers foram **declinados por ora** (28/11/2026); falta o **fechamento** (`STEP-07.md` e
+a confirmação do responsável). `dotnet test` de 27/11/2026: **10 de 10** (saída colada). O projeto está em **.NET 11 /
+EF Core 11** (revisão do D-002).
 
 ## Etapa 7 — situação dos itens
 
@@ -35,9 +35,10 @@ e sem commit). **Próximo: 7.6b** (view e link no menu), conforme `docs/HANDOFF.
 | 7.4 Auditoria da entrega | Sim | **Colado:** `SELECT` do evento 3 e a diferença de 1 µs (segunda chamada a `UtcNow`; corrigido). Teste das duas abas: não confirmado por consulta |
 | 7.5 Auditoria do cancelamento | Sim | **Colado:** `SELECT` do evento 4 (três verificações verdadeiras) e `dotnet test` com 10 de 10 |
 | Ponto de decisão do D-026 | Sim | Responsável concordou em 27/11/2026: não extrair `Deliver`/`Cancel` na Etapa 7 |
-| 7.6a `AuditController`, filtro, consulta e ViewModels | Sim (5 arquivos) | `dotnet build` verde (colado, 27/11/2026); sem view e sem commit |
-| 7.6b View e link no menu | Não | Próximo |
-| 7.7 Testes e fechamento (`STEP-07.md`) | Não | — |
+| 7.6a `AuditController`, filtro, consulta e ViewModels | Sim (5 arquivos) | `dotnet build` verde (colado, 27/11/2026) |
+| 7.6b View e link no menu | Sim | Por relato (27/11): build ok, listagem e filtro funcionando; commit e push feitos |
+| 7.7 Testes de integração (Testcontainers) | Preparados e **descartados** | Declinados pelo responsável em 28/11/2026 (custo × benefício); ver o D-028, revisões |
+| 7.7 Fechamento (`STEP-07.md`) | Não | Pendente |
 
 ## Etapa 6 — situação dos itens
 
@@ -276,11 +277,12 @@ Caminhos relativos à raiz do repositório.
 - **Pendência de negócio nova (D-025):** como corrigir uma entrega registrada por engano, já que `Delivered` é estado final (ver `DECISIONS.md`, "Decisões pendentes").
 
 - **Etapa 7 (27/11/2026):**
-  - **Bootstrap:** a correção do `roleResult` em `IdentityBootstrap.cs` foi fornecida em 23/11/2026; aplicação, `build` e
-    commit **não confirmados**.
+  - ~~Bootstrap~~ **resolvido em 27/11/2026:** a correção do `roleResult` foi aplicada e commitada (por relato).
   - **Duplicidade de eventos:** a consulta `HAVING count(*) > 1` e o teste das duas abas com a auditoria ligada não foram
     confirmados por saída.
-  - **Teste de consistência (7.7):** exige PostgreSQL real; escolher entre Testcontainers e um banco de teste no Docker.
+  - **Testes de integração (7.7):** **declinados por ora** (28/11/2026). A atomicidade da auditoria fica sem teste
+    automatizado; só a falha no `Create` foi provada (por relato). A prova manual no `Deliver` e no `Cancel` não foi
+    feita. Reabrir na Etapa 9 ou antes do deploy (ver o D-028, revisões).
   - **Retenção, reforço no banco e Render com .NET 11:** ver o D-028 e as "Decisões pendentes" do `DECISIONS.md`.
   - **Quem agiu:** a página de auditoria (7.6b) mostrará o usuário (join com `AspNetUsers`); a listagem de encomendas
     continua sem essa coluna.
@@ -289,10 +291,12 @@ Caminhos relativos à raiz do repositório.
 
 ## Próxima ação
 
-1. Commitar estes documentos. Sugestão: `docs: registrar a Etapa 7 até o 7.5, o D-028 e a decisão do D-026`.
-2. Confirmar a correção do `roleResult` no `IdentityBootstrap.cs` (`dotnet build` e commit).
-3. **7.6b:** `Views/Audit/Index.cshtml` e o link "Auditoria" no `_Layout.cshtml` (só `Admin`); depois, commit do 7.6a e do
-   7.6b juntos.
-4. **7.7:** testes (consistência e falha sem gravação parcial; estratégia a decidir) e fechamento (`STEP-07.md`, com a
-   atualização do `ROADMAP.md`, `PROGRESS.md`, `HANDOFF.md` e `DECISIONS.md`).
+1. Descartar o código dos testes de integração (a pasta `Integration/`, os dois pacotes e a linha
+   `public partial class Program;`), se ainda estiver no disco.
+2. Commitar estes documentos. Sugestão: `docs: registrar o 7.6, o roleResult e a decisão de declinar os testes de integração`.
+3. **Fechar a Etapa 7:** decidir se faz a prova manual da falha da auditoria no `Deliver` e no `Cancel` (opcional) e a
+   consulta de duplicidade de eventos; então gerar o `STEP-07.md` e, com a confirmação do responsável, marcar a etapa
+   como concluída no `ROADMAP.md`.
+4. **Etapa 8 — Gerenciamento de usuários**, começando pelo 8.1 (decisões), sem implementar antes da aprovação (ver o
+   `ROADMAP.md`, o D-026 e a intenção do responsável de 21/11/2026).
 5. Pendência herdada: atualizar `docs/ARCHITECTURE.md` e `README.md`; salvar o `PROMPT.md` em `docs/PROMPT.md`.

@@ -4,7 +4,7 @@ Legenda de estado: `Pendente` · `Em andamento` · `Aguardando validação` · `
 
 > Uma etapa só passa a `Concluída` depois que o responsável pelo projeto confirmar que os critérios foram atendidos.
 
-_Última atualização: 27/11/2026 (Etapa 7 em andamento: 7.1 a 7.5 concluídos e 7.6a entregue; D-028 fixada; D-026 decidido só para a Etapa 7; D-027 não aprovada)._
+_Última atualização: 28/11/2026 (Etapa 7: 7.1 a 7.6 concluídos; testes de integração declinados por ora; falta o fechamento; D-028 fixada; D-027 não aprovada)._
 
 > **Pilha atual:** .NET 11 (STS) e EF Core 11 (pacotes `11.0.0`), decisão do responsável confirmada em 23/11/2026
 > (revisão do D-002 em `DECISIONS.md`). Os textos desta página que citam ".NET 10" ou pacotes `10.0.x` descrevem a época.
@@ -19,7 +19,7 @@ _Última atualização: 27/11/2026 (Etapa 7 em andamento: 7.1 a 7.5 concluídos 
 | 4 | Cadastro de encomendas | **Concluída** (confirmada em 08/11/2026; testes automatizados adiados, D-021) | 3 |
 | 5 | Listagem, pesquisa e filtros | **Concluída** (confirmada em 12/11/2026, em grande parte por relato) | 4 |
 | 6 | Entrega e cancelamento | **Concluída** (confirmada em 23/11/2026, em grande parte por relato; ver `checkpoints/STEP-06.md`) | 5 |
-| 7 | Auditoria | **Em andamento** (7.1 a 7.5 concluídos, em grande parte por relato; 7.6a entregue; próximo: 7.6b) | 6 |
+| 7 | Auditoria | **Em andamento** (7.1 a 7.6 concluídos, em grande parte por relato; testes de integração declinados por ora; falta o fechamento) | 6 |
 | 8 | Gerenciamento de usuários | Pendente | 3, 7 |
 | 8B | Relatório mensal de entregas (.xlsx) | **Proposta**, a aprovar (D-027) | 5, 6 (e 7, se a exportação for auditada) |
 | 9 | Revisão de segurança e testes | Pendente | 1–8 |
@@ -146,11 +146,13 @@ _Última atualização: 27/11/2026 (Etapa 7 em andamento: 7.1 a 7.5 concluídos 
     atomicidade por relato).
   - 7.4 Auditoria da entrega (mesmo `SaveChanges`). **Concluído** (`SELECT` colado; o `nowUtc` único foi corrigido).
   - 7.5 Auditoria do cancelamento. **Concluído** (`SELECT` colado; `dotnet test` com 10 de 10, saída colada).
-  - 7.6 Página de consulta restrita ao `Admin`, em duas partes: **7.6a** `AuditController`, filtro, consulta e
-    ViewModels (**entregue**, `dotnet build` verde, ainda sem view); **7.6b** view e link no menu (**próximo**).
-  - 7.7 Testes (consistência e falha sem gravação parcial) e fechamento (`STEP-07.md`).
-- **Estado:** Em andamento — 7.1 a 7.5 concluídos; 7.6a entregue; próximo: 7.6b. Ver `DECISIONS.md` (D-028, adendo de
-  27/11/2026) e `HANDOFF.md`, seção 11.
+  - 7.6 Página de consulta restrita ao `Admin`: **7.6a** `AuditController`, filtro, consulta e ViewModels e **7.6b**
+    view e link no menu. **Concluído por relato** (build ok, listagem e filtro funcionando; commit e push feitos).
+  - 7.7 Testes de consistência com PostgreSQL real (Testcontainers): **declinados por ora** (28/11/2026; ver o D-028,
+    revisões). Fechamento (`STEP-07.md`): **pendente**.
+- **Estado:** Em andamento — 7.1 a 7.6 concluídos; falta o fechamento (`STEP-07.md` e a confirmação do responsável).
+  Pendências que não bloqueiam: a prova manual da falha da auditoria no `Deliver` e no `Cancel` (só a do `Create` foi
+  feita) e a consulta de duplicidade de eventos. Ver `DECISIONS.md` (D-028) e `HANDOFF.md`, seção 11.
 
 ### Etapa 8 — Gerenciamento de usuários
 - Criar/gerenciar usuários, ativar/desativar, restringir papéis, impedir ausência de administrador funcional, auditar.
