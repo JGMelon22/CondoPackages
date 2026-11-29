@@ -13,7 +13,7 @@ public class AccountController(SignInManager<ApplicationUser> signInManager) : C
     public IActionResult Login(string? returnUrl = null)
     {
         if (User.Identity?.IsAuthenticated == true)
-            RedirectToLocal(returnUrl);
+            return RedirectToLocal(returnUrl);
 
         ViewData["ReturnUrl"] = returnUrl;
         return View(new LoginViewModel());
