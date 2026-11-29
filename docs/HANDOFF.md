@@ -1,11 +1,11 @@
 # Handoff — retomada em nova conversa
 
-_Última atualização: 28/11/2026 — Etapas 1 a 6 concluídas (a Etapa 6 foi confirmada em 23/11/2026). **A Etapa 7
-(Auditoria) está em fechamento:** 7.1 (D-028 fixada) a 7.6 concluídos, em grande parte por relato (inclui a página de
-consulta e o link no menu, só para `Admin`); os **testes de integração com Testcontainers foram declinados por ora**
-(28/11/2026); falta o fechamento (`STEP-07.md` e a confirmação do responsável). `dotnet test` de 27/11/2026: 10 de 10
-(saída colada). O projeto está em **.NET 11 / EF Core 11** (D-002 revisado em 23/11/2026). A correção do `roleResult` no
-bootstrap foi aplicada e commitada (por relato)._
+_Última atualização: 28/11/2026 — Etapas 1 a 7 concluídas (a Etapa 6 foi confirmada em 23/11/2026 e a **Etapa 7 em
+28/11/2026, com a ressalva do critério 2**: a falha da auditoria sem gravação parcial só foi provada no `Create`, por
+relato, e não tem teste automatizado). Os testes de integração com Testcontainers foram declinados por ora (D-028,
+revisões). `dotnet test` de 27/11/2026: 10 de 10 (saída colada). O projeto está em **.NET 11 / EF Core 11** (D-002
+revisado em 23/11/2026). O `ARCHITECTURE.md` foi refeito em 28/11/2026. **O próximo é a Etapa 8 (Gerenciamento de
+usuários), começando pelo 8.1 (decisões).**_
 
 > **Nomes de código (D-023):** desde 09/11/2026, `Package`/`Packages` passaram a ser `Delivery`/`Deliveries` (modelo,
 > ViewModel, controller, views e pastas). O projeto e o banco continuam `CondoPackages`/`condopackages_dev`. Este
@@ -40,7 +40,7 @@ histórico de auditoria. Foco exclusivo em encomendas.
   confirmada por mim em 08/11/2026** e a **Etapa 5 em 12/11/2026**, com os critérios atendidos por relato e sem testes
   automatizados (D-021).
 - **Etapa 6 concluída (15/11 a 22/11/2026) e confirmada em 23/11/2026:** 6.1 (D-025), 6.2, 6.3, 6.4, 6.5a a 6.5d e 6.6a a 6.6d; ver a seção 4 e `checkpoints/STEP-06.md`.
-- **Etapa 7 em andamento (D-028):** 7.1 a 7.5 concluídos; 7.6a entregue; próximo 7.6b. Ver a seção 4.
+- **Etapa 7 concluída (23/11 a 28/11/2026) e confirmada em 28/11/2026, com ressalva:** ver a seção 4 e `checkpoints/STEP-07.md`.
 - **Banco:** PostgreSQL **18.6** (Alpine) em Docker (`localhost:5432`), banco `condopackages_dev`, usuário `postgres`
   (somente desenvolvimento). Migrações aplicadas: `InitialCreate`, `AddIdentity`, `AddPackageRegistrationFields` e
   `RenamePackagesTableToDeliveries` (10/11/2026), `AddDeliveryAndCancellationFields` (15/11/2026, `20261115131647`) e `AddAuditEvents` (24/11/2026, `20261124214236`).
@@ -138,15 +138,17 @@ histórico de auditoria. Foco exclusivo em encomendas.
 **Etapas 1 a 5 concluídas.** A Etapa 4 foi confirmada por mim em 08/11/2026 e a **Etapa 5 em 12/11/2026**, ambas com o
 critério atendido em grande parte por relato e **sem testes automatizados** (D-021).
 
-**Etapa 7 — Auditoria: EM FECHAMENTO** (desde 23/11/2026; D-028). **7.1** decisões; **7.2a** configuração em classes
-`IEntityTypeConfiguration<T>` (por relato); **7.2** `AuditEvent` e migração `AddAuditEvents` (script colado e revisado;
-conferência no banco por relato); **7.3** auditoria do `Create`; **7.4** da entrega; **7.5** do cancelamento (`SELECT`s
-colados; atomicidade do `Create` por relato); **7.6** página de consulta e link no menu (por relato; commit e push
-feitos); `dotnet test` de 27/11/2026: **10 de 10** (colado). **Ponto de decisão do D-026 (27/11/2026):** sem
-`DeliveryService` nem extração de `Deliver`/`Cancel` na Etapa 7. **7.7:** os **testes de integração com Testcontainers
-foram declinados por ora** (28/11/2026; custo × benefício; ver o D-028, revisões, com as notas técnicas para quando
-reabrir). **Pendências que não bloqueiam:** a prova manual da falha da auditoria no `Deliver` e no `Cancel` (só a do
-`Create` foi feita) e a consulta de duplicidade de eventos. **Falta:** `STEP-07.md` e a confirmação do responsável.
+**Etapa 7 — Auditoria: CONCLUÍDA** (23/11 a 28/11/2026; confirmada pelo responsável em 28/11/2026, **com a ressalva do
+critério 2**). **7.1** decisões (D-028); **7.2a** configuração em classes `IEntityTypeConfiguration<T>` (por relato);
+**7.2** `AuditEvent` e migração `AddAuditEvents` (script colado e revisado; conferência no banco por relato); **7.3**
+auditoria do `Create`; **7.4** da entrega; **7.5** do cancelamento (`SELECT`s colados; atomicidade do `Create` por
+relato); **7.6** página de consulta e link no menu (por relato; commit e push feitos); `dotnet test` de 27/11/2026: **10
+de 10** (colado). **Ponto de decisão do D-026 (27/11/2026):** sem `DeliveryService` nem extração de `Deliver`/`Cancel` na
+Etapa 7. **7.7:** os **testes de integração com Testcontainers foram declinados por ora** (28/11/2026; custo × benefício;
+ver o D-028, revisões, com as notas técnicas para quando reabrir). **Ressalva:** a atomicidade da auditoria não tem teste
+automatizado; só a falha no `Create` foi provada (por relato), e a prova no `Deliver` e no `Cancel` não foi executada.
+**Pendências que não bloqueiam:** o teste das duas abas com a auditoria ligada, sem saída colada (a consulta de
+duplicidade de eventos veio vazia, por relato). Ver `checkpoints/STEP-07.md`.
 
 **Etapa 6 — Entrega e cancelamento: CONCLUÍDA** (15/11 a 22/11/2026; confirmada pelo responsável em 23/11/2026). **6.1** (decisões, **D-025**) e **6.2**
 (migração `AddDeliveryAndCancellationFields`, token `xmin`); **6.3** (entrega), **6.4** (cancelamento), **6.5a** (botões),
@@ -177,7 +179,7 @@ CondoPackages/                 # raiz do repositório local
 ├── .gitignore  LICENSE  README.md
 ├── docs/
 │   ├── ROADMAP.md  PROGRESS.md  ARCHITECTURE.md  DECISIONS.md  HANDOFF.md
-│   └── checkpoints/STEP-01.md  STEP-02.md  STEP-03.md  STEP-04.md  STEP-05.md  STEP-06.md
+│   └── checkpoints/STEP-01.md  STEP-02.md  STEP-03.md  STEP-04.md  STEP-05.md  STEP-06.md  STEP-07.md
 ├── CondoPackages.Web/         # MVC
 │   ├── Controllers/           # Home, Account, Deliveries, Audit
 │   ├── Views/                 # Home, Account, Deliveries, Shared (_Layout, _LoginPartial)
@@ -211,8 +213,8 @@ CondoPackages/                 # raiz do repositório local
 | `docs/ROADMAP.md` | Etapas, estados, critérios. |
 | `docs/PROGRESS.md` | Progresso real e pendências. |
 | `docs/DECISIONS.md` | Decisões D-001 a D-028 (com revisões) e pendências de negócio. |
-| `docs/ARCHITECTURE.md` | Arquitetura e modelo de dados (**a atualizar**: Identity e cadastro). |
-| `docs/checkpoints/STEP-01.md` a `STEP-06.md` | Registro de cada etapa. |
+| `docs/ARCHITECTURE.md` | Arquitetura e modelo de dados (refeito em 28/11/2026, Etapas 1 a 7). |
+| `docs/checkpoints/STEP-01.md` a `STEP-07.md` | Registro de cada etapa. |
 | `CondoPackages.Web/Program.cs` | Configuração da aplicação (Identity, cookie, bootstrap). |
 | `CondoPackages.Web/Data/AppDbContext.cs`, `Data/IdentityBootstrap.cs` | Camada de dados e bootstrap. |
 | `CondoPackages.Web/Controllers/DeliveriesController.cs`, `Models/Deliveries/` | Cadastro, listagem, entrega e cancelamento de encomendas. |
@@ -312,15 +314,15 @@ detecta migração vazia. Nunca apagar arquivos de migração à mão: usar `dot
   (`DeliveryDelivered`, com a diferença de 1 µs que levou à correção do `nowUtc`); o do evento 4 (`DeliveryCancelled`, com
   `same_reason`, `same_instant` e `same_user` verdadeiros); `dotnet test` com **10 de 10**; `dotnet build` do 7.6a verde. **Por relato (27/11/2026):** o 7.6b (build ok, listagem e filtro funcionando, commit e push) e a aplicação do `roleResult`.
   **Por relato:** conferência das colunas no banco, prova de atomicidade do `Create`, `DELETE` do evento com
-  `entity_id = '0'` e o 7.2a. **Não confirmada:** a consulta de duplicidade de eventos.
+  `entity_id = '0'` e o 7.2a. **Por relato:** a consulta de duplicidade de eventos veio vazia (28/11/2026).
 - **Não informados individualmente:** bloqueio por tentativas; anônimo na rota `/Deliveries/Create`; acesso de um usuário
   `Operator` (ainda não existe).
 
 ## 10. Erros conhecidos e questões em aberto
 
 - **Etapa 7 (27/11/2026):** (1) a correção do `roleResult` em `IdentityBootstrap.cs` foi aplicada e commitada (por relato);
-  (2) a consulta de duplicidade de eventos (`HAVING count(*) > 1`) e o teste das duas abas com a auditoria ligada não foram
-  confirmados por saída; (3) **os testes de integração foram declinados por ora**: a atomicidade da auditoria não tem teste
+  (2) a consulta de duplicidade de eventos (`HAVING count(*) > 1`) veio vazia (por relato, 28/11/2026); o teste das duas
+  abas com a auditoria ligada não tem saída colada; (3) **os testes de integração foram declinados por ora**: a atomicidade da auditoria não tem teste
   automatizado, só a falha no `Create` foi provada (por relato), e a prova manual no `Deliver` e no `Cancel` não foi feita;
   reabrir na Etapa 9 ou antes do deploy (D-028, revisões, com as notas técnicas); (4) a guarda chama-se `RequiredId` no
   código; (5) **lições:** o `Create` precisa de dois `SaveChanges` (o `Id` nasce no `INSERT`; com um só, o evento saiu com
@@ -344,7 +346,7 @@ detecta migração vazia. Nunca apagar arquivos de migração à mão: usar `dot
     do `site.js` é **proposital** (não é pendência).
   - **Redação (22/11/2026):** a regra "nunca `[property: ...]`" vale para atributos de **validação**; `[property: Display]`
     (rótulo) é usado e correto nos ViewModels de entrega e cancelamento.
-  - **`ARCHITECTURE.md`** continua parado na Etapa 3; atualizar em passo próprio, com `Program.cs` e `AppDbContext.cs`.
+  - ~~`ARCHITECTURE.md` parado na Etapa 3~~ **refeito em 28/11/2026.**
   - **Migrações `AddPackageRegistrationFields` e `RenamePackagesTableToDeliveries`:** carimbos de 10/11 (22:07 e 22:32)
     contra a refação datada de 09/11; conteúdo não revisado numa conversa. Conferir com
     `dotnet ef migrations script AddIdentity RenamePackagesTableToDeliveries --project CondoPackages.Web`.
@@ -396,26 +398,20 @@ detecta migração vazia. Nunca apagar arquivos de migração à mão: usar `dot
   máquina local.
 - Página `Privacy` do template ainda em inglês e sem conteúdo real.
 - Em aberto (futuro): retenção de dados/LGPD, backup e plano de hospedagem.
-- Pendências herdadas: salvar o `PROMPT.md` em `docs/PROMPT.md`; atualizar `README.md` e `docs/ARCHITECTURE.md`.
+- Pendências herdadas: salvar o `PROMPT.md` em `docs/PROMPT.md` (com uma nota de vigência no topo); atualizar `README.md`.
 
 ## 11. Próxima tarefa concreta
 
 1. **Etapa 6 — concluída e confirmada (23/11/2026).** Nada a fazer.
-2. **Etapa 7 — Auditoria (em fechamento).** Concluídos por relato: 7.1 (D-028) a 7.6 (consulta e link no menu, só
-   `Admin`; commit e push feitos). **7.7:** testes de integração **declinados por ora** (28/11/2026). **Próximo:** (a)
-   confirmar se o responsável quer a prova manual da falha da auditoria no `Deliver` e no `Cancel` (3 minutos cada,
-   trocando temporariamente o `EntityId` do evento por 51 caracteres e desfazendo) e a consulta de duplicidade de eventos;
-   (b) gerar o `STEP-07.md`; (c) com a confirmação do responsável, marcar a Etapa 7 como concluída e atualizar o
-   `ROADMAP.md`, o `PROGRESS.md`, o `HANDOFF.md` e o `DECISIONS.md`. D-026: sem `DeliveryService` na Etapa 7 (decidido em
-   27/11/2026).
-3. **Etapa 8:** contas dos porteiros criadas só pelo `Admin` (intenção do responsável, 21/11/2026). **Etapa 8B (proposta,
+2. **Etapa 7 — concluída e confirmada (28/11/2026), com a ressalva do critério 2.** Nada a fazer.
+3. **Próximo — Etapa 8:** contas dos porteiros criadas só pelo `Admin` (intenção do responsável, 21/11/2026). **Etapa 8B (proposta,
    não aprovada):** relatório mensal em `.xlsx` (D-027; pergunta do critério do mês sem resposta).
 4. Em passos pequenos, parando ao final de cada um. Toda mudança de modelo gera uma migração **revisada antes de aplicar**.
 
 ## 12. Como continuar em uma conversa nova
 
-1. Enviar ao assistente (**limite de 20 anexos**; este conjunto basta para fechar a Etapa 7 e começar a Etapa 8):
-   `PROMPT.md`, `HANDOFF.md`, `DECISIONS.md`, `PROGRESS.md`, `ROADMAP.md`, `STEP-06.md`,
+1. Enviar ao assistente (**limite de 20 anexos**; este conjunto basta para o 8.1 (decisões da Etapa 8)):
+   `PROMPT.md`, `HANDOFF.md`, `DECISIONS.md`, `PROGRESS.md`, `ROADMAP.md`, `ARCHITECTURE.md`, `STEP-07.md`,
    `CondoPackages.Web/CondoPackages.Web.csproj`, `Program.cs`, `Data/IdentityBootstrap.cs`, `Data/AppDbContext.cs`,
    `Controllers/AccountController.cs`, `Controllers/AuditController.cs`, `Models/Audit/AuditEvent.cs`,
    `Views/Shared/_Layout.cshtml`, `Views/Shared/_LoginPartial.cshtml` e os arquivos de `Models/Users/`
@@ -424,7 +420,7 @@ detecta migração vazia. Nunca apagar arquivos de migração à mão: usar `dot
    `site.js`, `Delivery.cs` e os testes.
 2. Pedir que leia o estado documentado, identifique a próxima tarefa, **não repita as Etapas 1 a 6** e destaque qualquer
    contradição entre os documentos e o código enviado.
-3. Mensagem sugerida: "Leia o PROMPT.md e o HANDOFF.md. As Etapas 1 a 6 estão concluídas e a Etapa 7 (Auditoria) está em fechamento: 7.1 a 7.6 concluídos e os testes de integração declinados por ora. Siga a seção 11 e o PROGRESS.md (Próxima ação): comece pelo fechamento da Etapa 7 e, depois da minha confirmação, pelo 8.1 (decisões do gerenciamento de usuários), sem implementar nada antes da minha aprovação. Destaque as contradições entre os documentos e o código e avance em passos pequenos, parando ao final de cada passo para minha confirmação. O D-027 é proposta não aprovada: não a implemente. Sempre que precisar de arquivos meus, diga explicitamente quais anexar (limite de 20)
+3. Mensagem sugerida: "Leia o PROMPT.md e o HANDOFF.md. As Etapas 1 a 7 estão concluídas (a Etapa 7 foi confirmada em 28/11/2026, com a ressalva do critério 2). Siga a seção 11 e o PROGRESS.md (Próxima ação): comece pelo 8.1 (decisões do gerenciamento de usuários), sem implementar nada antes da minha aprovação. Destaque as contradições entre os documentos e o código e avance em passos pequenos, parando ao final de cada passo para minha confirmação. O D-027 é proposta não aprovada: não a implemente. Sempre que precisar de arquivos meus, diga explicitamente quais anexar (limite de 20)
    e quais devo colar como bloco de código."
 4. Nunca enviar senhas, tokens ou strings de conexão reais.
 5. **Regra combinada com o responsável:** em toda retomada, o assistente diz **explicitamente** (a) o texto a colar na

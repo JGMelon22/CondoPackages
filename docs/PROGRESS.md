@@ -15,14 +15,14 @@ _Última atualização: 28/11/2026_
   `checkpoints/STEP-05.md`).
 - **Etapa 6 — Entrega e cancelamento** (confirmada em 23/11/2026, em grande parte por relato; ver
   `checkpoints/STEP-06.md`).
+- **Etapa 7 — Auditoria** (confirmada em 28/11/2026, em grande parte por relato, **com a ressalva do critério 2**; ver
+  `checkpoints/STEP-07.md`).
 
 ## Etapa atual
 
-**Etapa 7 — Auditoria: em andamento** (iniciada em 23/11/2026; decisões no **D-028**). **Concluídos, em grande parte por
-relato:** 7.1 a 7.6 (inclui a página de consulta, `Views/Audit/Index.cshtml`, e o link no menu; commit e push feitos). **7.7:**
-os testes de integração com Testcontainers foram **declinados por ora** (28/11/2026); falta o **fechamento** (`STEP-07.md` e
-a confirmação do responsável). `dotnet test` de 27/11/2026: **10 de 10** (saída colada). O projeto está em **.NET 11 /
-EF Core 11** (revisão do D-002).
+**Etapa 8 — Gerenciamento de usuários: pendente** (é a próxima; começar pelo 8.1, decisões, sem implementar antes da
+aprovação). A Etapa 7 foi confirmada em 28/11/2026, com a ressalva do critério 2. `dotnet test` de 27/11/2026: **10 de
+10** (saída colada). O projeto está em **.NET 11 / EF Core 11** (revisão do D-002).
 
 ## Etapa 7 — situação dos itens
 
@@ -38,7 +38,7 @@ EF Core 11** (revisão do D-002).
 | 7.6a `AuditController`, filtro, consulta e ViewModels | Sim (5 arquivos) | `dotnet build` verde (colado, 27/11/2026) |
 | 7.6b View e link no menu | Sim | Por relato (27/11): build ok, listagem e filtro funcionando; commit e push feitos |
 | 7.7 Testes de integração (Testcontainers) | Preparados e **descartados** | Declinados pelo responsável em 28/11/2026 (custo × benefício); ver o D-028, revisões |
-| 7.7 Fechamento (`STEP-07.md`) | Não | Pendente |
+| 7.7 Fechamento (`STEP-07.md`) | Sim | Etapa confirmada pelo responsável em 28/11/2026, com a ressalva do critério 2 |
 
 ## Etapa 6 — situação dos itens
 
@@ -231,8 +231,7 @@ Caminhos relativos à raiz do repositório.
   - **Resolvidos no 6.6c (22/11/2026, por relato):** `GET Cancel` com `AsNoTracking`; `POST Cancel` alinhado ao `POST Deliver`
     (mensagem da exceção e `SetDeliverySummary(id, ...)`); `;` final no `site.js`. O comentário simplificado é proposital.
   - **Redação:** "nunca `[property: ...]`" vale só para atributos de **validação**; `[property: Display]` (rótulo) é correto.
-  - **`docs/ARCHITECTURE.md`** continua parado na Etapa 3 (`Package`, pacotes `[10.0.3]`, sem `Deliveries`); atualizar em
-    passo próprio, com `Program.cs` e `AppDbContext.cs` à vista.
+  - ~~`docs/ARCHITECTURE.md` parado na Etapa 3~~ **refeito em 28/11/2026** (Etapas 1 a 7).
 - **Pedido do responsável (acréscimo ao plano), decidido em 21/11/2026 (6.5d, opção (a)):** a listagem passa a mostrar
   **quem retirou** (`CollectedByName`, uma coluna, sem join). O funcionário que registrou ou entregou (join com
   `AspNetUsers`) fica para as Etapas 7 e 8, quando cada porteiro tiver conta própria. O botão "Editar" **não** está no
@@ -278,8 +277,8 @@ Caminhos relativos à raiz do repositório.
 
 - **Etapa 7 (27/11/2026):**
   - ~~Bootstrap~~ **resolvido em 27/11/2026:** a correção do `roleResult` foi aplicada e commitada (por relato).
-  - **Duplicidade de eventos:** a consulta `HAVING count(*) > 1` e o teste das duas abas com a auditoria ligada não foram
-    confirmados por saída.
+  - **Duplicidade de eventos:** a consulta `HAVING count(*) > 1` **veio vazia em 28/11/2026** (por relato); o teste das
+    duas abas com a auditoria ligada continua sem saída colada.
   - **Testes de integração (7.7):** **declinados por ora** (28/11/2026). A atomicidade da auditoria fica sem teste
     automatizado; só a falha no `Create` foi provada (por relato). A prova manual no `Deliver` e no `Cancel` não foi
     feita. Reabrir na Etapa 9 ou antes do deploy (ver o D-028, revisões).
@@ -291,12 +290,10 @@ Caminhos relativos à raiz do repositório.
 
 ## Próxima ação
 
-1. Descartar o código dos testes de integração (a pasta `Integration/`, os dois pacotes e a linha
-   `public partial class Program;`), se ainda estiver no disco.
-2. Commitar estes documentos. Sugestão: `docs: registrar o 7.6, o roleResult e a decisão de declinar os testes de integração`.
-3. **Fechar a Etapa 7:** decidir se faz a prova manual da falha da auditoria no `Deliver` e no `Cancel` (opcional) e a
-   consulta de duplicidade de eventos; então gerar o `STEP-07.md` e, com a confirmação do responsável, marcar a etapa
-   como concluída no `ROADMAP.md`.
-4. **Etapa 8 — Gerenciamento de usuários**, começando pelo 8.1 (decisões), sem implementar antes da aprovação (ver o
-   `ROADMAP.md`, o D-026 e a intenção do responsável de 21/11/2026).
-5. Pendência herdada: atualizar `docs/ARCHITECTURE.md` e `README.md`; salvar o `PROMPT.md` em `docs/PROMPT.md`.
+1. Commitar os documentos desta rodada. Sugestão: `docs: confirmar a Etapa 7, refazer o ARCHITECTURE e registrar o STEP-07`.
+2. **Etapa 8 — Gerenciamento de usuários**, começando pelo 8.1 (decisões), sem implementar antes da aprovação. Pontos
+   em aberto (ver "Decisões pendentes" em `DECISIONS.md`): se o `Admin` cria também outros `Admin`, senha inicial e
+   troca no primeiro acesso, desativação e regra do último administrador. Considerar o `UserAdministrationService` (D-026,
+   proposta) e que criar usuário e atribuir papel são duas gravações (a lição do `roleResult`).
+3. Pendências herdadas: atualizar `README.md`; salvar o `PROMPT.md` em `docs/PROMPT.md`, com uma nota de vigência no topo
+   (stack em .NET 11 e testes de integração declinados).

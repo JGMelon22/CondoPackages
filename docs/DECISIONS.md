@@ -891,7 +891,7 @@ Registro do que foi feito nos passos 7.2a a 7.6a, com a evidência de cada um. N
   inválido, o valor forjado de `actionType` e o acesso anônimo; o acesso de um `Operator` não pode ser testado ainda
   (nenhum existe).
 - **7.7 (28/11/2026):** os testes de integração foram **declinados por ora** (ver a decisão correspondente nas revisões).
-  O fechamento da etapa (`STEP-07.md`) ainda está pendente.
+  O fechamento (`STEP-07.md`) foi concluído e a etapa confirmada em 28/11/2026, com a ressalva do critério 2.
 - **Esclarecido na conversa:** o interceptor do `SaveChanges` continua rejeitado (item 4); o `Add` do EF não acessa o
   banco, então `AddAsync` não é necessário com coluna `identity` no PostgreSQL.
 
@@ -1194,6 +1194,23 @@ não tinha o código novo). **Estado do D-022: implementado.**
     ler com `AsNoTracking`; dar `RequestServices` ao controller para o `TempData` no caminho feliz; sem paralelismo na
     classe de testes.
 
+### Confirmação da Etapa 7 (28/11/2026)
+
+- **Confirmação:** o responsável confirmou a Etapa 7 em 28/11/2026, em grande parte por relato e **com a ressalva do critério
+  2** (falha de auditoria sem gravação parcial): atendido por desenho e provado por falha forçada só no `Create`, sem
+  teste automatizado. O `checkpoints/STEP-07.md` registra a evidência e o que não foi executado.
+- **Desvio em relação ao PROMPT, seção 12:** a lista de testes inclui "consistência transacional entre alteração de
+  negócio e auditoria" e "falha de auditoria sem persistência parcial da operação". O texto manda preferir um PostgreSQL
+  de teste isolado ("Testcontainers se for viável, ou outra estratégia documentada") e não introduzir infraestrutura
+  desproporcional. Com os testes de integração declinados, a "estratégia documentada" é a evidência manual, o desenho e os
+  `SELECT`s colados, e esses dois itens ficam **sem teste automatizado**. Aceito pelo responsável.
+- **`PROMPT.md`:** a versão enviada em 28/11/2026 é idêntica à anterior. Ela diz "ASP.NET Core 10" (a pilha agora é .NET
+  11, revisão do D-002). Recomenda-se uma nota de vigência no topo, sem alterar o corpo.
+- **`ARCHITECTURE.md`:** refeito em 28/11/2026 (estava parado na Etapa 3). Corrigiu também o pipeline: o `Program.cs` não
+  chama `UseAuthentication()` explicitamente, ao contrário do que o documento antigo afirmava.
+- **Nota técnica para os testes de integração, se voltarem:** o PostgreSQL de desenvolvimento é a versão 18.x (Alpine); a
+  imagem do contêiner de teste deve ser alinhada a ela (a proposta de 28/11 usava `postgres:17-alpine`).
+
 ---
 
 ## Decisões pendentes (a confirmar com o responsável pelo condomínio, em etapas futuras)
@@ -1235,9 +1252,9 @@ não tinha o código novo). **Estado do D-022: implementado.**
   .NET 11 no Render (Etapa 10).
 - ~~**Bootstrap (correção do D-019, 23/11/2026):** confirmar a aplicação do `roleResult`, o `dotnet build` e o commit.~~ **Resolvido em 27/11/2026** (aplicada e commitada, por relato).
 - **Auditoria (27/11/2026):**
-  - A consulta de duplicidade de eventos (`GROUP BY ... HAVING count(*) > 1`) e o teste das duas abas com a auditoria
-    ligada não foram confirmados por saída; registrar no 7.7.
+  - A consulta de duplicidade de eventos (`GROUP BY ... HAVING count(*) > 1`) **veio vazia em 28/11/2026** (por relato);
+    o teste das duas abas com a auditoria ligada continua sem saída colada.
   - ~~7.6b~~ **concluído em 27/11/2026** (view e link no menu; commit e push feitos, por relato).
   - A guarda chama-se `RequiredId` no código (o texto original dizia `RequireId`); é só nome e não bloqueia.
 - **Prova manual da falha da auditoria no `Deliver` e no `Cancel` (28/11/2026):** não executada (só a do `Create` foi
-  feita, por relato). Opcional antes de fechar a Etapa 7; se não for feita, o `STEP-07` registra "não verificada".
+  feita, por relato). A Etapa 7 foi **confirmada sem essa prova** (28/11/2026); o `STEP-07` registra "não verificada".

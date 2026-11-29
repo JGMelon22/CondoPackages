@@ -1,6 +1,6 @@
 # Checkpoint — Etapa 7: Auditoria
 
-_Período: 23/11/2026 a 28/11/2026 · Estado: **concluída, com a ressalva do critério 2** (aguardando confirmação final do responsável)._
+_Período: 23/11/2026 a 28/11/2026 · Estado: **concluída, com a ressalva do critério 2** (confirmada pelo responsável em 28/11/2026)._
 
 > A maior parte da validação foi **por relato** do responsável. Ficam indicadas as saídas coladas na conversa
 > (script da migração, `SELECT`s, `dotnet test`, `dotnet build`) e o que não foi executado.
@@ -44,7 +44,7 @@ a classe de testes `AuditEventsTest` em `CondoPackages.Tests/`; `docs/checkpoint
 
 Alterados: `Data/AppDbContext.cs`, `Controllers/DeliveriesController.cs`, `Migrations/AppDbContextModelSnapshot.cs`,
 `Views/Shared/_Layout.cshtml`, `Data/IdentityBootstrap.cs`, `docs/ROADMAP.md`, `docs/DECISIONS.md`, `docs/PROGRESS.md`,
-`docs/HANDOFF.md`, `docs/checkpoints/STEP-06.md`. (Caminhos de código relativos a `CondoPackages.Web/`, exceto os testes.)
+`docs/HANDOFF.md`, `docs/ARCHITECTURE.md` (refeito), `docs/checkpoints/STEP-06.md`. (Caminhos de código relativos a `CondoPackages.Web/`, exceto os testes.)
 
 ## 4. Decisões tomadas
 
@@ -100,7 +100,7 @@ Alterados: `Data/AppDbContext.cs`, `Controllers/DeliveriesController.cs`, `Migra
 - A listagem de encomendas continua sem a coluna "registrado por/entregue por"; a página de auditoria mostra quem agiu.
 - Duplicação `Deliver`/`Cancel` mantida (D-026), com gatilhos para reabrir.
 - A guarda chama-se `RequiredId` no código (o texto original dizia `RequireId`); só o nome.
-- `ARCHITECTURE.md` e `README.md` desatualizados; salvar o `PROMPT.md` em `docs/PROMPT.md`.
+- `ARCHITECTURE.md` refeito em 28/11/2026; `README.md` ainda desatualizado; salvar o `PROMPT.md` em `docs/PROMPT.md`, com uma nota de vigência no topo (stack em .NET 11; testes de integração declinados).
 
 ## 7. Critérios de conclusão e estado real
 
@@ -112,7 +112,7 @@ Alterados: `Data/AppDbContext.cs`, `Controllers/DeliveriesController.cs`, `Migra
 | Consulta restrita a administradores | Atendido no servidor (`[Authorize(Roles = Roles.Admin)]`); link só para `Admin`; o acesso negado de `Operator` não pôde ser testado |
 | Consulta paginada no banco | Atendido no código; paginação com mais de uma página não informada |
 
-**Estado: concluída, com a ressalva do critério 2 (aguardando confirmação final do responsável).**
+**Estado: concluída, com a ressalva do critério 2 (confirmada pelo responsável em 28/11/2026).**
 
 ## 8. Próxima etapa sugerida
 
