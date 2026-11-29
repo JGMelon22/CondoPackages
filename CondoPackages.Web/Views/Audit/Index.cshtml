@@ -32,6 +32,16 @@
         };
     }
 
+    private static string TargetLabel(AuditListItem item)
+    {
+        return item.EntityType switch
+        {
+            "Delivery" => $"Encomenda #{item.EntityId}",
+            "User" => "Usuário",
+            _ => $"{item.EntityType} #{item.EntityId}"
+        };
+    }
+
 }
 
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -98,7 +108,7 @@ else
             <tr>
                 <th scope="col">Data e hora (Brasília)</th>
                 <th scope="col">Ação</th>
-                <th scope="col">Encomenda</th>
+                <th scope="col">Alvo</th>
                 <th scope="col">Usuário</th>
                 <th scope="col">Justificativa</th>
                 <th scope="col">Detalhes</th>
@@ -110,7 +120,7 @@ else
                 <tr>
                     <td class="text-nowrap">@CondominiumTime.ToLocal(item.OccurredAtUtc).ToString("dd/MM/yyyy HH:mm:ss", CultureInfo.InvariantCulture)</td>
                     <td><span class="badge @BadgeClass(item.Action)">@item.Action.ToLabel()</span></td>
-                    <td>#@item.EntityId</td>
+                    <td>#@item.@TargetLabel(item)</td>
                     <td>@(item.UserName ?? "—")</td>
                     <td>@item.Reason</td>
                     <td class="small">
