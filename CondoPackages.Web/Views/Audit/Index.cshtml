@@ -36,8 +36,8 @@
     {
         return item.EntityType switch
         {
-            "Delivery" => $"Encomenda #{item.EntityId}",
-            "User" => "Usuário",
+            AuditEntityTypes.Delivery => $"Encomenda #{item.EntityId}",
+            AuditEntityTypes.User => "Usuário",
             _ => $"{item.EntityType} #{item.EntityId}"
         };
     }

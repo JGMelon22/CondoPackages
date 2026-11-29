@@ -1,0 +1,7 @@
+namespace CondoPackages.Web.Models.Audit;
+
+public static class AuditEntityTypes
+{
+    public const string Delivery = "Delivery";
+    public const string User = "User";
+}

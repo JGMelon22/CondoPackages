@@ -6,8 +6,6 @@ namespace CondoPackages.Web.Models.Audit;
 
 public class AuditEvent
 {
-    private const string DeliveryEntityType = "Delivery";
-
     public long Id { get; set; }
     public DateTime OccurredAtUtc { get; set; }
     public string? UserId { get; set; }
@@ -27,7 +25,7 @@ public class AuditEvent
             OccurredAtUtc = nowUtc,
             UserId = userId,
             Action = AuditAction.DeliveryCreated,
-            EntityType = DeliveryEntityType,
+            EntityType = AuditEntityTypes.Delivery,
             EntityId = delivery.Id.ToString(CultureInfo.InvariantCulture),
             NewValues = JsonSerializer.Serialize(new
             {
@@ -40,10 +38,35 @@ public class AuditEvent
     public static AuditEvent ForDeliveryDelivered(Delivery delivery, string userId, DateTime nowUtc)
         => ForStatusChange(delivery, userId, nowUtc, AuditAction.DeliveryDelivered, DeliveryStatus.Pending,
             DeliveryStatus.Delivered, null);
-    
+
     public static AuditEvent ForDeliveryCancelled(Delivery delivery, string userId, DateTime nowUtc, string reason)
-        => ForStatusChange(delivery, userId, nowUtc, AuditAction.DeliveryCancelled, DeliveryStatus.Pending, DeliveryStatus.Cancelled, reason);
-    
+        => ForStatusChange(delivery, userId, nowUtc, AuditAction.DeliveryCancelled, DeliveryStatus.Pending,
+            DeliveryStatus.Cancelled, reason);
+
+    public static AuditEvent ForUserCreated(string userId, string targetUserId, DateTime nowUtc, string role)
+        => ForUser(userId, targetUserId, nowUtc, AuditAction.UserCreated,
+            null,
+            JsonSerializer.Serialize(new { role, active = true }));
+
+    public static AuditEvent ForUserDeactivated(string userId, string targetUserId, DateTime nowUtc)
+        => ForUser(userId, targetUserId, nowUtc, AuditAction.UserDeactivated,
+            JsonSerializer.Serialize(new { active = true }),
+            JsonSerializer.Serialize(new { active = false }));
+
+    public static AuditEvent ForUserReactivated(string userId, string targetUserId, DateTime nowUtc)
+        => ForUser(userId, targetUserId, nowUtc, AuditAction.UserReactivated,
+            JsonSerializer.Serialize(new { active = false }),
+            JsonSerializer.Serialize(new { active = true }));
+
+    public static AuditEvent ForUserRoleChanged(string userId, string targetUserId, DateTime nowUtc,
+        string oldRole, string newRole)
+        => ForUser(userId, targetUserId, nowUtc, AuditAction.UserRoleChanged,
+            JsonSerializer.Serialize(new { role = oldRole }),
+            JsonSerializer.Serialize(new { role = newRole }));
+
+    public static AuditEvent ForUserPasswordReset(string userId, string targetUserId, DateTime nowUtc)
+        => ForUser(userId, targetUserId, nowUtc, AuditAction.UserPasswordReset, null, null);
+
     private static AuditEvent ForStatusChange(Delivery delivery, string userId, DateTime nowUtc,
         AuditAction action, DeliveryStatus from, DeliveryStatus to, string? reason)
     {
@@ -54,11 +77,28 @@ public class AuditEvent
             OccurredAtUtc = nowUtc,
             UserId = userId,
             Action = action,
-            EntityType = DeliveryEntityType,
+            EntityType = AuditEntityTypes.Delivery,
             EntityId = delivery.Id.ToString(CultureInfo.InvariantCulture),
             OldValues = JsonSerializer.Serialize(new { status = from.ToString() }),
             NewValues = JsonSerializer.Serialize(new { status = to.ToString() }),
             Reason = reason
+        };
+    }
+
+    private static AuditEvent ForUser(string userId, string targetUserId, DateTime nowUtc,
+        AuditAction action, string? oldValues, string? newValues)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(targetUserId);
+
+        return new AuditEvent
+        {
+            OccurredAtUtc = nowUtc,
+            UserId = userId,
+            Action = action,
+            EntityType = AuditEntityTypes.User,
+            EntityId = targetUserId,
+            OldValues = oldValues,
+            NewValues = newValues
         };
     }
 

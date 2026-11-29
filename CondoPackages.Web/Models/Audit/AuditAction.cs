@@ -4,5 +4,10 @@ public enum AuditAction
 {
     DeliveryCreated,
     DeliveryDelivered,
-    DeliveryCancelled
+    DeliveryCancelled,
+    UserCreated,
+    UserDeactivated,
+    UserReactivated,
+    UserRoleChanged,
+    UserPasswordReset
 }

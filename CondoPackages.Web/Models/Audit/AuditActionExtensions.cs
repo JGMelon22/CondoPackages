@@ -6,8 +6,13 @@ public static class AuditActionExtensions
         => action switch
         {
             AuditAction.DeliveryCreated => "Encomenda registrada",
-            AuditAction.DeliveryDelivered => "Entregada registrada",
+            AuditAction.DeliveryDelivered => "Encomenda entregue",
             AuditAction.DeliveryCancelled => "Encomenda cancelada",
+            AuditAction.UserCreated => "Usuário criado",
+            AuditAction.UserDeactivated => "Usuário desativado",
+            AuditAction.UserReactivated => "Usuário reativado",
+            AuditAction.UserRoleChanged => "Papel alterado",
+            AuditAction.UserPasswordReset => "Senha redefinida",
             _ => action.ToString()
         };
 }
