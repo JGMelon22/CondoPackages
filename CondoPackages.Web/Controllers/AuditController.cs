@@ -20,7 +20,7 @@ public class AuditController(AppDbContext dbContext) : Controller
         var invalidPeriod = filter.From > filter.To;
 
         if (invalidPeriod)
-            ModelState.AddModelError(string.Empty, "A data final não pode ser anterior à dara inicial.");
+            ModelState.AddModelError(string.Empty, "A data final não pode ser anterior à data inicial.");
 
         var query = ApplyFilter(dbContext.AuditEvents.AsNoTracking(), filter, !invalidPeriod);
 
