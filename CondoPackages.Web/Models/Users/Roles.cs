@@ -6,4 +6,6 @@ public static class Roles
     public const string Operator = "Operator";
 
     public const string OperatorOrAdmin = Operator + "," + Admin;
+
+    public static IReadOnlyCollection<string> Assignable { get; } = [Admin, Operator];
 }

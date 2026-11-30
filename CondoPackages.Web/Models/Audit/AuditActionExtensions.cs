@@ -3,7 +3,8 @@ namespace CondoPackages.Web.Models.Audit;
 public static class AuditActionExtensions
 {
     public static string ToLabel(this AuditAction action)
-        => action switch
+    {
+        return action switch
         {
             AuditAction.DeliveryCreated => "Encomenda registrada",
             AuditAction.DeliveryDelivered => "Encomenda entregue",
@@ -15,4 +16,5 @@ public static class AuditActionExtensions
             AuditAction.UserPasswordReset => "Senha redefinida",
             _ => action.ToString()
         };
+    }
 }

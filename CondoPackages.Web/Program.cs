@@ -1,5 +1,6 @@
 using CondoPackages.Web.Data;
 using CondoPackages.Web.Models.Users;
+using CondoPackages.Web.Services.Users;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -19,6 +20,8 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
         options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
     })
     .AddEntityFrameworkStores<AppDbContext>();
+
+builder.Services.AddScoped<UserAdministrationService>();
 
 builder.Services.ConfigureApplicationCookie(options =>
 {

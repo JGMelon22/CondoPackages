@@ -82,7 +82,7 @@ public class DeliveriesController(AppDbContext dbContext) : Controller
                      ?? throw new InvalidOperationException("Usuário autenticado sem identificador.");
 
         var nowUtc = DateTime.UtcNow;
-        
+
         var delivery = new Delivery
         {
             Apartment = model.Apartment.Trim(),
@@ -96,15 +96,15 @@ public class DeliveriesController(AppDbContext dbContext) : Controller
         };
 
         await using var transaction = await dbContext.Database.BeginTransactionAsync();
-        
+
         dbContext.Deliveries.Add(delivery);
         await dbContext.SaveChangesAsync();
-        
+
         dbContext.AuditEvents.Add(AuditEvent.ForDeliveryCreated(delivery, userId, nowUtc));
         await dbContext.SaveChangesAsync();
-        
+
         await transaction.CommitAsync();
-        
+
         TempData["Success"] = "Encomenda registrada com sucesso.";
         return RedirectToAction(nameof(Create));
     }
@@ -151,7 +151,7 @@ public class DeliveriesController(AppDbContext dbContext) : Controller
                      ?? throw new InvalidOperationException("Usuário autenticado sem identificador.");
 
         var nowUtc = DateTime.UtcNow;
-        
+
         if (!delivery.TryMarkAsDelivered(model.CollectedByName.Trim(), userId, nowUtc))
         {
             TempData["Error"] = ConflictMessage;
@@ -159,7 +159,7 @@ public class DeliveriesController(AppDbContext dbContext) : Controller
         }
 
         dbContext.AuditEvents.Add(AuditEvent.ForDeliveryDelivered(delivery, userId, nowUtc));
-        
+
         try
         {
             await dbContext.SaveChangesAsync();
@@ -217,7 +217,7 @@ public class DeliveriesController(AppDbContext dbContext) : Controller
 
         var nowUtc = DateTime.UtcNow;
         var reason = model.CancellationReason.Trim();
-        
+
         if (!delivery.TryCancel(reason, userId, nowUtc))
         {
             TempData["Error"] = ConflictMessage;
@@ -225,7 +225,7 @@ public class DeliveriesController(AppDbContext dbContext) : Controller
         }
 
         dbContext.AuditEvents.Add(AuditEvent.ForDeliveryCancelled(delivery, userId, nowUtc, reason));
-        
+
         try
         {
             await dbContext.SaveChangesAsync();
