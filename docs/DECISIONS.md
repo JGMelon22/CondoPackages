@@ -711,6 +711,9 @@ Seis colunas **anuláveis** na própria tabela `deliveries`, sem propriedades de
   fim do 7.5; o `TimeProvider` fica adiado até existir um service que leia o relógio. O `UserAdministrationService`
   (Etapa 8) e o `MonthlyDeliveryReportService` (D-027) seguem em aberto, e a proposta como um todo **continua não
   aprovada**. Ver a "Decisão sobre o D-026 na Etapa 7" nas revisões e o D-028.
+- **Atualização (29/11/2026):** aprovada **somente** a parte da Etapa 8, `UserAdministrationService` (D-029, item 7 e
+  adendo), como classe concreta, sem interface e sem `TimeProvider`. O restante do D-026 (inclusive o `TimeProvider`, o
+  `DeliveryService` e a extração de `Deliver`/`Cancel`) e o D-027 seguem como **proposta não aprovada**.
 
 ## D-027 — Relatório mensal de entregas em `.xlsx` com ClosedXML (**Proposta**, mudança de escopo)
 
@@ -861,7 +864,8 @@ Registro do que foi feito nos passos 7.2a a 7.6a, com a evidência de cada um. N
 
 - **7.2a (por relato, conversa anterior):** `Data/Configurations/DeliveryConfiguration.cs` e `AppDbContext` com
   `ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly)` depois do `base.OnModelCreating`. O script do 7.2 não
-  trouxe nenhum `ALTER` fora de `audit_events`, o que confirma que o esquema não mudou.
+  trouxe nenhum `ALTER` fora de `audit_events`, o que confirma que o esquema não mudou. _(Corrigido em 29/11/2026: o
+  código usa `ApplyConfiguration(new ...)` uma a uma, e não `ApplyConfigurationsFromAssembly`; ver a revisão do D-010.)_
 - **7.2 (24/11/2026):** `AuditAction`, `AuditEvent`, `AuditEventConfiguration` e a migração `AddAuditEvents`
   (`20261124214236`). **Script colado e revisado** antes de aplicar: `audit_events` com `id bigint` (identity),
   `occurred_at_utc timestamptz`, `user_id text` (o EF copia o tipo da chave de `AspNetUsers`), `action`, `entity_type` e
@@ -894,6 +898,258 @@ Registro do que foi feito nos passos 7.2a a 7.6a, com a evidência de cada um. N
   O fechamento (`STEP-07.md`) foi concluído e a etapa confirmada em 28/11/2026, com a ressalva do critério 2.
 - **Esclarecido na conversa:** o interceptor do `SaveChanges` continua rejeitado (item 4); o `Add` do EF não acessa o
   banco, então `AddAsync` não é necessário com coluna `identity` no PostgreSQL.
+
+## D-029 — Gerenciamento de usuários (Etapa 8): escopo, papéis, senha, desativação, último administrador, auditoria e orquestração
+
+- **Data/etapa:** 29/11/2026 — Etapa 8, passo 8.1. **Estado:** **Fixada** (itens 1 a 9 aprovados pelo responsável em
+  29/11/2026, na conversa: "Aprovo"). A implementação segue em passos pequenos (ver "Passos da Etapa 8" e "Registro do
+  que foi feito").
+- **Contexto:** o PROMPT (seções 7 e 15, Etapa 8) exige que administradores criem e gerenciem contas, definam o
+  comportamento de ativação e desativação, restrinjam mudanças de papéis, impeçam que o sistema fique sem administrador
+  funcional e registrem as ações administrativas na auditoria. O D-018 prevê que, sem e-mail, a redefinição de senha seja
+  feita por um administrador. O D-019 deixou a política do "último administrador" para esta etapa. Quando a decisão foi
+  tomada, só existia o administrador do bootstrap e nenhum `Operator`.
+- **Por que a transação explícita (a "hipótese a conferir" das Decisões pendentes):** cada chamada do `UserManager`
+  (`CreateAsync`, `AddToRoleAsync`, `SetLockoutEndDateAsync`) faz o seu próprio `SaveChanges`. "Operação + evento de
+  auditoria" são, portanto, ao menos duas gravações, o mesmo problema do `Create` na Etapa 7. O `UserManager` usa o mesmo
+  `AppDbContext` escopado, então a solução é a mesma do D-028: `BeginTransactionAsync`, as chamadas, `Add(evento)`,
+  `SaveChanges` e `Commit` só se tudo der certo (um `IdentityResult` com falha encerra sem `Commit`).
+  **Hipótese: a confirmar na execução (8.4d).**
+
+### 1. Escopo
+
+- **Dentro:** listar usuários; criar conta; desativar e reativar; trocar papel; redefinir senha (feita pelo `Admin`);
+  "alterar minha senha"; auditar cada ação.
+- **Fora:** excluir usuário (a FK `Restrict` de `AuditEvent.UserId` já impede; usa-se desativar); e-mail e "esqueci a
+  senha"; o relatório do D-027; a correção de uma entrega registrada por engano (mexe nos estados finais do D-025 e exige
+  decisão própria).
+
+### 2. Papéis
+
+- O `Admin` cria contas `Operator` e `Admin`. **Um papel por usuário** (`Admin` não recebe também `Operator`, D-019).
+- O papel vem de **lista fechada** (`Roles.Assignable`), validada no servidor; nunca de texto livre do formulário.
+  `OperatorOrAdmin` **não** é um papel atribuível: é só texto para `[Authorize(Roles = ...)]`.
+- Trocar papel: só `Admin`, **nunca na própria conta**, sujeito à regra do item 5.
+- **Rejeitado:** criar só `Operator` (o sistema nunca teria um segundo `Admin` sem SQL).
+
+### 3. Senha inicial e redefinição
+
+- O sistema **gera** uma senha temporária, mostrada **uma única vez** ao `Admin`; o usuário é **obrigado a trocá-la no
+  primeiro acesso**. Motivo: se o `Admin` conhece a senha do porteiro, as ações dele podem ser atribuídas a outra pessoa
+  e a auditoria perde valor (PROMPT: uma conta por pessoa).
+- **Custo aceito:** coluna `MustChangePassword` (`bool`, `false` nas contas existentes) em `ApplicationUser`, com
+  migração; um filtro que redireciona quem precisa trocar; a tela de troca (`ChangePassword` no `AccountController`).
+- A **redefinição pelo `Admin`** usa o mesmo mecanismo (remover a senha e definir a temporária, com `MustChangePassword`
+  verdadeiro), **sem** `AddDefaultTokenProviders()`.
+- **Rejeitado:** o `Admin` escolher a senha e o porteiro trocar se quiser (sem migração, mas sem garantia de que a senha
+  deixe de ser conhecida pelo `Admin`).
+
+### 4. Desativação
+
+- **Bloqueio nativo do Identity:** `LockoutEnd = DateTimeOffset.MaxValue`, sem coluna nova. O `PasswordSignInAsync` já
+  recusa essas contas, então não há verificação que possa ser esquecida em algum ponto. Distingue-se do bloqueio de
+  5 minutos pelo valor `MaxValue`. Reativar = limpar o `LockoutEnd`.
+- **Derrubar a sessão aberta:** recusar o login não encerra o cookie já emitido (12 horas, renovação deslizante). Ao
+  desativar, chamar `UpdateSecurityStampAsync` e configurar um **intervalo curto de revalidação do cookie**
+  (`SecurityStampValidatorOptions`). O padrão que conheço é 30 minutos, **a confirmar na documentação oficial no 8.5**,
+  junto com o valor escolhido.
+- **Mensagem do login:** a mensagem única atual ("... acesso temporariamente bloqueado. Aguarde alguns minutos ...") fica
+  enganosa para conta desativada. Decidir o texto no 8.5: manter a mensagem única (evita revelar quais usuários existem)
+  ou torná-la mais genérica.
+- **Rejeitado:** campo `IsActive` (mais explícito, porém mais um ponto a conferir em cada caminho de autenticação).
+
+### 5. Último administrador
+
+- **"Administrador funcional"** = está no papel `Admin` e **não** está desativado.
+- O servidor **recusa** desativar ou rebaixar um `Admin` se, depois da operação, não restar nenhum administrador
+  funcional. Além disso, **ninguém desativa nem rebaixa a própria conta**.
+- **Riscos assumidos:** (a) dois `Admin` que se desativam ao mesmo tempo poderiam zerar os administradores funcionais
+  (risco aceito pelo porte do condomínio); (b) o bootstrap usa `GetUsersInRoleAsync(Admin)`, que **conta administradores
+  desativados**: com todos desativados, ele não recria ninguém.
+- **Recuperação:** procedimento SQL documentado na Etapa 10, **sem alterar o bootstrap agora**. Esse SQL não passa pela
+  auditoria da aplicação.
+
+### 6. Auditoria das ações administrativas
+
+- Ações novas no enum `AuditAction` (gravado como texto, **sem migração**): `UserCreated`, `UserDeactivated`,
+  `UserReactivated`, `UserRoleChanged`, `UserPasswordReset`.
+- `EntityType = "User"` (constante em `AuditEntityTypes`); `EntityId` = o `Id` do usuário alvo (GUID, cabe nos 50
+  caracteres). `UserId` = o `Admin` que agiu.
+- `OldValues`/`NewValues` só com o essencial (`role`, `active`), **nunca** senha, hash ou security stamp. O nome do
+  usuário alvo **não** é copiado: usuários não são apagados, então o join por `EntityId` o resolve.
+  `UserPasswordReset` não leva valores.
+- Sem `Reason` obrigatório. Alterar a **própria** senha **não** gera evento (não está na lista aprovada; seria uma ação
+  a mais, a decidir à parte).
+- Mesma transação da operação (ver o contexto). Eventos montados por métodos estáticos em `AuditEvent`, como no D-028.
+- **Página de auditoria:** passa a mostrar **quem agiu** e o **alvo** (ver a divergência 1 abaixo).
+
+### 7. Onde fica a orquestração (D-026, **somente para a Etapa 8**)
+
+- `Services/Users/UserAdministrationService.cs`: classe concreta, `AddScoped`, **sem interface**, **sem `TimeProvider`**
+  (um `nowUtc` por operação, como no D-028), resultado tipado em vez de exceção no fluxo normal, controller fino.
+- **Gatilho concreto:** cinco operações repetindo transação, `IdentityResult`, regra do último `Admin` e auditoria; no
+  controller seria a duplicação do `Deliver`/`Cancel` multiplicada.
+- **Alcance:** esta aprovação **não** aprova o restante do D-026 nem o D-027, que seguem como propostas.
+- **Rejeitado:** tudo no controller.
+
+### 8. Autorização e interface
+
+- `UsersController` com `[Authorize(Roles = Roles.Admin)]`. Mutações **só por `POST`**, com
+  `[ValidateAntiForgeryToken]` e `data-prevent-double-submit`.
+- Actions como verbos: `Create`, `Deactivate`, `Reactivate`, `ChangeRole`, `ResetPassword`. Entidades como substantivos.
+- Link "Usuários" no menu, **só para `Admin`** (o `[Authorize]` do controller é a proteção real).
+- `ChangePassword` no `AccountController` (qualquer usuário autenticado, na própria conta).
+
+### 9. Testes
+
+- **Unitários** só para o que é puro: as fábricas de evento de usuário, o gerador de senha, `Roles.Assignable` e a regra
+  do último administrador, extraída como função pura. Estilo: NUnit, AAA, `Should_ExpectedBehavior_When_StateUnderTest`.
+- **Integração** segue declinada (28/11/2026, D-028, revisões).
+- **Prova manual com um `Operator` real**, que fecha duas pendências antigas: acesso negado de `Operator` em `/Audit` e em
+  `/Users` (e acesso normal a `/Deliveries`) e a falha de uma operação sem gravação parcial, ao menos na criação.
+
+### Adendo (29/11/2026, passo 8.4a): resultado tipado, fronteira do serviço e sem interface
+
+**Resultado tipado (detalha o item 7).**
+- Cada operação do `UserAdministrationService` devolve uma **union plana** do C# 15 (.NET 11), com **um record por
+  resultado possível**. A primeira é `CreateUserOutcome`: `UserCreated(UserId, TemporaryPassword)`, `InvalidRole`,
+  `InvalidUserName`, `DuplicateUserName` e `UnexpectedFailure`. Só `UserCreated` carrega dados, então a senha temporária
+  não existe em nenhum outro estado.
+- `UserCreated.ToString()` é sobrescrito para **não imprimir a senha** (o `ToString` automático de um record imprimiria).
+- **Consumo:** `switch` expression **sem braço `_`**, para o compilador acusar um resultado novo não tratado. Quando o
+  primeiro `switch` existir (8.4c), tornar o aviso CS8509 erro de compilação (`WarningsAsErrors`).
+- **Rejeitado:** `Result<T>` genérico (toda falha vira um `Error` com código em texto, sem checagem de exaustividade) e
+  `Outcome<T, TError>` com `switch` aninhado (só compensa com decorators genéricos, que não existem aqui). Referência:
+  https://milanjovanovic.tech/blog/csharp-union-types-vs-result-pattern
+- **Estado:** `dotnet build` verde em 29/11/2026 (inclusive o `return code switch { ... }` com braços de tipos
+  diferentes convertidos para a union).
+
+**Fronteira do serviço.** O serviço conhece o vocabulário do Identity (`IdentityResult`, códigos de erro) e devolve ao
+resto da aplicação apenas o vocabulário próprio. O mapeamento de código para resultado acontece **uma vez**, depois do
+`CreateAsync` do `UserManager` (único ponto em que a falha pode ser "nome duplicado" ou "nome inválido"); qualquer outro
+código, inclusive a falha de `AddToRoleAsync`, é inesperado. O **log dos códigos inesperados fica no serviço** (nunca a
+senha nem o nome criado); o controller recebe `UnexpectedFailure` e mostra uma mensagem genérica.
+
+**Sem interface (reforça o item 7).**
+- O serviço é registrado como classe concreta: `AddScoped<UserAdministrationService>()`. **A injeção de dependência já
+  existe**: o controller recebe o serviço pelo construtor e o contêiner o entrega. A interface não mudaria o código das
+  actions; só habilitaria trocar a implementação.
+- **Motivo:** uma única implementação, sem testes de controller (integração declinada, D-028 revisões) e sem previsão de
+  troca. Uma interface agora seria um arquivo a mais para manter sincronizado a cada método.
+- **Gatilhos para reabrir:** (1) testes de controller com serviço falso; (2) uma segunda implementação; (3) o serviço
+  sair para outro projeto.
+- **Como reabrir (custo baixo):** extrair a interface (no Rider, "Extract Interface" cria `IUserAdministrationService`),
+  trocar o registro para `AddScoped<IUserAdministrationService, UserAdministrationService>()` e o tipo no construtor do
+  controller. O contrato (métodos e unions) já estará definido.
+
+**Escolhas do 8.4 aprovadas pelo responsável (29/11/2026):**
+- **A.** Lista de usuários sem paginação.
+- **B.** Situação na lista: "Ativo", "Desativado" (`LockoutEnd = MaxValue`) e "Bloqueado temporariamente"; papel vindo de
+  uma única consulta com join.
+- **C.** A senha temporária é mostrada **devolvendo a página direto do `POST`**, sem redirecionar, com
+  `Cache-Control: no-store`; nunca em `TempData`. F5 reenvia o formulário (acusaria "usuário já existe").
+- **D.** Nome de usuário: `Trim`, 3 a 50 caracteres e os caracteres padrão do Identity (letras, dígitos e `- . _ @ +`).
+- **E.** Senha temporária de 16 caracteres, `RandomNumberGenerator`, uma de cada classe garantida, sem caracteres
+  ambíguos (`0 O 1 l I`). **Atenção:** a política de senha mora no `Program.cs` (`RequiredLength = 10`); se for
+  elevada acima de 16, toda criação de usuário falha (`UnexpectedFailure` e log).
+
+**Aviso:** o `MustChangePassword` é gravado como `true` desde o 8.4, mas **nada o aplica até o 8.7**. **Nenhuma conta real
+deve ser criada antes do 8.7.**
+
+### Passos da Etapa 8 (renumerados em 29/11/2026)
+
+A sequência proposta no início ganhou um passo prévio (8.2) para tratar as divergências da retomada; o 8.4 foi dividido
+em quatro partes.
+
+| Passo | O que é | Estado |
+| --- | --- | --- |
+| 8.1 | Decisões (este D-029) | **Concluído** (29/11/2026) |
+| 8.2 | Ajustes prévios (divergências 1, 4 e 5) | **Concluído** (29/11/2026) |
+| 8.3 | `MustChangePassword`, migração, ações de auditoria, fábricas de evento | **Concluído** (29/11/2026) |
+| 8.4a | `UserAdministrationService.CreateAsync`, gerador de senha, `Roles.Assignable` | **Concluído** (29/11/2026) |
+| 8.4b | `UsersController.Index`, view da lista e link "Usuários" | Pendente |
+| 8.4c | `Create` (GET e POST), views e a página da senha temporária | Pendente |
+| 8.4d | Teste manual com um `Operator` real e prova de falha sem gravação parcial | Pendente |
+| 8.5 | Desativar e reativar, regra do último `Admin`, derrubar a sessão | Pendente |
+| 8.6 | Trocar papel | Pendente |
+| 8.7 | Redefinir e alterar senha, troca forçada (`MustChangePassword`) | Pendente |
+| 8.8 | Testes e fechamento (`STEP-08.md`) | Pendente |
+
+### Registro do que foi feito (8.2 a 8.4a)
+
+- **8.2 (29/11/2026):** (1) `return RedirectToLocal(returnUrl);` no GET do `Login`; (2) `UseAuthentication()` chamado
+  de forma explícita; (3) página de auditoria: `UserName = u.UserName` no `select`, `EntityType` no `AuditListItem`,
+  coluna "Alvo" (com `TargetLabel` na view) e "data inicial" corrigido na mensagem. O registro manual das configurações
+  foi mantido (ver a revisão do D-010). `dotnet build` e `dotnet test` (10 de 10): **saídas coladas**. Verificações
+  manuais: **por relato**. **Incidente:** a primeira versão trocou a ordem para `UseAuthorization()` seguido de
+  `UseAuthentication()`; o login funcionava (o `POST` devolvia `302` com cookie), mas toda página protegida
+  redirecionava ao login. Diagnóstico com `curl` (o `GET /` com o cookie voltava `302` para o login); corrigido e
+  confirmado por relato.
+- **8.3 (29/11/2026):** `ApplicationUser.MustChangePassword` e a migração `AddMustChangePassword` (`20261129205045`):
+  **script colado e revisado** (só `ALTER TABLE "AspNetUsers" ADD must_change_password boolean NOT NULL DEFAULT FALSE` e
+  o histórico); aplicada; conferência no banco por capturas de tela (`boolean`, `NO`, default `false`, administrador com
+  `false`). Cinco ações novas no `AuditAction`, rótulos em `AuditActionExtensions` (e o rótulo "Entregada registrada"
+  corrigido para "Encomenda entregue"), `AuditEntityTypes`, fábricas `ForUser*` e 7 execuções de teste novas: **17 de 17**
+  (saída colada). `has-pending-model-changes`: nenhuma mudança (saída colada).
+- **8.4a (29/11/2026):** `Roles.Assignable`, `TemporaryPasswordGenerator`, `CreateUserOutcome` (union),
+  `UserAdministrationService.CreateAsync` e o registro no `Program.cs`; 3 execuções de teste novas: **20 de 20**
+  (saídas coladas de `dotnet build` e `dotnet test`). O serviço **ainda não tem chamador**: só será exercitado no 8.4c e
+  provado no 8.4d.
+
+### Alternativas rejeitadas
+
+- `IsActive` próprio; senha escolhida pelo `Admin`; só `Operator` criável; tudo no controller; interface no serviço (por
+  ora); `Result<T>` genérico; reescrever o bootstrap para contar só administradores ativos (por ora).
+
+### Consequências e em aberto
+
+- A criação de usuário e a atribuição do papel dependem da transação explícita (hipótese acima, a provar no 8.4d).
+- **A confirmar na documentação oficial (8.5):** intervalo padrão de revalidação do security stamp e como configurá-lo no
+  .NET 11; se o bloqueio nativo é efetivamente recusado pelo `PasswordSignInAsync` em todos os caminhos usados.
+- **Em aberto:** texto da mensagem de login para conta desativada; recuperação por SQL sem auditoria (Etapa 10);
+  retenção dos dados de auditoria de usuários (política LGPD pendente, nenhum prazo inventado).
+
+### Divergências encontradas na retomada (29/11/2026)
+
+1. **Página de auditoria sem "quem agiu" — confirmada e corrigida no 8.2.** O `AuditListItem` tinha `UserName` e a view
+   exibia `item.UserName ?? "—"`, mas o `select` do `AuditController` nunca atribuía `UserName`: a coluna mostrava "—" em
+   todas as linhas, e o `LEFT JOIN` não era usado. Também faltava `EntityType` para distinguir eventos de usuário.
+   D-028 (item 6), STEP-07 e HANDOFF afirmavam que a página mostrava quem agiu.
+2. **`ARCHITECTURE.md` enviado em 29/11/2026 era a versão antiga** (04/11/2026, Etapas 1 a 3). HANDOFF e STEP-07 dizem que
+   foi refeito em 28/11/2026. **A conferir no disco pelo responsável**; de qualquer forma, será atualizado no fechamento
+   da Etapa 8.
+3. **`AppDbContext` usa `ApplyConfiguration(new ...)`** uma a uma; HANDOFF, STEP-07, o 7.2a do DECISIONS e a nota do D-010
+   diziam `ApplyConfigurationsFromAssembly`. **Resolvida em 29/11/2026 pelo responsável: fica o registro manual** (o
+   código está certo; os documentos mudaram; ver a revisão do D-010). Risco aceito: configuração nova não registrada é
+   ignorada sem erro; a defesa é registrá-la no mesmo passo em que a classe é criada e revisar o script de cada migração
+   (o `has-pending-model-changes` **não** acusa esse esquecimento, porque a migração seguinte refletiria o mapeamento por
+   convenção).
+4. **`AccountController.Login` (GET) sem `return`** — corrigida no 8.2: `RedirectToLocal(returnUrl);` não retornava o
+   resultado, e um usuário já autenticado via o formulário. Não estava documentado.
+5. **`Program.cs` sem `UseAuthentication()`**, contra o `ARCHITECTURE.md` antigo e o passo 3.2 do ROADMAP. Hipótese (não
+   verificada): o `WebApplication` a insere sozinho desde o .NET 7. Resolvida no 8.2 com a chamada explícita (e o
+   incidente da ordem, acima).
+6. **D-026:** HANDOFF e PROGRESS pediam para "considerar o `UserAdministrationService`", mas o D-026 não estava aprovado.
+   Resolvido apenas para a Etapa 8 (item 7).
+7. **Menores:** mensagem do `AuditController` com "dara inicial" (corrigida no 8.2); o `PROMPT.md` ainda em
+   ASP.NET Core 10, `Package` e "comece pela Etapa 1", sem a nota de vigência (pendência já registrada); o
+   `AuditEventsTest.cs` enviado tinha 3 testes e não 4, e o teste da guarda (`Should_Throw_When_DeliveryHasNoId`) está em
+   outro arquivo (a classe a esclarecer); as 7 execuções do 8.3 foram previstas como 6 (erro de contagem: um
+   `[TestCase]` com dois casos conta duas vezes).
+
+### Lições da Etapa 8 (até o 8.4a)
+
+- **Ordem do pipeline:** `UseRouting`, depois `UseAuthentication`, depois `UseAuthorization`. A autenticação identifica
+  quem é o usuário (lê o cookie) e a autorização decide se ele pode; errar a ordem não gera erro, só um comportamento
+  silenciosamente errado (login que "funciona" e páginas protegidas que redirecionam). Hipótese não verificada: ao
+  chamar `UseAuthentication()` de forma explícita, a inserção automática do framework deixa de acontecer.
+- **Conferir o código, não só o texto:** a documentação afirmava que a página de auditoria mostrava o usuário e o código
+  nunca atribuía o campo.
+- **Resultado como record vaza:** o `ToString` automático imprime todas as propriedades; quem carrega segredo precisa de
+  `ToString` próprio (ou de uma classe).
+- **O serviço é a fronteira:** traduz o vocabulário do Identity para o nosso; o log dos códigos fica nele.
+
+---
 
 ## Revisões de decisões (adicionadas sem apagar o histórico)
 
@@ -1164,6 +1420,8 @@ não tinha o código novo). **Estado do D-022: implementado.**
   `dotnet ef migrations has-pending-model-changes --project CondoPackages.Web` deve acusar **nenhuma mudança** (ele compara
   o código com o _snapshot_).
 - A partir do 7.2a isto substitui a configuração inline do D-010, que fica como histórico. **Ainda não implementado.**
+- _(Corrigido em 29/11/2026: o registro é **manual**, com `ApplyConfiguration(new ...)`, e não por
+  `ApplyConfigurationsFromAssembly`; ver a revisão do D-010 abaixo.)_
 
 ### Testes de integração com Testcontainers na Etapa 7: declinados por ora (28/11/2026)
 
@@ -1213,6 +1471,17 @@ não tinha o código novo). **Estado do D-022: implementado.**
 
 ---
 
+### Revisão do D-010 (29/11/2026): configurações registradas uma a uma
+
+- **Decisão (responsável, 29/11/2026):** as classes `IEntityTypeConfiguration<T>` de `Data/Configurations/` continuam,
+  mas são registradas **manualmente** no `OnModelCreating`, com `modelBuilder.ApplyConfiguration(new XConfiguration())`
+  depois de `base.OnModelCreating`. **Não** se usa `ApplyConfigurationsFromAssembly`.
+- **Motivo:** preferência por registro explícito, sem varredura do assembly. O código já era assim desde o 7.2a; a
+  nota de 23/11/2026 e os registros que citavam `ApplyConfigurationsFromAssembly` estavam desatualizados.
+- **Consequência:** toda configuração nova precisa ser registrada no mesmo passo em que a classe é criada. O
+  esquecimento não gera erro: a entidade seria mapeada por convenção (por exemplo, sem os limites de tamanho). A defesa
+  é revisar o script de cada migração antes de aplicar.
+
 ## Decisões pendentes (a confirmar com o responsável pelo condomínio, em etapas futuras)
 
 - Política de retenção e exclusão de dados (LGPD) — o prazo **não** será inventado.
@@ -1232,11 +1501,11 @@ não tinha o código novo). **Estado do D-022: implementado.**
   finais, D-025).
 - **Serviços, relógio injetado e relatório mensal (propostas de 21/11/2026):** ver D-026 e D-027, **não aprovadas**. A
   pergunta do critério do relatório (recebidas, entregues ou com movimento no mês) continua sem resposta.
-- **Contas dos porteiros (intenção do responsável, 21/11/2026):** somente o `Admin` cria as contas dos `Operator`
-  (Etapa 8). Em aberto: se o `Admin` cria também outros `Admin`; senha inicial e troca no primeiro acesso (o Identity não
-  traz isso pronto: exigiria campo no `ApplicationUser` e um filtro); como desativar a conta (bloqueio ou campo próprio) e
-  a regra do último administrador. Hipótese a conferir na Etapa 8: `CreateAsync` e `AddToRoleAsync` são duas gravações
-  separadas, então a criação precisa de transação explícita.
+- ~~**Contas dos porteiros (intenção do responsável, 21/11/2026)**~~ **decidido em 29/11/2026 (D-029):** o `Admin` cria
+  `Operator` e `Admin`; senha temporária gerada, com troca obrigatória no primeiro acesso (`MustChangePassword`);
+  desativação pelo bloqueio nativo (`LockoutEnd = MaxValue`) com derrubada da sessão; regra do último administrador;
+  transação explícita para a criação (hipótese a provar no 8.4d). Em aberto: texto da mensagem de login para conta
+  desativada e recuperação por SQL (Etapa 10).
 - **Auditoria (D-028, 23/11/2026):**
   - **Teste de consistência e de falha sem gravação parcial:** exige PostgreSQL real; **declinado por ora em
     28/11/2026** (ver a decisão sobre testes de integração); reabrir na Etapa 9 ou antes do deploy.
@@ -1247,7 +1516,8 @@ não tinha o código novo). **Estado do D-022: implementado.**
 - **Funcionário que registrou ou entregou (atualização de 23/11/2026):** a página de auditoria (7.6) mostrará quem agiu,
   por join com `AspNetUsers`; a **listagem** de encomendas continua sem essa coluna (reavaliar nas Etapas 7 e 8).
 - **D-026 (atualização de 23/11/2026):** a parte da Etapa 7 está decidida (sem `DeliveryService`, reavaliação ao fim do
-  7.5); a Etapa 8 e o D-027 seguem em aberto.
+  7.5); a Etapa 8 e o D-027 seguem em aberto. **Atualização de 29/11/2026:** a parte da Etapa 8
+  (`UserAdministrationService`, sem interface) foi aprovada no D-029; o restante do D-026 e o D-027 seguem **não aprovados**.
 - **.NET 11 (revisão do D-002, 23/11/2026):** `dotnet-ef` 11.0.0 conferido em 24/11/2026 (resolvido); resta o suporte ao
   .NET 11 no Render (Etapa 10).
 - ~~**Bootstrap (correção do D-019, 23/11/2026):** confirmar a aplicação do `roleResult`, o `dotnet build` e o commit.~~ **Resolvido em 27/11/2026** (aplicada e commitada, por relato).
@@ -1258,3 +1528,42 @@ não tinha o código novo). **Estado do D-022: implementado.**
   - A guarda chama-se `RequiredId` no código (o texto original dizia `RequireId`); é só nome e não bloqueia.
 - **Prova manual da falha da auditoria no `Deliver` e no `Cancel` (28/11/2026):** não executada (só a do `Create` foi
   feita, por relato). A Etapa 7 foi **confirmada sem essa prova** (28/11/2026); o `STEP-07` registra "não verificada".
+- **Etapa 8 (29/11/2026):**
+  - **Nenhuma conta real antes do 8.7:** `MustChangePassword` é gravado, mas nada o aplica até lá (D-029).
+  - **Mensagem de login para conta desativada** e **recuperação por SQL** quando não houver `Admin` funcional (o
+    bootstrap conta administradores desativados): decidir no 8.5 e na Etapa 10.
+  - **Alterar a própria senha não gera evento de auditoria** (não está na lista aprovada): decidir à parte se vale a pena.
+  - **Intervalo de revalidação do cookie** (padrão que conheço: 30 minutos) e o bloqueio nativo no `PasswordSignInAsync`:
+    confirmar na documentação oficial no 8.5.
+  - **`ARCHITECTURE.md`:** conferir no disco se é a versão refeita em 28/11/2026 (a enviada em 29/11/2026 era a antiga) e
+    atualizá-la no fechamento da Etapa 8.
+  - **Corrigido no 8.2:** a página de auditoria não mostrava o usuário que agiu (D-029, divergência 1); a pendência
+    "Funcionário que registrou ou entregou" referente à **página de auditoria** está resolvida (a **listagem** de
+    encomendas continua sem essa coluna).
+- **Reorganização futura da estrutura de pastas (intenção do responsável, 29/11/2026).** O responsável pretende pedir ao
+  GitHub Copilot uma refatoração da organização de diretórios e pastas, para deixar o projeto mais limpo. **Ainda não
+  decidida nem planejada; não faz parte da Etapa 8.** Quando for feita, deve ser uma mudança **sem alteração de
+  comportamento**, em ramo e PR próprios, e revisada pelo responsável. A refatoração **não pode violar** o que está
+  decidido:
+  1. **Valores gravados no banco como texto não podem ser renomeados.** `AuditAction` (coluna `action`), `DeliveryStatus`
+     (coluna `status`) e as constantes de `AuditEntityTypes` (`"Delivery"`, `"User"`) estão gravados nas linhas
+     existentes. Renomear um membro do enum ou uma constante quebraria os dados antigos sem erro de compilação.
+  2. **Nomes de tabelas, colunas e constraints não mudam** (snake_case; tabelas do Identity em PascalCase, D-017).
+  3. **Migrações já aplicadas não têm o conteúdo alterado.** Mudar namespace ou pasta de entidades pode alterar o
+     snapshot: depois da refatoração, rodar `dotnet ef migrations has-pending-model-changes` (esperado: nenhuma mudança).
+     Se acusar mudança, **não** aplicar nenhuma migração gerada sem revisar o script (risco de `DROP`/`CREATE`).
+  4. **Configurações do EF continuam registradas uma a uma** no `OnModelCreating` (revisão do D-010, 29/11/2026), e não
+     por varredura do assembly.
+  5. **Sem novas camadas** (interfaces, repositórios, "application/domain/infrastructure") **sem decisão registrada**
+     (D-029, item 7 e adendo; D-026 e D-027 não aprovados). Manter **dois projetos** (`CondoPackages.Web` e
+     `CondoPackages.Tests`).
+  6. **Ordem do pipeline no `Program.cs`:** `UseRouting`, depois `UseAuthentication`, depois `UseAuthorization`.
+  7. **Autorização:** sem política global; cada controller com o seu `[Authorize]`; `AuditController` e o futuro
+     `UsersController` só para `Admin`.
+  8. **Transações e tempo:** transação explícita onde há mais de um `SaveChanges`, e uma única variável `nowUtc` por
+     operação (D-028 e D-029).
+  9. **Verificação mínima ao final:** `dotnet build` verde, `dotnet test` com **todos** os testes passando (20 em
+     29/11/2026, ou o total vigente), `has-pending-model-changes` sem mudanças e um login real do administrador.
+  - **Sugestão:** quando chegar a hora, registrar esses nove pontos no arquivo de instruções do repositório para o Copilot
+    (`.github/copilot-instructions.md`, recurso que conheço do GitHub Copilot; **confirmar na documentação oficial**),
+    e dividir o pedido em PRs pequenos (por exemplo, um por pasta).

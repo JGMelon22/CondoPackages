@@ -126,3 +126,17 @@ novas (`EntityId` é texto, `Action` é enum gravado como texto).
 
 Seguir `docs/HANDOFF.md`, seções 11 e 12 (lista de anexos, o que colar como bloco e a mensagem sugerida). Não repetir as
 Etapas 1 a 7.
+
+## 10. Correções posteriores (29/11/2026)
+
+> O texto acima é o registro de 28/11/2026 e **não foi alterado**. Na retomada da Etapa 8, três afirmações foram
+> conferidas contra o código e corrigidas (ver o D-029 em `DECISIONS.md`).
+
+- **`AppDbContext`:** a seção 2 (7.2a) dizia `ApplyConfigurationsFromAssembly`. O código usa `ApplyConfiguration(new ...)`
+  uma a uma, e o responsável optou por **manter o registro manual** (revisão do D-010, 29/11/2026).
+- **Página de auditoria:** a seção 2 (7.6) e a seção 6 diziam que a página mostrava quem agiu. Até o 8.2 a coluna
+  "Usuário" mostrava "—" em todas as linhas, porque o `select` do `AuditController` nunca atribuía `UserName`. Corrigido
+  no 8.2 (e acrescentados `EntityType` e a coluna "Alvo").
+- **Testes:** o `AuditEventsTest.cs` enviado em 29/11/2026 tinha **3** testes (criação, entrega e cancelamento do
+  evento), e não 4. O teste da guarda (`Should_Throw_When_DeliveryHasNoId`) existe, mas está em outra classe (a esclarecer).
+- **Rótulo:** "Entregada registrada" (em `AuditActionExtensions`) foi corrigido para "Encomenda entregue" no 8.3.
