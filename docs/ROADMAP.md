@@ -4,7 +4,7 @@ Legenda de estado: `Pendente` · `Em andamento` · `Aguardando validação` · `
 
 > Uma etapa só passa a `Concluída` depois que o responsável pelo projeto confirmar que os critérios foram atendidos.
 
-_Última atualização: 29/11/2026 (Etapa 8 em andamento: 8.1 a 8.4a concluídos; D-029 fixada; D-027 não aprovada)._
+_Última atualização: 29/11/2026 (Etapa 8 em andamento: 8.1 a 8.4b concluídos; D-029 fixada; D-027 não aprovada)._
 
 > **Pilha atual:** .NET 11 (STS) e EF Core 11 (pacotes `11.0.0`), decisão do responsável confirmada em 23/11/2026
 > (revisão do D-002 em `DECISIONS.md`). Os textos desta página que citam ".NET 10" ou pacotes `10.0.x` descrevem a época.
@@ -20,7 +20,7 @@ _Última atualização: 29/11/2026 (Etapa 8 em andamento: 8.1 a 8.4a concluídos
 | 5 | Listagem, pesquisa e filtros | **Concluída** (confirmada em 12/11/2026, em grande parte por relato) | 4 |
 | 6 | Entrega e cancelamento | **Concluída** (confirmada em 23/11/2026, em grande parte por relato; ver `checkpoints/STEP-06.md`) | 5 |
 | 7 | Auditoria | **Concluída** (confirmada em 28/11/2026, em grande parte por relato, com a ressalva do critério 2; ver `checkpoints/STEP-07.md`) | 6 |
-| 8 | Gerenciamento de usuários | **Em andamento** (8.1 a 8.4a concluídos em 29/11/2026; D-029) | 3, 7 |
+| 8 | Gerenciamento de usuários | **Em andamento** (8.1 a 8.4b concluídos em 29/11/2026; D-029) | 3, 7 |
 | 8B | Relatório mensal de entregas (.xlsx) | **Proposta**, a aprovar (D-027) | 5, 6 (e 7, se a exportação for auditada) |
 | 9 | Revisão de segurança e testes | Pendente | 1–8 |
 | 10 | Preparação e implantação (Render) | Pendente | 9 |
@@ -160,12 +160,12 @@ _Última atualização: 29/11/2026 (Etapa 8 em andamento: 8.1 a 8.4a concluídos
 - Criar/gerenciar usuários, ativar/desativar, restringir papéis, impedir ausência de administrador funcional, auditar.
 - **Decisões (D-029, Fixada em 29/11/2026):** o `Admin` cria `Operator` e `Admin` (papel de lista fechada, um por
   usuário); senha temporária gerada, mostrada uma vez, com troca obrigatória no primeiro acesso (`MustChangePassword`);
-  desativação pelo bloqueio nativo (`LockoutEnd = MaxValue`) com derrubada da sessão; "administrador funcional" =
+  desativação pelo bloqueio nativo (`LockoutEnd = UserLockout.DeactivatedUntil`) com derrubada da sessão; "administrador funcional" =
   `Admin` não desativado, e ninguém desativa nem rebaixa a própria conta; auditoria na mesma transação;
   `UserAdministrationService` concreto, sem interface, com resultados em union (`CreateUserOutcome`).
 - **Passos:** 8.1 decisões **(concluído)** · 8.2 ajustes prévios **(concluído)** · 8.3 `MustChangePassword`, migração e
   ações de auditoria **(concluído)** · 8.4a serviço `CreateAsync` e gerador de senha **(concluído)** · 8.4b lista de
-  usuários · 8.4c criar usuário · 8.4d teste manual com `Operator` e prova de falha sem gravação parcial · 8.5 desativar
+  usuários **(concluído)** · 8.4c criar usuário · 8.4d teste manual com `Operator` e prova de falha sem gravação parcial · 8.5 desativar
   e reativar, regra do último `Admin`, derrubar a sessão · 8.6 trocar papel · 8.7 redefinir e alterar senha, troca
   forçada · 8.8 testes e fechamento (`STEP-08.md`).
 - **Aviso:** nenhuma conta real deve ser criada antes do 8.7 (a troca forçada só passa a valer nele).

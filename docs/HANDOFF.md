@@ -2,11 +2,11 @@
 
 _Última atualização: 29/11/2026 — Etapas 1 a 7 concluídas (a Etapa 6 foi confirmada em 23/11/2026 e a **Etapa 7 em
 28/11/2026, com a ressalva do critério 2**: a falha da auditoria sem gravação parcial só foi provada no `Create`, por
-relato, e não tem teste automatizado). **Etapa 8 em andamento: 8.1 a 8.4a concluídos** (D-029 **Fixada** em 29/11/2026;
-`dotnet test` de 29/11/2026: **20 de 20**, saída colada). Os testes de integração com Testcontainers foram declinados por
+relato, e não tem teste automatizado). **Etapa 8 em andamento: 8.1 a 8.4b concluídos** (D-029 **Fixada** em 29/11/2026;
+`dotnet test` de 29/11/2026: **25 de 25**, saída colada). Os testes de integração com Testcontainers foram declinados por
 ora (D-028, revisões). O projeto está em **.NET 11 / EF Core 11** (D-002 revisado em 23/11/2026). O `ARCHITECTURE.md` foi
-refeito em 28/11/2026 (**o arquivo enviado em 29/11/2026 era a versão antiga: conferir no disco**). **O próximo é o 8.4b
-(`UsersController.Index`, a lista de usuários e o link no menu).**_
+refeito em 28/11/2026 (**o arquivo enviado em 29/11/2026 era a versão antiga: conferir no disco**). **O próximo é o 8.4c
+(criar usuário: `Create` GET e POST, views e a página da senha temporária).**_
 
 > **Nomes de código (D-023):** desde 09/11/2026, `Package`/`Packages` passaram a ser `Delivery`/`Deliveries` (modelo,
 > ViewModel, controller, views e pastas). O projeto e o banco continuam `CondoPackages`/`condopackages_dev`. Este
@@ -52,9 +52,10 @@ histórico de auditoria. Foco exclusivo em encomendas.
   24/11/2026), global, sem manifest.
 - **Projeto de testes** (conferido em 23/11/2026; `net11.0`): NUnit 5.0.0, NUnit3TestAdapter 6.3.1,
   `Microsoft.NET.Test.Sdk` 18.12.0, `coverlet.collector` 10.1.1, `NUnit.Analyzers` 4.15.0, com
-  `<Using Include="NUnit.Framework"/>`. **Quatro classes de testes:** `DeliveryTransitionsTests` (D-025, item f), `AuditEventsTest` (D-028 e D-029: fábricas de
-  evento de encomenda e de usuário), `TemporaryPasswordGeneratorTests` (2 execuções) e `RolesTests` (1): **20 de 20** em
-  29/11/2026 (saída colada; eram 10 de 10 em 27/11 e 17 de 17 depois do 8.3). A contagem por classe não foi conferida: o
+  `<Using Include="NUnit.Framework"/>`. **Cinco classes de testes:** `DeliveryTransitionsTests` (D-025, item f), `AuditEventsTest` (D-028 e D-029: fábricas de
+  evento de encomenda e de usuário), `TemporaryPasswordGeneratorTests` (2 execuções), `RolesTests` (1) e
+  `UserStatusExtensionsTests` (5 execuções): **25 de 25** em 29/11/2026 (saída colada; eram 10 de 10 em 27/11, 17 de 17
+  depois do 8.3 e 20 de 20 depois do 8.4a). A contagem por classe não foi conferida: o
   teste da guarda (`Should_Throw_When_DeliveryHasNoId`) não está no `AuditEventsTest.cs` enviado. Os 19 testes do
   ViewModel foram removidos (D-021). **Não** lista `NSubstitute` nem `Testcontainers.PostgreSql`.
 - **User Secrets:** `UserSecretsId` ativo. A string de conexão local **não** está documentada aqui (revisão do D-012). O
@@ -148,13 +149,21 @@ histórico de auditoria. Foco exclusivo em encomendas.
   (só depois do `CreateAsync` do `UserManager`) e registra os códigos inesperados no log. `Roles.Assignable` é a lista fechada
   (`Admin`, `Operator`; `OperatorOrAdmin` não entra). **Ainda não há controller nem tela**; o `MustChangePassword` não é aplicado
   por nada até o 8.7: **nenhuma conta real antes disso**.
+- **Lista de usuários (8.4b, 29/11/2026):** `UsersController.Index` (`[Authorize(Roles = Roles.Admin)]`, só `GET`) devolve
+  `IReadOnlyList<UserListItem>` (`Id`, `UserName`, `Role`, `Status`, `MustChangePassword`) por **uma única consulta**, com
+  subconsulta correlacionada para o papel (SQL conferido no console). A situação vem de `ToUserStatus(lockoutEnd, nowUtc)`
+  (função pura em `UserStatusExtensions`): `Active` (sem bloqueio ou já expirado), `Deactivated` (`LockoutEnd >=
+  UserLockout.DeactivatedUntil`, 31/12/9999 UTC; **revisão do item 4 do D-029**) e `TemporarilyLocked`. A view
+  `Views/Users/Index.cshtml` mostra Usuário, Papel (Administrador/Operador), Situação (selo) e Senha (selo "Temporária" se
+  `MustChangePassword`); o link "Usuários" está no menu, só para `Admin`. Sem paginação (D-029, escolha A). **Risco aceito:**
+  nenhum teste protege o `>=` do `ToUserStatus` (ver o D-029).
 - **Menu (`_Layout.cshtml`):** "Início", "Listar encomendas", "Registrar encomenda" e "Privacidade", só para
   `Operator`/`Admin` (`User.IsInRole`); o `[Authorize]` do controller é a proteção real. O link está aplicado (conferido
   no código enviado em 15/11/2026); o rótulo é "Listar encomendas", não "Encomendas". A página `Privacy` do template
   continua em inglês.
 - **Bootstrap (`Data/IdentityBootstrap.cs`):** chamado logo depois de `Build()`. Cria os papéis e, só se não houver
   nenhum `Admin`, o administrador inicial a partir de `Bootstrap:AdminUserName` e `Bootstrap:AdminPassword`.
-- **Não existe:** as telas de gerenciamento de usuários (só o serviço `CreateAsync`, ainda sem chamador), `services` para encomendas (a orquestração de encomendas fica nos controllers), relatórios e a maioria dos testes automatizados (ver os testes acima; `dotnet test` de 29/11/2026: 20 de 20, saída colada). Hoje só há o administrador (bootstrap); não
+- **Não existe:** as telas de criação e gerenciamento de usuários (existe só a lista `/Users`; o serviço `CreateAsync` ainda não tem chamador), `services` para encomendas (a orquestração de encomendas fica nos controllers), relatórios e a maioria dos testes automatizados (ver os testes acima; `dotnet test` de 29/11/2026: 20 de 20, saída colada). Hoje só há o administrador (bootstrap); não
   existe nenhum usuário com o papel `Operator`. A listagem mostra quem retirou (6.5d), mas ainda não mostra qual funcionário registrou ou entregou a encomenda (a página de auditoria, 7.6b, mostrará quem agiu; a listagem continua sem essa coluna).
 
 ## 4. Etapa atual e critérios pendentes
@@ -165,8 +174,9 @@ com o usuário e o alvo; `dotnet build` e `dotnet test` colados; **incidente:** 
 quebrou o acesso às páginas protegidas, diagnosticado com `curl` e corrigido); **8.3** `MustChangePassword`, migração
 `AddMustChangePassword` (script colado e revisado; capturas do banco), cinco ações de auditoria, fábricas `ForUser*` e
 `AuditEntityTypes` (**17 de 17** colado); **8.4a** `UserAdministrationService.CreateAsync`, gerador de senha temporária,
-`CreateUserOutcome` (union) e `Roles.Assignable` (**20 de 20** colado). **Próximo: 8.4b** (`UsersController.Index`, view da
-lista e link "Usuários", só `Admin`), depois 8.4c (criar), 8.4d (teste manual com um `Operator` e prova de falha sem
+`CreateUserOutcome` (union) e `Roles.Assignable` (**20 de 20** colado); **8.4b** `UsersController.Index`, view da lista e link "Usuários" (só `Admin`), `UserStatus` e
+`UserLockout.DeactivatedUntil` (**25 de 25** colado; página conferida por captura de tela e SQL colado). **Próximo: 8.4c**
+(criar usuário), depois 8.4d (teste manual com um `Operator` e prova de falha sem
 gravação parcial), 8.5 (desativar e reativar, último `Admin`, derrubar a sessão), 8.6 (trocar papel), 8.7 (redefinir e
 alterar senha, troca forçada) e 8.8 (testes e `STEP-08.md`). **Nenhuma conta real antes do 8.7.** Ver o D-029 e o
 `PROGRESS.md`.
@@ -217,8 +227,8 @@ CondoPackages/                 # raiz do repositório local
 │   ├── ROADMAP.md  PROGRESS.md  ARCHITECTURE.md  DECISIONS.md  HANDOFF.md
 │   └── checkpoints/STEP-01.md  STEP-02.md  STEP-03.md  STEP-04.md  STEP-05.md  STEP-06.md  STEP-07.md
 ├── CondoPackages.Web/         # MVC
-│   ├── Controllers/           # Home, Account, Deliveries, Audit
-│   ├── Views/                 # Home, Account, Deliveries, Shared (_Layout, _LoginPartial)
+│   ├── Controllers/           # Home, Account, Deliveries, Audit, Users
+│   ├── Views/                 # Home, Account, Deliveries, Audit, Users, Shared (_Layout, _LoginPartial)
 │   ├── Data/                  # AppDbContext.cs, IdentityBootstrap.cs, Configurations/ (Delivery, AuditEvent)
 │   ├── Models/
 │   │   ├── Deliveries/        # Delivery.cs, DeliveryStatus.cs, CreateDeliveryViewModel.cs, DeliveryViewModel.cs, CancelViewModel.cs,
@@ -228,7 +238,7 @@ CondoPackages/                 # raiz do repositório local
 │   │   ├── Audit/             # AuditEvent.cs, AuditAction.cs, AuditActionExtensions.cs, AuditEntityTypes.cs, AuditListFilter.cs,
 │   │   │                      # AuditListItem.cs, AuditListViewModel.cs
 │   │   ├── Paging/            # PagedResponseOffSet.cs
-│   │   ├── Users/             # ApplicationUser.cs, Roles.cs
+│   │   ├── Users/             # ApplicationUser.cs, Roles.cs, UserStatus.cs, UserStatusExtensions.cs, UserLockout.cs, UserListItem.cs
 │   │   └── Account/           # LoginViewModel.cs
 │   ├── Services/Users/        # UserAdministrationService.cs, CreateUserOutcome.cs, TemporaryPasswordGenerator.cs
 │   ├── Migrations/            # InitialCreate, AddIdentity, AddPackageRegistrationFields,
@@ -237,7 +247,7 @@ CondoPackages/                 # raiz do repositório local
 │   ├── wwwroot/
 │   ├── Program.cs
 │   └── CondoPackages.Web.csproj
-└── CondoPackages.Tests/       # NUnit; referencia o projeto Web; DeliveryTransitionsTests, AuditEventsTest, TemporaryPasswordGeneratorTests, RolesTests (20 execuções em 29/11/2026)
+└── CondoPackages.Tests/       # NUnit; referencia o projeto Web; DeliveryTransitionsTests, AuditEventsTest, TemporaryPasswordGeneratorTests, RolesTests, UserStatusExtensionsTests (25 execuções em 29/11/2026)
 ```
 
 `.idea/` aparece por causa do Rider e não faz parte da arquitetura.
@@ -275,7 +285,7 @@ separado, FK `Restrict`, limites duplicados, normalização, Post/Redirect/Get, 
 automatizados da Etapa 4 adiados · **D-022** dropdown de apartamentos (**Fixada** em 08/11/2026, rótulo `Cobertura`; implementada em 09/11/2026) ·
 **D-023** renomeação `Package` → `Delivery` (09/11/2026; **tabela `deliveries`**, corrigido em 12/11/2026) · **D-024**
 listagem de encomendas (**Fixada** em 12/11/2026, com a revisão de 12/11/2026: busca única, período em horário de
-Brasília, índices adiados) · **D-025** entrega e cancelamento (**Fixada** em 15/11/2026): `Delivered` e `Cancelled` são estados finais; `Operator` e `Admin` entregam e cancelam; seis colunas anuláveis na `Delivery` (FKs `Restrict`); token `xmin` com `[Timestamp]` (só para o duplo clique, sem retry); regras em `TryMarkAsDelivered` e `TryCancel` na própria entidade, sem `DeliveryService`; 4 testes unitários no 6.6; limites 200 e 500 · **D-028** auditoria (**Fixada** em 23/11/2026): escopo = criação, entrega e cancelamento; eventos montados por métodos estáticos em `AuditEvent` (sem interceptor); `Create` com transação explícita e dois `SaveChanges`, entrega e cancelamento com um só; `OldValues`/`NewValues` só com o essencial (sem dados pessoais); consulta só para `Admin`; **sem `DeliveryService` na Etapa 7** (D-026, decidido em 27/11/2026) · **D-029** gerenciamento de usuários (**Fixada** em 29/11/2026): o `Admin` cria `Operator` e `Admin` (lista fechada, um papel por usuário); senha temporária gerada com troca obrigatória (`MustChangePassword`); desativação por `LockoutEnd = MaxValue` com derrubada da sessão; "administrador funcional" = `Admin` não desativado, sem ação na própria conta; auditoria na mesma transação (transação explícita); `UserAdministrationService` concreto, **sem interface** (gatilhos para reabrir no D-029), com resultados em **union**; o restante do D-026 e o D-027 seguem **não aprovados**. Detalhes em `DECISIONS.md`.
+Brasília, índices adiados) · **D-025** entrega e cancelamento (**Fixada** em 15/11/2026): `Delivered` e `Cancelled` são estados finais; `Operator` e `Admin` entregam e cancelam; seis colunas anuláveis na `Delivery` (FKs `Restrict`); token `xmin` com `[Timestamp]` (só para o duplo clique, sem retry); regras em `TryMarkAsDelivered` e `TryCancel` na própria entidade, sem `DeliveryService`; 4 testes unitários no 6.6; limites 200 e 500 · **D-028** auditoria (**Fixada** em 23/11/2026): escopo = criação, entrega e cancelamento; eventos montados por métodos estáticos em `AuditEvent` (sem interceptor); `Create` com transação explícita e dois `SaveChanges`, entrega e cancelamento com um só; `OldValues`/`NewValues` só com o essencial (sem dados pessoais); consulta só para `Admin`; **sem `DeliveryService` na Etapa 7** (D-026, decidido em 27/11/2026) · **D-029** gerenciamento de usuários (**Fixada** em 29/11/2026): o `Admin` cria `Operator` e `Admin` (lista fechada, um papel por usuário); senha temporária gerada com troca obrigatória (`MustChangePassword`); desativação pelo bloqueio nativo (`LockoutEnd = UserLockout.DeactivatedUntil`, revisto no 8.4b) com derrubada da sessão; "administrador funcional" = `Admin` não desativado, sem ação na própria conta; auditoria na mesma transação (transação explícita); `UserAdministrationService` concreto, **sem interface** (gatilhos para reabrir no D-029), com resultados em **union**; o restante do D-026 e o D-027 seguem **não aprovados**. Detalhes em `DECISIONS.md`.
 
 **Convenções do 6.3 (adendo ao D-025, `DECISIONS.md`):** actions são **verbos** (`Deliver`, no 6.4 `Cancel`) e entidades,
 substantivos; o ViewModel de entrada só tem o que o usuário digita (`DeliveryViewModel`, exceção ao critério do verbo por ser o nome definitivo em uso; depois `CancelViewModel`);
@@ -356,11 +366,13 @@ detecta migração vazia. Nunca apagar arquivos de migração à mão: usar `dot
 - **Não informados individualmente:** bloqueio por tentativas; anônimo na rota `/Deliveries/Create`; acesso de um usuário
   `Operator` (ainda não existe).
 
-- **Etapa 8 (29/11/2026):** `dotnet build` e `dotnet test` do 8.2 (10 de 10), do 8.3 (17 de 17) e do 8.4a (**20 de 20**, `Build
+- **Etapa 8 (29/11/2026):** `dotnet build` e `dotnet test` do 8.2 (10 de 10), do 8.3 (17 de 17), do 8.4a (20 de 20) e do 8.4b (**25 de 25**, `Build
   succeeded`): **saídas coladas**. `dotnet ef migrations has-pending-model-changes`: "No changes" (**colado**, 8.3). Script da migração
   `AddMustChangePassword` **colado e revisado**; coluna conferida no banco por **capturas de tela** (`boolean`, `NO`,
   default `false`; administrador com `false`). Login via `curl` (`POST` com `302` e cookie; `GET /` com `302` para o login)
-  usado para diagnosticar a ordem dos middlewares; a correção foi confirmada **por relato**.
+  usado para diagnosticar a ordem dos middlewares; a correção foi confirmada **por relato**. **8.4b:** `/Users` aberta como
+  `admin` (captura de tela) e SQL do console colado (uma só consulta, subconsulta do papel traduzida); o acesso anônimo a
+  `/Users` **não foi informado**.
 
 ## 10. Erros conhecidos e questões em aberto
 
@@ -371,7 +383,8 @@ detecta migração vazia. Nunca apagar arquivos de migração à mão: usar `dot
   código nunca atribuía o campo. (2) **Em aberto:** o `ARCHITECTURE.md` enviado era a versão antiga; o teste da guarda
   (`Should_Throw_When_DeliveryHasNoId`) não está no `AuditEventsTest.cs` (classe a esclarecer); o intervalo de revalidação
   do cookie e o bloqueio nativo do `PasswordSignInAsync` serão confirmados na documentação oficial no 8.5; a mensagem de
-  login para conta desativada; **nenhuma conta real antes do 8.7**. (3) **Reorganização futura de pastas pelo Copilot:**
+  login para conta desativada; **nenhuma conta real antes do 8.7**; **risco aceito (8.4b):** nenhum teste protege o `>=` do `ToUserStatus` (trocar por `==`
+  não falharia teste algum; gatilho no D-029). (3) **Reorganização futura de pastas pelo Copilot:**
   intenção do responsável, com nove travas registradas nas "Decisões pendentes" do `DECISIONS.md` (por exemplo: não renomear
   valores de enum nem constantes gravados como texto no banco).
 - **Etapa 7 (27/11/2026):** (1) a correção do `roleResult` em `IdentityBootstrap.cs` foi aplicada e commitada (por relato);
@@ -458,25 +471,25 @@ detecta migração vazia. Nunca apagar arquivos de migração à mão: usar `dot
 
 1. **Etapa 6 — concluída e confirmada (23/11/2026).** Nada a fazer.
 2. **Etapa 7 — concluída e confirmada (28/11/2026), com a ressalva do critério 2.** Nada a fazer.
-3. **Etapa 8 — em andamento (D-029): 8.1 a 8.4a concluídos.** **Próximo: 8.4b** (`UsersController.Index`, view da lista e link
-   "Usuários" no menu, só `Admin`; escolhas A e B do D-029), depois 8.4c, 8.4d e 8.5 a 8.8. **Etapa 8B (proposta, não
+3. **Etapa 8 — em andamento (D-029): 8.1 a 8.4b concluídos.** **Próximo: 8.4c** (criar usuário: `Create` GET e POST, views e a
+   página da senha temporária; escolhas C, D e E do D-029), depois 8.4d e 8.5 a 8.8. **Etapa 8B (proposta, não
    aprovada):** relatório mensal em `.xlsx` (D-027; pergunta do critério do mês sem resposta).
 4. Em passos pequenos, parando ao final de cada um. Toda mudança de modelo gera uma migração **revisada antes de aplicar**.
 
 ## 12. Como continuar em uma conversa nova
 
-1. Enviar ao assistente (**limite de 20 anexos**; este conjunto basta para o 8.4b, a lista de usuários):
+1. Enviar ao assistente (**limite de 20 anexos**; este conjunto basta para o 8.4c, criar usuário):
    `PROMPT.md`, `HANDOFF.md`, `DECISIONS.md`, `PROGRESS.md`, `ROADMAP.md`, `CondoPackages.Web/Program.cs`,
-   `Data/AppDbContext.cs`, `Controllers/AccountController.cs`, `Controllers/AuditController.cs`, `Controllers/DeliveriesController.cs`,
-   `Models/Audit/AuditEvent.cs`, `Models/Users/ApplicationUser.cs`, `Models/Users/Roles.cs`,
+   `CondoPackages.Web.csproj`, `Controllers/UsersController.cs`, `Controllers/DeliveriesController.cs`,
    `Services/Users/UserAdministrationService.cs`, `Services/Users/CreateUserOutcome.cs`,
-   `Services/Users/TemporaryPasswordGenerator.cs`, `Views/Shared/_Layout.cshtml`, `Views/Shared/_LoginPartial.cshtml` e
-   `Views/Deliveries/Index.cshtml` (molde da lista). São 19 arquivos. Os anexos devem ser as versões **atuais do disco**; os
-   documentos, as versões de 29/11/2026. **Fora desta rodada** (pedir se necessário): `ARCHITECTURE.md` (conferir antes se é
-   a versão refeita), `STEP-07.md`, `Delivery.cs`, `site.js`, as outras views e os testes.
+   `Services/Users/TemporaryPasswordGenerator.cs`, `Models/Users/Roles.cs`, `Models/Users/ApplicationUser.cs`,
+   `Views/Users/Index.cshtml`, `Views/Deliveries/Create.cshtml` (molde do formulário),
+   `Models/Deliveries/CreateDeliveryViewModel.cs`, `Views/Shared/_Layout.cshtml` e `wwwroot/js/site.js`. São 19 arquivos. Os
+   anexos devem ser as versões **atuais do disco**; os documentos, as versões de 29/11/2026. **Fora desta rodada** (pedir se
+   necessário): `ARCHITECTURE.md` (conferir antes se é a versão refeita), `STEP-07.md`, `Delivery.cs`, os testes e as outras views.
 2. Pedir que leia o estado documentado, identifique a próxima tarefa, **não repita as Etapas 1 a 6** e destaque qualquer
    contradição entre os documentos e o código enviado.
-3. Mensagem sugerida: "Leia o PROMPT.md e o HANDOFF.md. As Etapas 1 a 7 estão concluídas e a Etapa 8 está em andamento (8.1 a 8.4a concluídos em 29/11/2026; D-029 fixada). Siga a seção 11 e o PROGRESS.md (Próxima ação): comece pelo 8.4b (UsersController.Index, a lista de usuários e o link no menu), sem implementar nada antes da minha aprovação das escolhas pendentes. Destaque as contradições entre os documentos e o código e avance em passos pequenos, parando ao final de cada passo para minha confirmação. O D-026 (fora da parte da Etapa 8) e o D-027 são propostas não aprovadas: não os implemente. Sempre que precisar de arquivos meus, diga explicitamente quais anexar (limite de 20)
+3. Mensagem sugerida: "Leia o PROMPT.md e o HANDOFF.md. As Etapas 1 a 7 estão concluídas e a Etapa 8 está em andamento (8.1 a 8.4b concluídos em 29/11/2026; D-029 fixada). Siga a seção 11 e o PROGRESS.md (Próxima ação): comece pelo 8.4c (criar usuário: Create GET e POST, views e a página da senha temporária), sem implementar nada antes da minha aprovação das escolhas pendentes. Destaque as contradições entre os documentos e o código e avance em passos pequenos, parando ao final de cada passo para minha confirmação. O D-026 (fora da parte da Etapa 8) e o D-027 são propostas não aprovadas: não os implemente. Sempre que precisar de arquivos meus, diga explicitamente quais anexar (limite de 20)
    e quais devo colar como bloco de código."
 4. Nunca enviar senhas, tokens ou strings de conexão reais.
 5. **Regra combinada com o responsável:** em toda retomada, o assistente diz **explicitamente** (a) o texto a colar na

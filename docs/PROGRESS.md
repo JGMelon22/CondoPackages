@@ -20,9 +20,9 @@ _Última atualização: 29/11/2026_
 
 ## Etapa atual
 
-**Etapa 8 — Gerenciamento de usuários: em andamento** (**8.1 a 8.4a concluídos** em 29/11/2026; próximo: **8.4b**, a
-lista de usuários). Decisões no **D-029** (Fixada em 29/11/2026). A Etapa 7 foi confirmada em 28/11/2026, com a ressalva
-do critério 2. `dotnet test` de 29/11/2026: **20 de 20** (saída colada). O projeto está em **.NET 11 / EF Core 11**
+**Etapa 8 — Gerenciamento de usuários: em andamento** (**8.1 a 8.4b concluídos** em 29/11/2026; próximo: **8.4c**, a
+criação de usuário). Decisões no **D-029** (Fixada em 29/11/2026). A Etapa 7 foi confirmada em 28/11/2026, com a ressalva
+do critério 2. `dotnet test` de 29/11/2026: **25 de 25** (saída colada). O projeto está em **.NET 11 / EF Core 11**
 (revisão do D-002).
 
 ## Etapa 8 — situação dos itens
@@ -33,7 +33,7 @@ do critério 2. `dotnet test` de 29/11/2026: **20 de 20** (saída colada). O pro
 | 8.2 Ajustes prévios (`return` no `Login`, `UseAuthentication()`, página de auditoria) | Sim | `dotnet build` e `dotnet test` (10 de 10): **saídas coladas**; verificações manuais **por relato**. Incidente da ordem dos middlewares diagnosticado com `curl` e corrigido (por relato) |
 | 8.3 `MustChangePassword`, migração `AddMustChangePassword`, ações de auditoria, fábricas `ForUser*`, `AuditEntityTypes` | Sim | **Script da migração colado e revisado**; conferência no banco por **capturas de tela** (`boolean`, `NO`, `false`; administrador com `false`); `dotnet test` **17 de 17** e `has-pending-model-changes` sem mudanças: **saídas coladas** |
 | 8.4a `UserAdministrationService.CreateAsync`, gerador de senha temporária, `CreateUserOutcome` (union), `Roles.Assignable` | Sim | `dotnet build` e `dotnet test` (**20 de 20**): **saídas coladas**. O serviço ainda não tem chamador |
-| 8.4b `UsersController.Index`, view da lista e link "Usuários" | Pendente | — |
+| 8.4b `UsersController.Index`, view da lista e link "Usuários" (e `UserStatus`, `UserLockout.DeactivatedUntil`) | Sim | `dotnet build` e `dotnet test` (**25 de 25**): **saídas coladas**; SQL do console **colado e conferido** (uma só consulta); página aberta como `admin` por **captura de tela**. Acesso anônimo a `/Users`: **não informado** |
 | 8.4c `Create` (GET e POST), views e página da senha temporária | Pendente | — |
 | 8.4d Teste manual com um `Operator` real e prova de falha sem gravação parcial | Pendente | — |
 | 8.5 a 8.8 | Pendentes | Ver o D-029 (passos da Etapa 8) |
@@ -233,6 +233,10 @@ Caminhos relativos à raiz do repositório.
   - **A confirmar na documentação oficial (8.5):** intervalo de revalidação do cookie e bloqueio nativo no
     `PasswordSignInAsync`.
   - **Reorganização futura de pastas (Copilot):** registrada nas "Decisões pendentes" do `DECISIONS.md`, com nove travas.
+  - **Item 4 do D-029 revisto no 8.4b:** a desativação grava `UserLockout.DeactivatedUntil` (e não `MaxValue`), por causa da
+    precisão de microssegundos do PostgreSQL (como o Npgsql arredonda não foi verificado).
+  - **Risco aceito (8.4b):** nenhum teste protege o `>=` do `ToUserStatus`; gatilho para reabrir no D-029.
+  - **Acesso anônimo a `/Users`:** não informado (deve redirecionar ao login).
 
 - **Divergências entre documentos e código (estado em 20/11/2026):**
   - **Resolvidas no 6.3a** (confirmado em conjunto por relato): o controller usa `CreateDeliveryViewModel` e `Add` (não
@@ -315,17 +319,12 @@ Caminhos relativos à raiz do repositório.
 
 ## Próxima ação
 
-1. Commitar o que foi feito em 29/11/2026, na ordem:
-   - `fix(account): retornar o redirecionamento no GET do Login para usuário já autenticado`
-   - `fix(auth): chamar UseAuthentication explicitamente antes de UseAuthorization`
-   - `fix(audit): exibir o usuário que agiu e o tipo do alvo na página de auditoria`
-   - `feat(users): adicionar MustChangePassword a ApplicationUser (migração AddMustChangePassword)`
-   - `feat(audit): ações e fábricas de evento para gerenciamento de usuários, e AuditEntityTypes`
-   - `feat(users): UserAdministrationService.CreateAsync com union de resultados, gerador de senha temporária e Roles.Assignable (D-029)`
-   - `docs: registrar o D-029, a revisão do D-010 e o avanço da Etapa 8 (8.1 a 8.4a)`
-2. **Etapa 8, passo 8.4b — `UsersController.Index`, view da lista e link "Usuários" no menu** (só `Admin`), em passos
-   pequenos. Escolhas A e B do D-029: lista sem paginação; situação "Ativo", "Desativado" ou "Bloqueado
-   temporariamente"; papel por uma única consulta com join.
+1. Commitar os documentos desta rodada: `docs: registrar o 8.4b e a revisão do item 4 do D-029 (UserLockout.DeactivatedUntil)`.
+   (O código do 8.4b já foi commitado pelo responsável.)
+2. **Etapa 8, passo 8.4c — criar usuário:** `CreateUserViewModel`, actions `Create` (GET e POST) no `UsersController`
+   consumindo a union com `switch` sem braço `_` (e `WarningsAsErrors` para CS8509), view `Create` no molde de
+   `Deliveries/Create.cshtml` e a página que mostra a senha temporária uma única vez (D-029, escolhas C, D e E). Em
+   passos pequenos.
 3. Pendências herdadas: atualizar `README.md`; salvar o `PROMPT.md` em `docs/PROMPT.md`, com uma nota de vigência no topo
    (stack em .NET 11 e testes de integração declinados); **conferir o `ARCHITECTURE.md` no disco** (o enviado em
    29/11/2026 era a versão antiga).

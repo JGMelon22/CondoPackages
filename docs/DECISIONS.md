@@ -946,9 +946,15 @@ Registro do que foi feito nos passos 7.2a a 7.6a, com a evidência de cada um. N
 
 ### 4. Desativação
 
-- **Bloqueio nativo do Identity:** `LockoutEnd = DateTimeOffset.MaxValue`, sem coluna nova. O `PasswordSignInAsync` já
-  recusa essas contas, então não há verificação que possa ser esquecida em algum ponto. Distingue-se do bloqueio de
-  5 minutos pelo valor `MaxValue`. Reativar = limpar o `LockoutEnd`.
+- **Bloqueio nativo do Identity:** o `LockoutEnd` recebe a constante `UserLockout.DeactivatedUntil` (31/12/9999
+  00:00:00 UTC), sem coluna nova. O `PasswordSignInAsync` já recusa essas contas, então não há verificação que possa ser
+  esquecida em algum ponto. Distingue-se do bloqueio de 5 minutos por esse valor (a situação "Desativado" é reconhecida
+  com `>=` à constante, em `ToUserStatus`). Reativar = limpar o `LockoutEnd`.
+  **Revisado em 29/11/2026 (8.4b, aprovado pelo responsável):** a decisão original era `DateTimeOffset.MaxValue`. Foi
+  trocada por um instante exato porque o PostgreSQL guarda microssegundos e o `MaxValue` (precisão de 100 ns) poderia
+  voltar do banco com valor diferente, fazendo uma conta desativada aparecer como bloqueada temporariamente. Como o
+  Npgsql arredonda esse valor **não foi verificado**; a constante e o `>=` dispensam a verificação. O `>=` também
+  reconhece um `MaxValue` já gravado.
 - **Derrubar a sessão aberta:** recusar o login não encerra o cookie já emitido (12 horas, renovação deslizante). Ao
   desativar, chamar `UpdateSecurityStampAsync` e configurar um **intervalo curto de revalidação do cookie**
   (`SecurityStampValidatorOptions`). O padrão que conheço é 30 minutos, **a confirmar na documentação oficial no 8.5**,
@@ -1044,8 +1050,8 @@ senha nem o nome criado); o controller recebe `UnexpectedFailure` e mostra uma m
 
 **Escolhas do 8.4 aprovadas pelo responsável (29/11/2026):**
 - **A.** Lista de usuários sem paginação.
-- **B.** Situação na lista: "Ativo", "Desativado" (`LockoutEnd = MaxValue`) e "Bloqueado temporariamente"; papel vindo de
-  uma única consulta com join.
+- **B.** Situação na lista: "Ativo", "Desativado" (`LockoutEnd >= UserLockout.DeactivatedUntil`) e "Bloqueado temporariamente"; papel vindo de
+  uma única consulta (implementada no 8.4b como subconsulta correlacionada no mesmo `SELECT`).
 - **C.** A senha temporária é mostrada **devolvendo a página direto do `POST`**, sem redirecionar, com
   `Cache-Control: no-store`; nunca em `TempData`. F5 reenvia o formulário (acusaria "usuário já existe").
 - **D.** Nome de usuário: `Trim`, 3 a 50 caracteres e os caracteres padrão do Identity (letras, dígitos e `- . _ @ +`).
@@ -1067,7 +1073,7 @@ em quatro partes.
 | 8.2 | Ajustes prévios (divergências 1, 4 e 5) | **Concluído** (29/11/2026) |
 | 8.3 | `MustChangePassword`, migração, ações de auditoria, fábricas de evento | **Concluído** (29/11/2026) |
 | 8.4a | `UserAdministrationService.CreateAsync`, gerador de senha, `Roles.Assignable` | **Concluído** (29/11/2026) |
-| 8.4b | `UsersController.Index`, view da lista e link "Usuários" | Pendente |
+| 8.4b | `UsersController.Index`, view da lista e link "Usuários" | **Concluído** (29/11/2026) |
 | 8.4c | `Create` (GET e POST), views e a página da senha temporária | Pendente |
 | 8.4d | Teste manual com um `Operator` real e prova de falha sem gravação parcial | Pendente |
 | 8.5 | Desativar e reativar, regra do último `Admin`, derrubar a sessão | Pendente |
@@ -1095,6 +1101,12 @@ em quatro partes.
   `UserAdministrationService.CreateAsync` e o registro no `Program.cs`; 3 execuções de teste novas: **20 de 20**
   (saídas coladas de `dotnet build` e `dotnet test`). O serviço **ainda não tem chamador**: só será exercitado no 8.4c e
   provado no 8.4d.
+- **8.4b (29/11/2026):** `UsersController.Index` (`[Authorize(Roles = Roles.Admin)]`, só `GET`), `Views/Users/Index.cshtml`
+  (Usuário, Papel, Situação e Senha), link "Usuários" no `_Layout` (só `Admin`), `UserListItem`, `UserStatus`,
+  `UserStatusExtensions.ToUserStatus` (função pura) e `UserLockout.DeactivatedUntil`. O papel vem de uma subconsulta
+  correlacionada no mesmo `SELECT`: **uma só consulta** (SQL do console **colado e conferido**). Página aberta como
+  `admin`: **captura de tela** (`admin`, "Administrador", "Ativo", sem selo de senha). `dotnet build` e `dotnet test`:
+  **25 de 25** (saídas coladas). **Não informado:** o acesso anônimo a `/Users` (deve redirecionar ao login).
 
 ### Alternativas rejeitadas
 
@@ -1108,6 +1120,11 @@ em quatro partes.
   .NET 11; se o bloqueio nativo é efetivamente recusado pelo `PasswordSignInAsync` em todos os caminhos usados.
 - **Em aberto:** texto da mensagem de login para conta desativada; recuperação por SQL sem auditoria (Etapa 10);
   retenção dos dados de auditoria de usuários (política LGPD pendente, nenhum prazo inventado).
+- **Risco aceito (29/11/2026, 8.4b):** os testes que protegiam o `>=` em `ToUserStatus` (`MaxValue` e `MaxValue` com
+  precisão perdida) foram removidos pelo responsável para simplificar. O teste restante usa exatamente a constante,
+  então trocar `>=` por `==` **não** faria nenhum teste falhar. **Gatilho para reabrir:** se alguma conta desativada
+  aparecer como "Bloqueado temporariamente", acrescentar o teste com `DateTimeOffset.MaxValue.AddTicks(-9)`; o
+  comentário `>=` no código fica como aviso.
 
 ### Divergências encontradas na retomada (29/11/2026)
 
@@ -1503,7 +1520,8 @@ não tinha o código novo). **Estado do D-022: implementado.**
   pergunta do critério do relatório (recebidas, entregues ou com movimento no mês) continua sem resposta.
 - ~~**Contas dos porteiros (intenção do responsável, 21/11/2026)**~~ **decidido em 29/11/2026 (D-029):** o `Admin` cria
   `Operator` e `Admin`; senha temporária gerada, com troca obrigatória no primeiro acesso (`MustChangePassword`);
-  desativação pelo bloqueio nativo (`LockoutEnd = MaxValue`) com derrubada da sessão; regra do último administrador;
+  desativação pelo bloqueio nativo (`LockoutEnd = UserLockout.DeactivatedUntil`, revisto no 8.4b) com derrubada da
+  sessão; regra do último administrador;
   transação explícita para a criação (hipótese a provar no 8.4d). Em aberto: texto da mensagem de login para conta
   desativada e recuperação por SQL (Etapa 10).
 - **Auditoria (D-028, 23/11/2026):**
