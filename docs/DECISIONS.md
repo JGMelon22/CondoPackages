@@ -914,7 +914,7 @@ Registro do que foi feito nos passos 7.2a a 7.6a, com a evidência de cada um. N
   auditoria" são, portanto, ao menos duas gravações, o mesmo problema do `Create` na Etapa 7. O `UserManager` usa o mesmo
   `AppDbContext` escopado, então a solução é a mesma do D-028: `BeginTransactionAsync`, as chamadas, `Add(evento)`,
   `SaveChanges` e `Commit` só se tudo der certo (um `IdentityResult` com falha encerra sem `Commit`).
-  **Hipótese: a confirmar na execução (8.4d).**
+  **Hipótese confirmada por relato em 29/11/2026 (8.4d; ver o registro do 8.4d).**
 
 ### 1. Escopo
 
@@ -1022,8 +1022,12 @@ Registro do que foi feito nos passos 7.2a a 7.6a, com a evidência de cada um. N
   `InvalidUserName`, `DuplicateUserName` e `UnexpectedFailure`. Só `UserCreated` carrega dados, então a senha temporária
   não existe em nenhum outro estado.
 - `UserCreated.ToString()` é sobrescrito para **não imprimir a senha** (o `ToString` automático de um record imprimiria).
-- **Consumo:** `switch` expression **sem braço `_`**, para o compilador acusar um resultado novo não tratado. Quando o
-  primeiro `switch` existir (8.4c), tornar o aviso CS8509 erro de compilação (`WarningsAsErrors`).
+- **Consumo (decisão do responsável, 29/11/2026, 8.4c):** `switch` expression sobre a union, com um braço final
+  `_ => throw ...` (exceção a critério do responsável; sugerida: `UnreachableException`) e **sem** `WarningsAsErrors`. A
+  proposta original era um `switch` **sem** braço `_` e com o aviso CS8509 tratado como erro de compilação.
+  **Risco aceito:** se a union ganhar um resultado novo e algum `switch` não o tratar, o build passa e o erro aparece em
+  execução (500 naquela ação), e não na compilação; com cinco operações no serviço e sem testes de integração, só o teste
+  manual pegaria um braço esquecido. **Gatilho para reabrir:** um braço esquecido causar erro em uso real.
 - **Rejeitado:** `Result<T>` genérico (toda falha vira um `Error` com código em texto, sem checagem de exaustividade) e
   `Outcome<T, TError>` com `switch` aninhado (só compensa com decorators genéricos, que não existem aqui). Referência:
   https://milanjovanovic.tech/blog/csharp-union-types-vs-result-pattern
@@ -1074,8 +1078,8 @@ em quatro partes.
 | 8.3 | `MustChangePassword`, migração, ações de auditoria, fábricas de evento | **Concluído** (29/11/2026) |
 | 8.4a | `UserAdministrationService.CreateAsync`, gerador de senha, `Roles.Assignable` | **Concluído** (29/11/2026) |
 | 8.4b | `UsersController.Index`, view da lista e link "Usuários" | **Concluído** (29/11/2026) |
-| 8.4c | `Create` (GET e POST), views e a página da senha temporária | Pendente |
-| 8.4d | Teste manual com um `Operator` real e prova de falha sem gravação parcial | Pendente |
+| 8.4c | `Create` (GET e POST), views e a página da senha temporária | **Concluído** (29/11/2026, por relato) |
+| 8.4d | Teste manual com um `Operator` real e prova de falha sem gravação parcial | **Concluído** (29/11/2026, por relato) |
 | 8.5 | Desativar e reativar, regra do último `Admin`, derrubar a sessão | Pendente |
 | 8.6 | Trocar papel | Pendente |
 | 8.7 | Redefinir e alterar senha, troca forçada (`MustChangePassword`) | Pendente |
@@ -1106,7 +1110,26 @@ em quatro partes.
   `UserStatusExtensions.ToUserStatus` (função pura) e `UserLockout.DeactivatedUntil`. O papel vem de uma subconsulta
   correlacionada no mesmo `SELECT`: **uma só consulta** (SQL do console **colado e conferido**). Página aberta como
   `admin`: **captura de tela** (`admin`, "Administrador", "Ativo", sem selo de senha). `dotnet build` e `dotnet test`:
-  **25 de 25** (saídas coladas). **Não informado:** o acesso anônimo a `/Users` (deve redirecionar ao login).
+  **25 de 25** (saídas coladas). O acesso anônimo a `/Users` foi exercitado no 8.4d (por relato).
+- **8.4c (29/11/2026):** `CreateUserViewModel` (**request**: `UserName` com `^\S{3,50}$` e `Role` obrigatório),
+  `UserCreatedViewModel` (**response**: só existe para desenhar a página `Created`, com `ToString` que não imprime a
+  senha), `UsersController.Create` GET e POST (`[ValidateAntiForgeryToken]`, `[ResponseCache(NoStore = true, Location =
+  ResponseCacheLocation.None)]` no POST, `switch` sobre `CreateUserOutcome` com braço final `_ => throw`, erro de cada
+  resultado no campo certo e mensagem genérica para `UnexpectedFailure`), `Views/Users/Create.cshtml` (papéis de
+  `Roles.Assignable`), `Views/Users/Created.cshtml` (senha mostrada uma única vez, sem redirecionar), botão "Criar
+  usuário" na lista e `Roles.ToLabel` ("Administrador"/"Operador"). **Incidente:** o texto de ajuda do campo
+  continha um `@` solto, e o Razor reclamou (`@` literal precisa ser `@@`); corrigido. `[ResponseCache]` só escreve
+  cabeçalhos: nenhum middleware de cache foi registrado nem é necessário. **Evidência:** build da parte 1 colado; o
+  restante (build das partes 2 e 3 e os testes manuais: criação do `porteiro1`, cabeçalho `Cache-Control`, lista,
+  validações inclusive papel forjado e nome duplicado, auditoria e o SQL de `audit_events`) **por relato** ("foi
+  certinho"), **sem saídas coladas** (conta gratuita).
+- **8.4d (29/11/2026, por relato):** (A) acesso do `Operator`: anônimo em `/Users` leva ao login; `porteiro1` entra com a
+  senha temporária; o menu não mostra "Auditoria" nem "Usuários"; `/Users` e `/Audit` levam a `/Account/AccessDenied`;
+  `/Deliveries` funciona; "Sair" funciona. Isso fecha a pendência "acesso do Operator" do STEP-07. (B) prova de falha:
+  com uma edição **temporária** no serviço (`EntityId` do evento com 60 caracteres, estourando o `varchar(50)`), a criação
+  falhou e o usuário não ficou no banco: **hipótese da transação confirmada por relato** (o responsável disse "deu bom";
+  o número do `count` não foi informado). **Pendência:** a reversão da edição temporária não foi confirmada (conferir
+  com `git diff`).
 
 ### Alternativas rejeitadas
 
@@ -1115,7 +1138,7 @@ em quatro partes.
 
 ### Consequências e em aberto
 
-- A criação de usuário e a atribuição do papel dependem da transação explícita (hipótese acima, a provar no 8.4d).
+- A criação de usuário e a atribuição do papel dependem da transação explícita (hipótese **confirmada por relato** no 8.4d, com a falha forçada do evento).
 - **A confirmar na documentação oficial (8.5):** intervalo padrão de revalidação do security stamp e como configurá-lo no
   .NET 11; se o bloqueio nativo é efetivamente recusado pelo `PasswordSignInAsync` em todos os caminhos usados.
 - **Em aberto:** texto da mensagem de login para conta desativada; recuperação por SQL sem auditoria (Etapa 10);
@@ -1154,7 +1177,7 @@ em quatro partes.
    outro arquivo (a classe a esclarecer); as 7 execuções do 8.3 foram previstas como 6 (erro de contagem: um
    `[TestCase]` com dois casos conta duas vezes).
 
-### Lições da Etapa 8 (até o 8.4a)
+### Lições da Etapa 8 (até o 8.4d)
 
 - **Ordem do pipeline:** `UseRouting`, depois `UseAuthentication`, depois `UseAuthorization`. A autenticação identifica
   quem é o usuário (lê o cookie) e a autorização decide se ele pode; errar a ordem não gera erro, só um comportamento
@@ -1165,6 +1188,13 @@ em quatro partes.
 - **Resultado como record vaza:** o `ToString` automático imprime todas as propriedades; quem carrega segredo precisa de
   `ToString` próprio (ou de uma classe).
 - **O serviço é a fronteira:** traduz o vocabulário do Identity para o nosso; o log dos códigos fica nele.
+- **Um modelo por direção:** `CreateUserViewModel` (request) e `UserCreatedViewModel` (response) são tipos diferentes; o
+  de entrada nunca carrega a senha (over-posting e reexibição do formulário) e o de saída nunca é parâmetro de action.
+- **Razor:** um `@` literal no texto precisa ser escrito `@@`.
+- **`[ResponseCache]` só escreve cabeçalhos HTTP** (aqui, `no-store` para a página da senha); não guarda nada e não
+  exige `AddResponseCaching()`.
+- **Um teste só protege uma decisão se falhar quando ela for violada:** o teste do `DeactivatedUntil` sozinho não
+  protege o `>=` (passaria com `==`); por isso a remoção dos outros dois ficou registrada como risco aceito.
 
 ---
 
@@ -1522,7 +1552,7 @@ não tinha o código novo). **Estado do D-022: implementado.**
   `Operator` e `Admin`; senha temporária gerada, com troca obrigatória no primeiro acesso (`MustChangePassword`);
   desativação pelo bloqueio nativo (`LockoutEnd = UserLockout.DeactivatedUntil`, revisto no 8.4b) com derrubada da
   sessão; regra do último administrador;
-  transação explícita para a criação (hipótese a provar no 8.4d). Em aberto: texto da mensagem de login para conta
+  transação explícita para a criação (hipótese confirmada por relato no 8.4d). Em aberto: texto da mensagem de login para conta
   desativada e recuperação por SQL (Etapa 10).
 - **Auditoria (D-028, 23/11/2026):**
   - **Teste de consistência e de falha sem gravação parcial:** exige PostgreSQL real; **declinado por ora em

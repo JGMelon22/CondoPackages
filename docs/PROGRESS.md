@@ -20,8 +20,8 @@ _Última atualização: 29/11/2026_
 
 ## Etapa atual
 
-**Etapa 8 — Gerenciamento de usuários: em andamento** (**8.1 a 8.4b concluídos** em 29/11/2026; próximo: **8.4c**, a
-criação de usuário). Decisões no **D-029** (Fixada em 29/11/2026). A Etapa 7 foi confirmada em 28/11/2026, com a ressalva
+**Etapa 8 — Gerenciamento de usuários: em andamento** (**8.1 a 8.4d concluídos** em 29/11/2026; próximo: **8.5**,
+desativar e reativar). Decisões no **D-029** (Fixada em 29/11/2026). A Etapa 7 foi confirmada em 28/11/2026, com a ressalva
 do critério 2. `dotnet test` de 29/11/2026: **25 de 25** (saída colada). O projeto está em **.NET 11 / EF Core 11**
 (revisão do D-002).
 
@@ -33,9 +33,9 @@ do critério 2. `dotnet test` de 29/11/2026: **25 de 25** (saída colada). O pro
 | 8.2 Ajustes prévios (`return` no `Login`, `UseAuthentication()`, página de auditoria) | Sim | `dotnet build` e `dotnet test` (10 de 10): **saídas coladas**; verificações manuais **por relato**. Incidente da ordem dos middlewares diagnosticado com `curl` e corrigido (por relato) |
 | 8.3 `MustChangePassword`, migração `AddMustChangePassword`, ações de auditoria, fábricas `ForUser*`, `AuditEntityTypes` | Sim | **Script da migração colado e revisado**; conferência no banco por **capturas de tela** (`boolean`, `NO`, `false`; administrador com `false`); `dotnet test` **17 de 17** e `has-pending-model-changes` sem mudanças: **saídas coladas** |
 | 8.4a `UserAdministrationService.CreateAsync`, gerador de senha temporária, `CreateUserOutcome` (union), `Roles.Assignable` | Sim | `dotnet build` e `dotnet test` (**20 de 20**): **saídas coladas**. O serviço ainda não tem chamador |
-| 8.4b `UsersController.Index`, view da lista e link "Usuários" (e `UserStatus`, `UserLockout.DeactivatedUntil`) | Sim | `dotnet build` e `dotnet test` (**25 de 25**): **saídas coladas**; SQL do console **colado e conferido** (uma só consulta); página aberta como `admin` por **captura de tela**. Acesso anônimo a `/Users`: **não informado** |
-| 8.4c `Create` (GET e POST), views e página da senha temporária | Pendente | — |
-| 8.4d Teste manual com um `Operator` real e prova de falha sem gravação parcial | Pendente | — |
+| 8.4b `UsersController.Index`, view da lista e link "Usuários" (e `UserStatus`, `UserLockout.DeactivatedUntil`) | Sim | `dotnet build` e `dotnet test` (**25 de 25**): **saídas coladas**; SQL do console **colado e conferido** (uma só consulta); página aberta como `admin` por **captura de tela**. Acesso anônimo a `/Users`: exercitado no 8.4d (**por relato**) |
+| 8.4c `Create` (GET e POST), `CreateUserViewModel` (request), `UserCreatedViewModel` (response), views `Create` e `Created`, `Roles.ToLabel` | Sim | Build da parte 1 **colado**; o restante (builds das partes 2 e 3 e testes manuais: criação do `porteiro1`, `Cache-Control`, validações, auditoria, SQL de `audit_events`) **por relato** ("foi certinho"), sem saídas coladas (conta gratuita). Incidente do `@` solto no Razor, corrigido |
+| 8.4d Teste manual com um `Operator` real e prova de falha sem gravação parcial | Sim | **Por relato** ("deu bom"): acesso negado de `porteiro1` em `/Users` e `/Audit`, acesso normal em `/Deliveries`; falha forçada do evento desfez a criação (hipótese da transação confirmada). O número do `count` não foi informado; a reversão da edição temporária **não foi confirmada** |
 | 8.5 a 8.8 | Pendentes | Ver o D-029 (passos da Etapa 8) |
 
 ## Etapa 7 — situação dos itens
@@ -229,14 +229,15 @@ Caminhos relativos à raiz do repositório.
     **Em aberto:** o `ARCHITECTURE.md` enviado era a versão antiga (conferir no disco; será atualizado no fechamento da
     etapa); o `AuditEventsTest.cs` enviado tinha 3 testes (o teste da guarda está em outra classe, a esclarecer).
   - **Nenhuma conta real antes do 8.7:** `MustChangePassword` é gravado, mas nada o aplica até lá.
-  - **Hipótese a provar no 8.4d:** o `UserManager` participa da transação explícita do `AppDbContext`.
+  - **Hipótese do 8.4d (o `UserManager` participa da transação explícita do `AppDbContext`):** **confirmada por relato**.
+  - **Conferir com `git diff`** que a edição temporária da prova de falha (`EntityId` com 60 caracteres no `CreateAsync`) foi desfeita e não foi commitada.
   - **A confirmar na documentação oficial (8.5):** intervalo de revalidação do cookie e bloqueio nativo no
     `PasswordSignInAsync`.
   - **Reorganização futura de pastas (Copilot):** registrada nas "Decisões pendentes" do `DECISIONS.md`, com nove travas.
   - **Item 4 do D-029 revisto no 8.4b:** a desativação grava `UserLockout.DeactivatedUntil` (e não `MaxValue`), por causa da
     precisão de microssegundos do PostgreSQL (como o Npgsql arredonda não foi verificado).
   - **Risco aceito (8.4b):** nenhum teste protege o `>=` do `ToUserStatus`; gatilho para reabrir no D-029.
-  - **Acesso anônimo a `/Users`:** não informado (deve redirecionar ao login).
+  - **Risco aceito (8.4c):** `switch` com `_ => throw` e sem `WarningsAsErrors`: um resultado novo da union não tratado vira erro em execução (gatilho no D-029).
 
 - **Divergências entre documentos e código (estado em 20/11/2026):**
   - **Resolvidas no 6.3a** (confirmado em conjunto por relato): o controller usa `CreateDeliveryViewModel` e `Add` (não
@@ -319,12 +320,17 @@ Caminhos relativos à raiz do repositório.
 
 ## Próxima ação
 
-1. Commitar os documentos desta rodada: `docs: registrar o 8.4b e a revisão do item 4 do D-029 (UserLockout.DeactivatedUntil)`.
-   (O código do 8.4b já foi commitado pelo responsável.)
-2. **Etapa 8, passo 8.4c — criar usuário:** `CreateUserViewModel`, actions `Create` (GET e POST) no `UsersController`
-   consumindo a union com `switch` sem braço `_` (e `WarningsAsErrors` para CS8509), view `Create` no molde de
-   `Deliveries/Create.cshtml` e a página que mostra a senha temporária uma única vez (D-029, escolhas C, D e E). Em
-   passos pequenos.
+1. Commitar o que foi feito do 8.4c e 8.4d e os documentos desta rodada:
+   - `feat(users): criar usuário (Create GET/POST, CreateUserViewModel, UserCreatedViewModel, views Create e Created, Roles.ToLabel) (D-029)`
+   - `docs: registrar o 8.4c e o 8.4d (Operator, prova da transação) e a decisão do switch sem WarningsAsErrors (D-029)`
+   Antes, **conferir com `git diff`** que a edição temporária da prova de falha no `UserAdministrationService` foi desfeita.
+2. **Etapa 8, passo 8.5 — desativar e reativar, regra do último `Admin`, derrubar a sessão** (D-029, itens 4 e 5):
+   - **confirmar na documentação oficial** o intervalo de revalidação do security stamp no .NET 11 e se o bloqueio
+     nativo é recusado pelo `PasswordSignInAsync` em todos os caminhos usados;
+   - decidir o texto da mensagem de login para conta desativada;
+   - `Deactivate` e `Reactivate` com `UserLockout.DeactivatedUntil`, `UpdateSecurityStampAsync`, a função pura da regra do
+     último administrador (com teste unitário) e a recusa de ação na própria conta; auditoria na mesma transação.
+   Em passos pequenos.
 3. Pendências herdadas: atualizar `README.md`; salvar o `PROMPT.md` em `docs/PROMPT.md`, com uma nota de vigência no topo
    (stack em .NET 11 e testes de integração declinados); **conferir o `ARCHITECTURE.md` no disco** (o enviado em
    29/11/2026 era a versão antiga).

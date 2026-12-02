@@ -140,3 +140,5 @@ Etapas 1 a 7.
 - **Testes:** o `AuditEventsTest.cs` enviado em 29/11/2026 tinha **3** testes (criação, entrega e cancelamento do
   evento), e não 4. O teste da guarda (`Should_Throw_When_DeliveryHasNoId`) existe, mas está em outra classe (a esclarecer).
 - **Rótulo:** "Entregada registrada" (em `AuditActionExtensions`) foi corrigido para "Encomenda entregue" no 8.3.
+- **Acesso do `Operator`:** a pendência "acesso negado de um `Operator` na página de auditoria" (seções 5 e 6) foi
+  exercitada em 29/11/2026, no passo 8.4d (**por relato**): `porteiro1` recebeu acesso negado em `/Audit` e em `/Users`.

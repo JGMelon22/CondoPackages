@@ -2,11 +2,11 @@
 
 _Última atualização: 29/11/2026 — Etapas 1 a 7 concluídas (a Etapa 6 foi confirmada em 23/11/2026 e a **Etapa 7 em
 28/11/2026, com a ressalva do critério 2**: a falha da auditoria sem gravação parcial só foi provada no `Create`, por
-relato, e não tem teste automatizado). **Etapa 8 em andamento: 8.1 a 8.4b concluídos** (D-029 **Fixada** em 29/11/2026;
+relato, e não tem teste automatizado). **Etapa 8 em andamento: 8.1 a 8.4d concluídos** (D-029 **Fixada** em 29/11/2026;
 `dotnet test` de 29/11/2026: **25 de 25**, saída colada). Os testes de integração com Testcontainers foram declinados por
 ora (D-028, revisões). O projeto está em **.NET 11 / EF Core 11** (D-002 revisado em 23/11/2026). O `ARCHITECTURE.md` foi
-refeito em 28/11/2026 (**o arquivo enviado em 29/11/2026 era a versão antiga: conferir no disco**). **O próximo é o 8.4c
-(criar usuário: `Create` GET e POST, views e a página da senha temporária).**_
+refeito em 28/11/2026 (**o arquivo enviado em 29/11/2026 era a versão antiga: conferir no disco**). **O próximo é o 8.5
+(desativar e reativar, regra do último `Admin` e derrubar a sessão).**_
 
 > **Nomes de código (D-023):** desde 09/11/2026, `Package`/`Packages` passaram a ser `Delivery`/`Deliveries` (modelo,
 > ViewModel, controller, views e pastas). O projeto e o banco continuam `CondoPackages`/`condopackages_dev`. Este
@@ -143,12 +143,21 @@ histórico de auditoria. Foco exclusivo em encomendas.
   `CreateAsync(actorUserId, userName, role)` valida o papel contra `Roles.Assignable`, gera a senha temporária
   (`TemporaryPasswordGenerator`: 16 caracteres, `RandomNumberGenerator`, uma de cada classe, sem `0 O 1 l I`), cria o usuário com
   `MustChangePassword = true`, atribui o papel e grava o evento `UserCreated`, tudo numa **transação explícita**
-  (qualquer saída sem `CommitAsync` desfaz tudo; **hipótese a provar no 8.4d**). O resultado é a **union**
+  (qualquer saída sem `CommitAsync` desfaz tudo; **hipótese confirmada por relato no 8.4d**). O resultado é a **union**
   `CreateUserOutcome` (`UserCreated(UserId, TemporaryPassword)`, `InvalidRole`, `InvalidUserName`, `DuplicateUserName`,
   `UnexpectedFailure`), com `ToString` de `UserCreated` que não imprime a senha. O serviço traduz o vocabulário do Identity
   (só depois do `CreateAsync` do `UserManager`) e registra os códigos inesperados no log. `Roles.Assignable` é a lista fechada
-  (`Admin`, `Operator`; `OperatorOrAdmin` não entra). **Ainda não há controller nem tela**; o `MustChangePassword` não é aplicado
-  por nada até o 8.7: **nenhuma conta real antes disso**.
+  (`Admin`, `Operator`; `OperatorOrAdmin` não entra). O `MustChangePassword` não é aplicado por nada até o 8.7: **nenhuma conta real antes disso**.
+- **Criar usuário (8.4c, 29/11/2026; por relato):** `UsersController.Create` GET e POST. Modelos separados por direção:
+  `CreateUserViewModel` (**request**: `UserName` com `^\S{3,50}$`, `Role` obrigatório; o `Role` só é verificado como
+  preenchido, e o serviço revalida contra `Roles.Assignable`) e `UserCreatedViewModel` (**response**: nome, papel e senha
+  temporária; `ToString` sem a senha; nunca é parâmetro de action). O POST tem `[ValidateAntiForgeryToken]` e
+  `[ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]` (só cabeçalhos; sem middleware de cache) e
+  consome a union com um `switch` com braço final `_ => throw` (**sem** `WarningsAsErrors`: decisão do responsável, risco
+  aceito no D-029). Cada erro vai para o campo certo; `UnexpectedFailure` mostra mensagem genérica. A senha é mostrada em
+  `Views/Users/Created.cshtml` **uma única vez**, devolvida direto do POST (sem redirecionar e sem `TempData`). A lista tem
+  o botão "Criar usuário"; `Roles.ToLabel` dá "Administrador"/"Operador". Teste manual com o `Operator` `porteiro1` e a
+  prova de falha da transação: 8.4d (por relato).
 - **Lista de usuários (8.4b, 29/11/2026):** `UsersController.Index` (`[Authorize(Roles = Roles.Admin)]`, só `GET`) devolve
   `IReadOnlyList<UserListItem>` (`Id`, `UserName`, `Role`, `Status`, `MustChangePassword`) por **uma única consulta**, com
   subconsulta correlacionada para o papel (SQL conferido no console). A situação vem de `ToUserStatus(lockoutEnd, nowUtc)`
@@ -163,7 +172,7 @@ histórico de auditoria. Foco exclusivo em encomendas.
   continua em inglês.
 - **Bootstrap (`Data/IdentityBootstrap.cs`):** chamado logo depois de `Build()`. Cria os papéis e, só se não houver
   nenhum `Admin`, o administrador inicial a partir de `Bootstrap:AdminUserName` e `Bootstrap:AdminPassword`.
-- **Não existe:** as telas de criação e gerenciamento de usuários (existe só a lista `/Users`; o serviço `CreateAsync` ainda não tem chamador), `services` para encomendas (a orquestração de encomendas fica nos controllers), relatórios e a maioria dos testes automatizados (ver os testes acima; `dotnet test` de 29/11/2026: 20 de 20, saída colada). Hoje só há o administrador (bootstrap); não
+- **Não existe:** as telas de desativar/reativar, trocar papel e redefinir/alterar senha (existem a lista `/Users` e a criação de usuário), `services` para encomendas (a orquestração de encomendas fica nos controllers), relatórios e a maioria dos testes automatizados (ver os testes acima; `dotnet test` de 29/11/2026: 20 de 20, saída colada). Hoje só há o administrador (bootstrap); não
   existe nenhum usuário com o papel `Operator`. A listagem mostra quem retirou (6.5d), mas ainda não mostra qual funcionário registrou ou entregou a encomenda (a página de auditoria, 7.6b, mostrará quem agiu; a listagem continua sem essa coluna).
 
 ## 4. Etapa atual e critérios pendentes
@@ -175,9 +184,9 @@ quebrou o acesso às páginas protegidas, diagnosticado com `curl` e corrigido);
 `AddMustChangePassword` (script colado e revisado; capturas do banco), cinco ações de auditoria, fábricas `ForUser*` e
 `AuditEntityTypes` (**17 de 17** colado); **8.4a** `UserAdministrationService.CreateAsync`, gerador de senha temporária,
 `CreateUserOutcome` (union) e `Roles.Assignable` (**20 de 20** colado); **8.4b** `UsersController.Index`, view da lista e link "Usuários" (só `Admin`), `UserStatus` e
-`UserLockout.DeactivatedUntil` (**25 de 25** colado; página conferida por captura de tela e SQL colado). **Próximo: 8.4c**
-(criar usuário), depois 8.4d (teste manual com um `Operator` e prova de falha sem
-gravação parcial), 8.5 (desativar e reativar, último `Admin`, derrubar a sessão), 8.6 (trocar papel), 8.7 (redefinir e
+`UserLockout.DeactivatedUntil` (**25 de 25** colado; página conferida por captura de tela e SQL colado). **8.4c** criar usuário (`CreateUserViewModel`, `UserCreatedViewModel`, `Create` GET e POST, views `Create` e `Created`, `Roles.ToLabel`; **por relato**);
+**8.4d** teste manual com o `Operator` `porteiro1` (acesso negado em `/Users` e `/Audit`, acesso normal em `/Deliveries`) e prova de que a falha
+forçada do evento desfaz a criação (**por relato**). **Próximo: 8.5** (desativar e reativar, último `Admin`, derrubar a sessão), depois 8.6 (trocar papel), 8.7 (redefinir e
 alterar senha, troca forçada) e 8.8 (testes e `STEP-08.md`). **Nenhuma conta real antes do 8.7.** Ver o D-029 e o
 `PROGRESS.md`.
 
@@ -238,7 +247,7 @@ CondoPackages/                 # raiz do repositório local
 │   │   ├── Audit/             # AuditEvent.cs, AuditAction.cs, AuditActionExtensions.cs, AuditEntityTypes.cs, AuditListFilter.cs,
 │   │   │                      # AuditListItem.cs, AuditListViewModel.cs
 │   │   ├── Paging/            # PagedResponseOffSet.cs
-│   │   ├── Users/             # ApplicationUser.cs, Roles.cs, UserStatus.cs, UserStatusExtensions.cs, UserLockout.cs, UserListItem.cs
+│   │   ├── Users/             # ApplicationUser.cs, Roles.cs, UserStatus.cs, UserStatusExtensions.cs, UserLockout.cs, UserListItem.cs, CreateUserViewModel.cs, UserCreatedViewModel.cs
 │   │   └── Account/           # LoginViewModel.cs
 │   ├── Services/Users/        # UserAdministrationService.cs, CreateUserOutcome.cs, TemporaryPasswordGenerator.cs
 │   ├── Migrations/            # InitialCreate, AddIdentity, AddPackageRegistrationFields,
@@ -372,7 +381,10 @@ detecta migração vazia. Nunca apagar arquivos de migração à mão: usar `dot
   default `false`; administrador com `false`). Login via `curl` (`POST` com `302` e cookie; `GET /` com `302` para o login)
   usado para diagnosticar a ordem dos middlewares; a correção foi confirmada **por relato**. **8.4b:** `/Users` aberta como
   `admin` (captura de tela) e SQL do console colado (uma só consulta, subconsulta do papel traduzida); o acesso anônimo a
-  `/Users` **não foi informado**.
+  `/Users` foi exercitado no 8.4d. **8.4c e 8.4d (29/11/2026): por relato** do responsável ("foi certinho" / "deu bom"), **sem
+  saídas coladas** (conta gratuita): criação do `porteiro1`, cabeçalho `Cache-Control`, validações, auditoria e SQL de
+  `audit_events`; acesso do `Operator`; e a prova de falha forçada do evento (criação desfeita). O número do `count` da
+  prova não foi informado, e a reversão da edição temporária não foi confirmada (conferir com `git diff`).
 
 ## 10. Erros conhecidos e questões em aberto
 
@@ -387,6 +399,10 @@ detecta migração vazia. Nunca apagar arquivos de migração à mão: usar `dot
   não falharia teste algum; gatilho no D-029). (3) **Reorganização futura de pastas pelo Copilot:**
   intenção do responsável, com nove travas registradas nas "Decisões pendentes" do `DECISIONS.md` (por exemplo: não renomear
   valores de enum nem constantes gravados como texto no banco).
+- **Etapa 8, lições do 8.4c/8.4d (29/11/2026):** um modelo por direção (request × response); `@` literal no Razor é `@@`;
+  `[ResponseCache]` só escreve cabeçalhos; um teste só protege uma decisão se falhar quando ela for violada (o `>=` do
+  `ToUserStatus` ficou sem proteção por escolha do responsável, com gatilho no D-029); o `switch` com `_ => throw` e sem
+  `WarningsAsErrors` troca o erro de compilação por erro em execução se a union ganhar um caso (risco aceito).
 - **Etapa 7 (27/11/2026):** (1) a correção do `roleResult` em `IdentityBootstrap.cs` foi aplicada e commitada (por relato);
   (2) a consulta de duplicidade de eventos (`HAVING count(*) > 1`) veio vazia (por relato, 28/11/2026); o teste das duas
   abas com a auditoria ligada não tem saída colada; (3) **os testes de integração foram declinados por ora**: a atomicidade da auditoria não tem teste
@@ -471,25 +487,24 @@ detecta migração vazia. Nunca apagar arquivos de migração à mão: usar `dot
 
 1. **Etapa 6 — concluída e confirmada (23/11/2026).** Nada a fazer.
 2. **Etapa 7 — concluída e confirmada (28/11/2026), com a ressalva do critério 2.** Nada a fazer.
-3. **Etapa 8 — em andamento (D-029): 8.1 a 8.4b concluídos.** **Próximo: 8.4c** (criar usuário: `Create` GET e POST, views e a
-   página da senha temporária; escolhas C, D e E do D-029), depois 8.4d e 8.5 a 8.8. **Etapa 8B (proposta, não
+3. **Etapa 8 — em andamento (D-029): 8.1 a 8.4d concluídos.** **Próximo: 8.5** (desativar e reativar, regra do último `Admin`
+   e derrubar a sessão; **confirmar na documentação oficial o intervalo de revalidação do cookie e o bloqueio nativo**), depois 8.6 a 8.8. **Etapa 8B (proposta, não
    aprovada):** relatório mensal em `.xlsx` (D-027; pergunta do critério do mês sem resposta).
 4. Em passos pequenos, parando ao final de cada um. Toda mudança de modelo gera uma migração **revisada antes de aplicar**.
 
 ## 12. Como continuar em uma conversa nova
 
-1. Enviar ao assistente (**limite de 20 anexos**; este conjunto basta para o 8.4c, criar usuário):
+1. Enviar ao assistente (**limite de 20 anexos**; este conjunto basta para o 8.5, desativar e reativar):
    `PROMPT.md`, `HANDOFF.md`, `DECISIONS.md`, `PROGRESS.md`, `ROADMAP.md`, `CondoPackages.Web/Program.cs`,
-   `CondoPackages.Web.csproj`, `Controllers/UsersController.cs`, `Controllers/DeliveriesController.cs`,
-   `Services/Users/UserAdministrationService.cs`, `Services/Users/CreateUserOutcome.cs`,
-   `Services/Users/TemporaryPasswordGenerator.cs`, `Models/Users/Roles.cs`, `Models/Users/ApplicationUser.cs`,
-   `Views/Users/Index.cshtml`, `Views/Deliveries/Create.cshtml` (molde do formulário),
-   `Models/Deliveries/CreateDeliveryViewModel.cs`, `Views/Shared/_Layout.cshtml` e `wwwroot/js/site.js`. São 19 arquivos. Os
-   anexos devem ser as versões **atuais do disco**; os documentos, as versões de 29/11/2026. **Fora desta rodada** (pedir se
-   necessário): `ARCHITECTURE.md` (conferir antes se é a versão refeita), `STEP-07.md`, `Delivery.cs`, os testes e as outras views.
+   `Controllers/AccountController.cs`, `Controllers/UsersController.cs`, `Services/Users/UserAdministrationService.cs`,
+   `Services/Users/CreateUserOutcome.cs`, `Models/Users/Roles.cs`, `Models/Users/ApplicationUser.cs`,
+   `Models/Users/UserStatusExtensions.cs`, `Models/Users/UserLockout.cs`, `Models/Audit/AuditEvent.cs`,
+   `Data/IdentityBootstrap.cs`, `Data/AppDbContext.cs` e `Views/Users/Index.cshtml`. São 18 arquivos. Os anexos devem ser as
+   versões **atuais do disco**; os documentos, as versões de 29/11/2026. **Fora desta rodada** (pedir se necessário):
+   `ARCHITECTURE.md` (conferir antes se é a versão refeita), `STEP-07.md`, as views de criação, os testes e o csproj.
 2. Pedir que leia o estado documentado, identifique a próxima tarefa, **não repita as Etapas 1 a 6** e destaque qualquer
    contradição entre os documentos e o código enviado.
-3. Mensagem sugerida: "Leia o PROMPT.md e o HANDOFF.md. As Etapas 1 a 7 estão concluídas e a Etapa 8 está em andamento (8.1 a 8.4b concluídos em 29/11/2026; D-029 fixada). Siga a seção 11 e o PROGRESS.md (Próxima ação): comece pelo 8.4c (criar usuário: Create GET e POST, views e a página da senha temporária), sem implementar nada antes da minha aprovação das escolhas pendentes. Destaque as contradições entre os documentos e o código e avance em passos pequenos, parando ao final de cada passo para minha confirmação. O D-026 (fora da parte da Etapa 8) e o D-027 são propostas não aprovadas: não os implemente. Sempre que precisar de arquivos meus, diga explicitamente quais anexar (limite de 20)
+3. Mensagem sugerida: "Leia o PROMPT.md e o HANDOFF.md. As Etapas 1 a 7 estão concluídas e a Etapa 8 está em andamento (8.1 a 8.4d concluídos em 29/11/2026; D-029 fixada). Siga a seção 11 e o PROGRESS.md (Próxima ação): comece pelo 8.5 (desativar e reativar, regra do último Admin e derrubar a sessão; confirmando na documentação oficial o intervalo de revalidação do cookie), sem implementar nada antes da minha aprovação das escolhas pendentes. Destaque as contradições entre os documentos e o código e avance em passos pequenos, parando ao final de cada passo para minha confirmação. O D-026 (fora da parte da Etapa 8) e o D-027 são propostas não aprovadas: não os implemente. Sempre que precisar de arquivos meus, diga explicitamente quais anexar (limite de 20)
    e quais devo colar como bloco de código."
 4. Nunca enviar senhas, tokens ou strings de conexão reais.
 5. **Regra combinada com o responsável:** em toda retomada, o assistente diz **explicitamente** (a) o texto a colar na
