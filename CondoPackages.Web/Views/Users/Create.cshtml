@@ -1,0 +1,48 @@
+@using CondoPackages.Web.Models.Users
+@model CondoPackages.Web.Models.Users.CreateUserViewModel
+
+@{
+    ViewData["Title"] = "Criar usuário";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <h1 class="h3 mb-3">@ViewData["Title"]</h1>
+
+        <p class="text-muted small">
+            Uma senha temporária será gerada e mostrada uma única vez, na próxima página.
+        </p>
+
+        <form asp-action="Create" method="post" data-prevent-double-submit>
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+            <div class="mb-3">
+                <label asp-for="UserName" class="form-label"></label>
+                <input asp-for="UserName" class="form-control" autofocus autocomplete="off"
+                       autocapitalize="none" spellcheck="false" aria-describedby="userNameHelp"/>
+                <div id="userNameHelp" class="form-text">
+                    De 3 a 50 caracteres: letras sem acento, números e os símbolos - . _ @@ +
+                </div>
+                <span asp-validation-for="UserName" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Role" class="form-label"></label>
+                <select asp-for="Role" class="form-select"
+                        asp-items="@(Roles.Assignable.Select(r => new SelectListItem(Roles.ToLabel(r), r)))">
+                    <option value="">Selecione…</option>
+                </select>
+                <span asp-validation-for="Role" class="text-danger"></span>
+            </div>
+
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary">Criar usuário</button>
+                <a asp-action="Index" class="btn btn-outline-secondary">Voltar</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial"/>
+}

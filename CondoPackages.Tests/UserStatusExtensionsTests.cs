@@ -6,7 +6,10 @@ public class UserStatusExtensionsTests
 {
     private static readonly DateTimeOffset NowUtc = new(2026, 11, 29, 12, 0, 0, TimeSpan.Zero);
 
-    private static UserStatus Resolve(DateTimeOffset? lockoutEnd) => lockoutEnd.ToUserStatus(NowUtc);
+    private static UserStatus Resolve(DateTimeOffset? lockoutEnd)
+    {
+        return lockoutEnd.ToUserStatus(NowUtc);
+    }
 
     [Test]
     public void Should_BeActive_WhenLockOutEndIsNull()

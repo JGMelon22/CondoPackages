@@ -8,4 +8,15 @@ public static class Roles
     public const string OperatorOrAdmin = Operator + "," + Admin;
 
     public static IReadOnlyCollection<string> Assignable { get; } = [Admin, Operator];
+
+    public static string ToLabel(string? role)
+    {
+        return role switch
+        {
+            Admin => "Admin",
+            Operator => "Operator",
+            null => "-",
+            _ => role
+        };
+    }
 }

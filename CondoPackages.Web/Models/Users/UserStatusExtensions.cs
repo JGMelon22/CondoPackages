@@ -13,11 +13,13 @@ public static class UserStatusExtensions
     }
 
     public static string ToLabel(this UserStatus status)
-        => status switch
+    {
+        return status switch
         {
             UserStatus.Active => "Ativo",
             UserStatus.Deactivated => "Desativado",
             UserStatus.TemporarilyLocked => "Bloqueado temporariamente",
             _ => status.ToString()
         };
+    }
 }
