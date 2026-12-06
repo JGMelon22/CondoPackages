@@ -1,12 +1,12 @@
 # Handoff — retomada em nova conversa
 
-_Última atualização: 29/11/2026 — Etapas 1 a 7 concluídas (a Etapa 6 foi confirmada em 23/11/2026 e a **Etapa 7 em
+_Última atualização: 06/12/2026 — Etapas 1 a 7 concluídas (a Etapa 6 foi confirmada em 23/11/2026 e a **Etapa 7 em
 28/11/2026, com a ressalva do critério 2**: a falha da auditoria sem gravação parcial só foi provada no `Create`, por
-relato, e não tem teste automatizado). **Etapa 8 em andamento: 8.1 a 8.4d concluídos** (D-029 **Fixada** em 29/11/2026;
-`dotnet test` de 29/11/2026: **25 de 25**, saída colada). Os testes de integração com Testcontainers foram declinados por
+relato, e não tem teste automatizado). **Etapa 8 em andamento: 8.1 a 8.5d concluídos** (D-029 **Fixada** em 29/11/2026;
+`dotnet test` de 06/12/2026: **31 de 31**, saída colada). Os testes de integração com Testcontainers foram declinados por
 ora (D-028, revisões). O projeto está em **.NET 11 / EF Core 11** (D-002 revisado em 23/11/2026). O `ARCHITECTURE.md` foi
-refeito em 28/11/2026 (**o arquivo enviado em 29/11/2026 era a versão antiga: conferir no disco**). **O próximo é o 8.5
-(desativar e reativar, regra do último `Admin` e derrubar a sessão).**_
+refeito em 28/11/2026 (**o arquivo enviado em 29/11/2026 era a versão antiga: conferir no disco**). **O próximo é o 8.6
+(trocar papel); antes, decidir o rótulo dos papéis (`Roles.ToLabel`).**_
 
 > **Nomes de código (D-023):** desde 09/11/2026, `Package`/`Packages` passaram a ser `Delivery`/`Deliveries` (modelo,
 > ViewModel, controller, views e pastas). O projeto e o banco continuam `CondoPackages`/`condopackages_dev`. Este
@@ -42,7 +42,7 @@ histórico de auditoria. Foco exclusivo em encomendas.
   automatizados (D-021).
 - **Etapa 6 concluída (15/11 a 22/11/2026) e confirmada em 23/11/2026:** 6.1 (D-025), 6.2, 6.3, 6.4, 6.5a a 6.5d e 6.6a a 6.6d; ver a seção 4 e `checkpoints/STEP-06.md`.
 - **Etapa 7 concluída (23/11 a 28/11/2026) e confirmada em 28/11/2026, com ressalva:** ver a seção 4 e `checkpoints/STEP-07.md`.
-- **Etapa 8 em andamento (29/11/2026):** 8.1 (D-029), 8.2, 8.3 e 8.4a concluídos; ver a seção 4 e o D-029 em `DECISIONS.md`.
+- **Etapa 8 em andamento (29/11 a 06/12/2026):** 8.1 a 8.5d concluídos; ver a seção 4 e o D-029 em `DECISIONS.md`.
 - **Banco:** PostgreSQL **18.6** (Alpine) em Docker (`localhost:5432`), banco `condopackages_dev`, usuário `postgres`
   (somente desenvolvimento). Migrações aplicadas: `InitialCreate`, `AddIdentity`, `AddPackageRegistrationFields` e
   `RenamePackagesTableToDeliveries` (10/11/2026), `AddDeliveryAndCancellationFields` (15/11/2026, `20261115131647`), `AddAuditEvents` (24/11/2026, `20261124214236`) e `AddMustChangePassword` (29/11/2026, `20261129205045`).
@@ -52,10 +52,10 @@ histórico de auditoria. Foco exclusivo em encomendas.
   24/11/2026), global, sem manifest.
 - **Projeto de testes** (conferido em 23/11/2026; `net11.0`): NUnit 5.0.0, NUnit3TestAdapter 6.3.1,
   `Microsoft.NET.Test.Sdk` 18.12.0, `coverlet.collector` 10.1.1, `NUnit.Analyzers` 4.15.0, com
-  `<Using Include="NUnit.Framework"/>`. **Cinco classes de testes:** `DeliveryTransitionsTests` (D-025, item f), `AuditEventsTest` (D-028 e D-029: fábricas de
-  evento de encomenda e de usuário), `TemporaryPasswordGeneratorTests` (2 execuções), `RolesTests` (1) e
-  `UserStatusExtensionsTests` (5 execuções): **25 de 25** em 29/11/2026 (saída colada; eram 10 de 10 em 27/11, 17 de 17
-  depois do 8.3 e 20 de 20 depois do 8.4a). A contagem por classe não foi conferida: o
+  `<Using Include="NUnit.Framework"/>`. **Seis classes de testes:** `DeliveryTransitionsTests` (D-025, item f), `AuditEventsTest` (D-028 e D-029: fábricas de
+  evento de encomenda e de usuário), `TemporaryPasswordGeneratorTests` (2 execuções), `RolesTests` (1),
+  `UserStatusExtensionsTests` (5 execuções) e `LastAdministratorRuleTests` (6 execuções, 8.5a): **31 de 31** em
+  06/12/2026 (saída colada; eram 10 de 10 em 27/11, 17 de 17 depois do 8.3, 20 de 20 depois do 8.4a e 25 de 25 depois do 8.4b). A contagem por classe não foi conferida: o
   teste da guarda (`Should_Throw_When_DeliveryHasNoId`) não está no `AuditEventsTest.cs` enviado. Os 19 testes do
   ViewModel foram removidos (D-021). **Não** lista `NSubstitute` nem `Testcontainers.PostgreSql`.
 - **User Secrets:** `UserSecretsId` ativo. A string de conexão local **não** está documentada aqui (revisão do D-012). O
@@ -148,6 +148,18 @@ histórico de auditoria. Foco exclusivo em encomendas.
   `UnexpectedFailure`), com `ToString` de `UserCreated` que não imprime a senha. O serviço traduz o vocabulário do Identity
   (só depois do `CreateAsync` do `UserManager`) e registra os códigos inesperados no log. `Roles.Assignable` é a lista fechada
   (`Admin`, `Operator`; `OperatorOrAdmin` não entra). O `MustChangePassword` não é aplicado por nada até o 8.7: **nenhuma conta real antes disso**.
+- **Desativar e reativar (8.5, 06/12/2026):** `DeactivateAsync` e `ReactivateAsync` no `UserAdministrationService` (uma
+  union por operação: `DeactivateUserOutcome` e `ReactivateUserOutcome`). Desativar = `LockoutEnd = UserLockout.DeactivatedUntil`
+  + `UpdateSecurityStampAsync` + evento `UserDeactivated`, numa transação; o cookie é revalidado a cada **1 minuto**
+  (`SecurityStampValidatorOptions`, no `Program.cs`, depois do `AddIdentity`), então a sessão cai na primeira requisição
+  depois disso. Ordem das verificações: própria conta, existência, estado, regra do último administrador
+  (`LastAdministratorRule`, função pura; a contagem usa `GetUsersInRoleAsync` e `ToUserStatus`). Reativar só quem está
+  `Deactivated`, zera `AccessFailedCount` e também recusa a própria conta. `UsersController`: `Deactivate` (GET com tela de
+  confirmação e POST com `[ActionName("Deactivate")]`, método `DeactivateConfirmed`) e `Reactivate` (POST direto da lista); a
+  lista tem a coluna "Ações" ("Sua conta" na linha de quem está logado). Mensagem de login **única**: "Usuário ou senha
+  inválidos, ou acesso indisponível. Se precisar, fale com o administrador." **Convenção: um tipo por arquivo**
+  (`UserDeactivated`, `UserReactivated`, `UserNotFound`, `CannotActOnOwnAccount`, `LastFunctionalAdmin`,
+  `AlreadyDeactivated`, `NotDeactivated`).
 - **Criar usuário (8.4c, 29/11/2026; por relato):** `UsersController.Create` GET e POST. Modelos separados por direção:
   `CreateUserViewModel` (**request**: `UserName` com `^\S{3,50}$`, `Role` obrigatório; o `Role` só é verificado como
   preenchido, e o serviço revalida contra `Roles.Assignable`) e `UserCreatedViewModel` (**response**: nome, papel e senha
@@ -172,7 +184,7 @@ histórico de auditoria. Foco exclusivo em encomendas.
   continua em inglês.
 - **Bootstrap (`Data/IdentityBootstrap.cs`):** chamado logo depois de `Build()`. Cria os papéis e, só se não houver
   nenhum `Admin`, o administrador inicial a partir de `Bootstrap:AdminUserName` e `Bootstrap:AdminPassword`.
-- **Não existe:** as telas de desativar/reativar, trocar papel e redefinir/alterar senha (existem a lista `/Users` e a criação de usuário), `services` para encomendas (a orquestração de encomendas fica nos controllers), relatórios e a maioria dos testes automatizados (ver os testes acima; `dotnet test` de 29/11/2026: 20 de 20, saída colada). Hoje só há o administrador (bootstrap); não
+- **Não existe:** as telas de trocar papel e redefinir/alterar senha (existem a lista `/Users` e a criação de usuário), `services` para encomendas (a orquestração de encomendas fica nos controllers), relatórios e a maioria dos testes automatizados (ver os testes acima; `dotnet test` de 06/12/2026: 31 de 31, saída colada). Hoje só há o administrador (bootstrap); não
   existe nenhum usuário com o papel `Operator`. A listagem mostra quem retirou (6.5d), mas ainda não mostra qual funcionário registrou ou entregou a encomenda (a página de auditoria, 7.6b, mostrará quem agiu; a listagem continua sem essa coluna).
 
 ## 4. Etapa atual e critérios pendentes
@@ -186,7 +198,9 @@ quebrou o acesso às páginas protegidas, diagnosticado com `curl` e corrigido);
 `CreateUserOutcome` (union) e `Roles.Assignable` (**20 de 20** colado); **8.4b** `UsersController.Index`, view da lista e link "Usuários" (só `Admin`), `UserStatus` e
 `UserLockout.DeactivatedUntil` (**25 de 25** colado; página conferida por captura de tela e SQL colado). **8.4c** criar usuário (`CreateUserViewModel`, `UserCreatedViewModel`, `Create` GET e POST, views `Create` e `Created`, `Roles.ToLabel`; **por relato**);
 **8.4d** teste manual com o `Operator` `porteiro1` (acesso negado em `/Users` e `/Audit`, acesso normal em `/Deliveries`) e prova de que a falha
-forçada do evento desfaz a criação (**por relato**). **Próximo: 8.5** (desativar e reativar, último `Admin`, derrubar a sessão), depois 8.6 (trocar papel), 8.7 (redefinir e
+forçada do evento desfaz a criação (**por relato**). **8.5** (06/12/2026): **8.5a** intervalo do cookie de 1 minuto, `LastAdministratorRule` e `LastAdministratorRuleTests` (**31 de 31** colado);
+**8.5b** `DeactivateAsync` e `ReactivateAsync`; **8.5c** actions `Deactivate` e `Reactivate`, telas e mensagem única de login; **8.5d** teste manual com o
+`porteiro1` (**por relato**, com SQL colado; o caminho `LastFunctionalAdmin` **não foi exercitado**). **Próximo: 8.6** (trocar papel), depois 8.7 (redefinir e
 alterar senha, troca forçada) e 8.8 (testes e `STEP-08.md`). **Nenhuma conta real antes do 8.7.** Ver o D-029 e o
 `PROGRESS.md`.
 
@@ -247,16 +261,19 @@ CondoPackages/                 # raiz do repositório local
 │   │   ├── Audit/             # AuditEvent.cs, AuditAction.cs, AuditActionExtensions.cs, AuditEntityTypes.cs, AuditListFilter.cs,
 │   │   │                      # AuditListItem.cs, AuditListViewModel.cs
 │   │   ├── Paging/            # PagedResponseOffSet.cs
-│   │   ├── Users/             # ApplicationUser.cs, Roles.cs, UserStatus.cs, UserStatusExtensions.cs, UserLockout.cs, UserListItem.cs, CreateUserViewModel.cs, UserCreatedViewModel.cs
+│   │   ├── Users/             # ApplicationUser.cs, Roles.cs, UserStatus.cs, UserStatusExtensions.cs, UserLockout.cs, UserListItem.cs, CreateUserViewModel.cs, UserCreatedViewModel.cs, DeactivateUserConfirmationViewModel.cs
 │   │   └── Account/           # LoginViewModel.cs
-│   ├── Services/Users/        # UserAdministrationService.cs, CreateUserOutcome.cs, TemporaryPasswordGenerator.cs
+│   ├── Services/Users/        # UserAdministrationService.cs, CreateUserOutcome.cs, DeactivateUserOutcome.cs, ReactivateUserOutcome.cs,
+│   │                          # LastAdministratorRule.cs, TemporaryPasswordGenerator.cs e os resultados (um tipo por arquivo):
+│   │                          # UserDeactivated, UserReactivated, UserNotFound, CannotActOnOwnAccount, LastFunctionalAdmin,
+│   │                          # AlreadyDeactivated, NotDeactivated
 │   ├── Migrations/            # InitialCreate, AddIdentity, AddPackageRegistrationFields,
 │   │                          # RenamePackagesTableToDeliveries,
 │   │                          # AddDeliveryAndCancellationFields, AddAuditEvents, AddMustChangePassword
 │   ├── wwwroot/
 │   ├── Program.cs
 │   └── CondoPackages.Web.csproj
-└── CondoPackages.Tests/       # NUnit; referencia o projeto Web; DeliveryTransitionsTests, AuditEventsTest, TemporaryPasswordGeneratorTests, RolesTests, UserStatusExtensionsTests (25 execuções em 29/11/2026)
+└── CondoPackages.Tests/       # NUnit; referencia o projeto Web; DeliveryTransitionsTests, AuditEventsTest, TemporaryPasswordGeneratorTests, RolesTests, UserStatusExtensionsTests, LastAdministratorRuleTests (31 execuções em 06/12/2026)
 ```
 
 `.idea/` aparece por causa do Rider e não faz parte da arquitetura.
@@ -385,6 +402,13 @@ detecta migração vazia. Nunca apagar arquivos de migração à mão: usar `dot
   saídas coladas** (conta gratuita): criação do `porteiro1`, cabeçalho `Cache-Control`, validações, auditoria e SQL de
   `audit_events`; acesso do `Operator`; e a prova de falha forçada do evento (criação desfeita). O número do `count` da
   prova não foi informado, e a reversão da edição temporária não foi confirmada (conferir com `git diff`).
+- **Etapa 8, 8.5 (06/12/2026):** `dotnet build` e `dotnet test` do 8.5a, 8.5b e 8.5c (**31 de 31** nos três, `Build succeeded`):
+  **saídas coladas**. **8.5d, por relato** ("deu bom" nos passos 1 a 7: desativação, sessão derrubada, login recusado com a
+  senha correta, reativação e novo login). **SQL colado:** `lockout_enabled` = `true` para `admin` e `porteiro1`;
+  `lockout_end` do `porteiro1` = `9999-12-31 00:00:00 +00:00` depois de desativar (e do `admin`, vazio); eventos 7
+  (`UserReactivated`, `{"active": false}` → `{"active": true}`) e 6 (`UserDeactivated`, o inverso) em `audit_events`, com o
+  `entity_id` do `porteiro1`. **Pulado:** o opcional dos dois administradores (`LastFunctionalAdmin`); o teste de mutação
+  da regra pura; a descrição da aparência da lista.
 
 ## 10. Erros conhecidos e questões em aberto
 
@@ -393,9 +417,10 @@ detecta migração vazia. Nunca apagar arquivos de migração à mão: usar `dot
   Identity (o mapeamento e o log dos códigos ficam nele); um `[TestCase]` com dois casos conta duas execuções (a previsão do 8.3 foi 16 e
   eram 17); conferir o **código**, e não só o texto: os documentos diziam que a página de auditoria mostrava o usuário e o
   código nunca atribuía o campo. (2) **Em aberto:** o `ARCHITECTURE.md` enviado era a versão antiga; o teste da guarda
-  (`Should_Throw_When_DeliveryHasNoId`) não está no `AuditEventsTest.cs` (classe a esclarecer); o intervalo de revalidação
-  do cookie e o bloqueio nativo do `PasswordSignInAsync` serão confirmados na documentação oficial no 8.5; a mensagem de
-  login para conta desativada; **nenhuma conta real antes do 8.7**; **risco aceito (8.4b):** nenhum teste protege o `>=` do `ToUserStatus` (trocar por `==`
+  (`Should_Throw_When_DeliveryHasNoId`) não está no `AuditEventsTest.cs` (classe a esclarecer); o **rótulo dos papéis**
+  (`Roles.ToLabel` devolve "Admin"/"Operator"; os documentos diziam "Administrador"/"Operador"; a `Index.cshtml` tem `RoleLabel`
+  própria; decidir no 8.6); o `LastFunctionalAdmin` sem prova manual (resolvido o intervalo do cookie e a mensagem de login no
+  8.5); **nenhuma conta real antes do 8.7**; **risco aceito (8.4b):** nenhum teste protege o `>=` do `ToUserStatus` (trocar por `==`
   não falharia teste algum; gatilho no D-029). (3) **Reorganização futura de pastas pelo Copilot:**
   intenção do responsável, com nove travas registradas nas "Decisões pendentes" do `DECISIONS.md` (por exemplo: não renomear
   valores de enum nem constantes gravados como texto no banco).
@@ -449,7 +474,7 @@ detecta migração vazia. Nunca apagar arquivos de migração à mão: usar `dot
 - **Limites duplicados** entre `CreateDeliveryViewModel` e `OnModelCreating`.
 - **Record posicional e MVC:** atributos de **validação** nos parâmetros do construtor (`[param: ...]`), nunca `[property: ...]`; o rótulo (`[property: Display]`) fica na propriedade.
 - ~~Pacotes com versão exata~~ **superado em 23/11/2026:** pacotes `11.0.0` sem trava (D-002 revisado).
-- **`Program.cs` não chama `UseAuthentication()`** (o `ROADMAP`, passo 3.2, diz que chama). Hipótese: o `WebApplication` a insere sozinho desde o .NET 7; considerar chamá-la de forma explícita.
+- ~~**`Program.cs` não chama `UseAuthentication()`** (o `ROADMAP`, passo 3.2, diz que chama). Hipótese: o `WebApplication` a insere sozinho desde o .NET 7; considerar chamá-la de forma explícita.~~ **resolvido no 8.2 (29/11/2026):** a chamada explícita existe no `Program.cs`.
 - **Bootstrap:** exige migrações aplicadas e roda em qualquer inicialização do host (incluindo testes com
   `WebApplicationFactory`); considerar na Etapa 9. Procedimento de produção na Etapa 10.
 - **Sem política global de autorização:** avaliar `FallbackPolicy` e `AutoValidateAntiforgeryToken` na Etapa 9.
@@ -474,8 +499,8 @@ detecta migração vazia. Nunca apagar arquivos de migração à mão: usar `dot
   os documentos afirmam achou o `POST Deliver` sem `[ValidateAntiForgeryToken]`. **Hipótese não testada:** valores de query
   string são lidos com cultura invariante. **Ambiente:** os navegadores dos porteiros estarão em pt-BR; registrar na
   Etapa 10.
-- **Etapa 8:** `AddDefaultTokenProviders()` se houver tokens; ativar/desativar usuários; testar o acesso do `Operator`;
-  rever a revalidação da sessão do cookie na documentação. **Cada porteiro precisa de conta própria** (login compartilhado
+- **Etapa 8:** `AddDefaultTokenProviders()` se houver tokens; ~~ativar/desativar usuários; testar o acesso do `Operator`;
+  rever a revalidação da sessão do cookie na documentação~~ (resolvidos no 8.4d e no 8.5). **Cada porteiro precisa de conta própria** (login compartilhado
   anula o rastreio por usuário).
 - Senha de desenvolvimento reaproveitada de um projeto antigo e já compartilhada em conversa: não reutilizar fora da
   máquina local.
@@ -487,24 +512,24 @@ detecta migração vazia. Nunca apagar arquivos de migração à mão: usar `dot
 
 1. **Etapa 6 — concluída e confirmada (23/11/2026).** Nada a fazer.
 2. **Etapa 7 — concluída e confirmada (28/11/2026), com a ressalva do critério 2.** Nada a fazer.
-3. **Etapa 8 — em andamento (D-029): 8.1 a 8.4d concluídos.** **Próximo: 8.5** (desativar e reativar, regra do último `Admin`
-   e derrubar a sessão; **confirmar na documentação oficial o intervalo de revalidação do cookie e o bloqueio nativo**), depois 8.6 a 8.8. **Etapa 8B (proposta, não
+3. **Etapa 8 — em andamento (D-029): 8.1 a 8.5d concluídos.** **Próximo: 8.6** (trocar papel; antes, o responsável decide o
+   rótulo dos papéis e anexa o `RolesTests.cs` e o `UserListItem.cs`; o roteiro manual usa dois administradores), depois 8.7 e 8.8. **Etapa 8B (proposta, não
    aprovada):** relatório mensal em `.xlsx` (D-027; pergunta do critério do mês sem resposta).
 4. Em passos pequenos, parando ao final de cada um. Toda mudança de modelo gera uma migração **revisada antes de aplicar**.
 
 ## 12. Como continuar em uma conversa nova
 
-1. Enviar ao assistente (**limite de 20 anexos**; este conjunto basta para o 8.5, desativar e reativar):
-   `PROMPT.md`, `HANDOFF.md`, `DECISIONS.md`, `PROGRESS.md`, `ROADMAP.md`, `CondoPackages.Web/Program.cs`,
-   `Controllers/AccountController.cs`, `Controllers/UsersController.cs`, `Services/Users/UserAdministrationService.cs`,
-   `Services/Users/CreateUserOutcome.cs`, `Models/Users/Roles.cs`, `Models/Users/ApplicationUser.cs`,
-   `Models/Users/UserStatusExtensions.cs`, `Models/Users/UserLockout.cs`, `Models/Audit/AuditEvent.cs`,
-   `Data/IdentityBootstrap.cs`, `Data/AppDbContext.cs` e `Views/Users/Index.cshtml`. São 18 arquivos. Os anexos devem ser as
-   versões **atuais do disco**; os documentos, as versões de 29/11/2026. **Fora desta rodada** (pedir se necessário):
-   `ARCHITECTURE.md` (conferir antes se é a versão refeita), `STEP-07.md`, as views de criação, os testes e o csproj.
+1. Enviar ao assistente (**limite de 20 anexos**; este conjunto basta para o 8.6, trocar papel):
+   `PROMPT.md`, `HANDOFF.md`, `DECISIONS.md`, `PROGRESS.md`, `ROADMAP.md`, `CondoPackages.Web/Controllers/UsersController.cs`,
+   `Services/Users/UserAdministrationService.cs`, `Services/Users/LastAdministratorRule.cs`, `Models/Users/Roles.cs`,
+   `Models/Users/UserStatusExtensions.cs`, `Models/Users/UserLockout.cs`, `Models/Users/UserListItem.cs`,
+   `Models/Audit/AuditEvent.cs`, `Views/Users/Index.cshtml` e `CondoPackages.Tests/RolesTests.cs`. São 15 arquivos. Os anexos
+   devem ser as versões **atuais do disco**; os documentos, as versões de 06/12/2026. **Fora desta rodada** (pedir se
+   necessário): `Program.cs`, `AccountController.cs`, `ARCHITECTURE.md` (conferir antes se é a versão refeita),
+   `STEP-07.md`, as views `Create`, `Created` e `Deactivate`, os demais testes e o csproj.
 2. Pedir que leia o estado documentado, identifique a próxima tarefa, **não repita as Etapas 1 a 6** e destaque qualquer
    contradição entre os documentos e o código enviado.
-3. Mensagem sugerida: "Leia o PROMPT.md e o HANDOFF.md. As Etapas 1 a 7 estão concluídas e a Etapa 8 está em andamento (8.1 a 8.4d concluídos em 29/11/2026; D-029 fixada). Siga a seção 11 e o PROGRESS.md (Próxima ação): comece pelo 8.5 (desativar e reativar, regra do último Admin e derrubar a sessão; confirmando na documentação oficial o intervalo de revalidação do cookie), sem implementar nada antes da minha aprovação das escolhas pendentes. Destaque as contradições entre os documentos e o código e avance em passos pequenos, parando ao final de cada passo para minha confirmação. O D-026 (fora da parte da Etapa 8) e o D-027 são propostas não aprovadas: não os implemente. Sempre que precisar de arquivos meus, diga explicitamente quais anexar (limite de 20)
+3. Mensagem sugerida: "Leia o PROMPT.md e o HANDOFF.md. As Etapas 1 a 7 estão concluídas e a Etapa 8 está em andamento (8.1 a 8.5d concluídos em 06/12/2026; D-029 fixada). Siga a seção 11 e o PROGRESS.md (Próxima ação): comece pelo 8.6 (trocar papel; antes, o rótulo dos papéis), sem implementar nada antes da minha aprovação das escolhas pendentes. Destaque as contradições entre os documentos e o código e avance em passos pequenos, parando ao final de cada passo para minha confirmação. O D-026 (fora da parte da Etapa 8) e o D-027 são propostas não aprovadas: não os implemente. Sempre que precisar de arquivos meus, diga explicitamente quais anexar (limite de 20)
    e quais devo colar como bloco de código."
 4. Nunca enviar senhas, tokens ou strings de conexão reais.
 5. **Regra combinada com o responsável:** em toda retomada, o assistente diz **explicitamente** (a) o texto a colar na

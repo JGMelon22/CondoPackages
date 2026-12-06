@@ -957,11 +957,11 @@ Registro do que foi feito nos passos 7.2a a 7.6a, com a evidência de cada um. N
   reconhece um `MaxValue` já gravado.
 - **Derrubar a sessão aberta:** recusar o login não encerra o cookie já emitido (12 horas, renovação deslizante). Ao
   desativar, chamar `UpdateSecurityStampAsync` e configurar um **intervalo curto de revalidação do cookie**
-  (`SecurityStampValidatorOptions`). O padrão que conheço é 30 minutos, **a confirmar na documentação oficial no 8.5**,
-  junto com o valor escolhido.
+  (`SecurityStampValidatorOptions`). O padrão é 30 minutos (**confirmado na documentação oficial em 06/12/2026**); o valor
+  escolhido no 8.5 foi **1 minuto**.
 - **Mensagem do login:** a mensagem única atual ("... acesso temporariamente bloqueado. Aguarde alguns minutos ...") fica
   enganosa para conta desativada. Decidir o texto no 8.5: manter a mensagem única (evita revelar quais usuários existem)
-  ou torná-la mais genérica.
+  ou torná-la mais genérica. **Decidido em 06/12/2026 (8.5):** mensagem única, reescrita (ver o registro do 8.5).
 - **Rejeitado:** campo `IsActive` (mais explícito, porém mais um ponto a conferir em cada caminho de autenticação).
 
 ### 5. Último administrador
@@ -1080,7 +1080,10 @@ em quatro partes.
 | 8.4b | `UsersController.Index`, view da lista e link "Usuários" | **Concluído** (29/11/2026) |
 | 8.4c | `Create` (GET e POST), views e a página da senha temporária | **Concluído** (29/11/2026, por relato) |
 | 8.4d | Teste manual com um `Operator` real e prova de falha sem gravação parcial | **Concluído** (29/11/2026, por relato) |
-| 8.5 | Desativar e reativar, regra do último `Admin`, derrubar a sessão | Pendente |
+| 8.5a | Intervalo de revalidação do cookie (1 minuto) e regra do último administrador (`LastAdministratorRule`, função pura) com testes | **Concluído** (06/12/2026) |
+| 8.5b | `DeactivateAsync` e `ReactivateAsync` no serviço, uma union por operação | **Concluído** (06/12/2026) |
+| 8.5c | `Deactivate` (GET e POST), `Reactivate`, telas e nova mensagem de login | **Concluído** (06/12/2026) |
+| 8.5d | Teste manual de ponta a ponta com `porteiro1` | **Concluído** (06/12/2026, por relato e SQL colado); caminho `LastFunctionalAdmin` **não exercitado** |
 | 8.6 | Trocar papel | Pendente |
 | 8.7 | Redefinir e alterar senha, troca forçada (`MustChangePassword`) | Pendente |
 | 8.8 | Testes e fechamento (`STEP-08.md`) | Pendente |
@@ -1131,6 +1134,54 @@ em quatro partes.
   o número do `count` não foi informado). **Pendência:** a reversão da edição temporária não foi confirmada (conferir
   com `git diff`).
 
+### Registro do 8.5 (06/12/2026)
+
+**Escolhas aprovadas pelo responsável (06/12/2026, todas as recomendações):** (1) revalidação do cookie a cada **1
+minuto**; (2) **mensagem única** de login, reescrita ("Usuário ou senha inválidos, ou acesso indisponível. Se precisar,
+fale com o administrador."), sem revelar quais usuários existem; (3) reativar **só** quem está `Deactivated` (recusa
+`TemporarilyLocked`, que seria "desbloquear", ação fora da lista de auditoria) e zerar o contador de falhas ao reativar;
+desativar vale para `Active` e `TemporarilyLocked`; (4) **uma union por operação** (`DeactivateUserOutcome`,
+`ReactivateUserOutcome`); (5) "Desativar" com tela de confirmação (GET + POST, no molde do `Cancel`) e "Reativar" como
+POST direto na lista.
+
+**Documentação oficial (Microsoft Learn) conferida:** o intervalo padrão de revalidação do security stamp é de 30
+minutos (`SecurityStampValidatorOptions.ValidationInterval`); `SetLockoutEndDateAsync` bloqueia até a data informada e
+uma data no passado desbloqueia. As páginas de referência **não** descrevem a ordem das verificações do
+`PasswordSignInAsync`: que a conta desativada é recusada mesmo com a senha certa foi **provado no teste manual** (8.5d).
+
+- **8.5a:** `Configure<SecurityStampValidatorOptions>` com 1 minuto, registrado depois do `AddIdentity` no `Program.cs`;
+  `LastAdministratorRule.IsRemovalAllowed(targetIsFunctionalAdmin, functionalAdminCount)` (função pura, reaproveitável no
+  8.6) e `LastAdministratorRuleTests` (4 métodos, 6 execuções): `dotnet test` **31 de 31** (saída colada). Teste de
+  mutação opcional: não informado.
+- **8.5b:** `DeactivateAsync` verifica, nesta ordem, a própria conta, a existência, "já desativado" e a regra do último
+  administrador, e só então grava (`SetLockoutEndDateAsync`, `UpdateSecurityStampAsync` e o evento, numa transação). A
+  contagem dos administradores funcionais usa `GetUsersInRoleAsync` e `ToUserStatus`, para que a definição de
+  "desativado" fique num único lugar. `ReactivateAsync` também recusa a própria conta (o cookie antigo ainda vale durante
+  a janela de revalidação), recusa quem não está `Deactivated` e zera `AccessFailedCount`. `Unexpected` ganhou o nome da
+  operação no log. Build e 31 de 31 (saída colada).
+- **8.5c:** `UsersController` com `ActorUserId`, `Deactivate` GET, `DeactivateConfirmed` com `[ActionName("Deactivate")]`
+  (mesma assinatura do GET causaria CS0111), `Reactivate` POST, `id` em branco devolve 404 antes do serviço e
+  `TempData["Success"]`/`["Error"]` na lista. `Index.cshtml` com a coluna "Ações" ("Sua conta" na linha de quem está
+  logado, "Desativar" que leva à confirmação e "Reativar" por POST). `AccountController` com a mensagem única nova.
+  Build e 31 de 31 (saída colada). A aparência da lista não foi descrita pelo responsável.
+- **8.5d (por relato, com SQL colado):** desativação, sessão derrubada, login recusado com a senha certa, reativação e
+  novo login: passos 1 a 7 "deu bom". `lockout_end` do `porteiro1` = `9999-12-31 00:00:00 +00:00` (o Npgsql devolveu a
+  constante exata; o caso `MaxValue` segue não verificado). Eventos 7 (`UserReactivated`) e 6 (`UserDeactivated`) com
+  `{"active": false}`/`{"active": true}` e o `entity_id` do `porteiro1`. `lockout_enabled` = `true` para `admin` e
+  `porteiro1` (SQL colado). **O opcional dos dois administradores foi pulado.**
+- **Convenção (06/12/2026, escolha do responsável):** um tipo por arquivo, com o nome do arquivo igual ao do tipo
+  (`UserDeactivated`, `UserReactivated`, `UserNotFound`, `CannotActOnOwnAccount`, `LastFunctionalAdmin`,
+  `AlreadyDeactivated`, `NotDeactivated`, cada um no seu `.cs`).
+- **Correção de texto (06/12/2026):** os registros do 8.4c diziam que `Roles.ToLabel` devolve "Administrador"/"Operador";
+  o código devolve "Admin"/"Operator", e a `Index.cshtml` tem uma `RoleLabel` própria com os nomes em português. Decisão
+  pendente (ver "Decisões pendentes", Etapa 8).
+
+**Riscos aceitos e limites do 8.5:** (a) até cerca de 1 minuto depois da desativação, o cookie antigo ainda vale e o
+`[Authorize(Roles = ...)]` lê o papel do cookie; (b) a contagem do serviço e o resultado `LastFunctionalAdmin` não têm
+teste (só a regra pura tem); (c) a corrida entre dois `Admin` segue aceita (item 5); (d) com a mensagem única, quem erra
+a senha 5 vezes deixa de ver a dica "aguarde alguns minutos"; (e) `SetLockoutEndDateAsync` falhar com `LockoutEnabled =
+false` é **hipótese**, não documentada, mas todas as contas atuais têm `true`.
+
 ### Alternativas rejeitadas
 
 - `IsActive` próprio; senha escolhida pelo `Admin`; só `Operator` criável; tudo no controller; interface no serviço (por
@@ -1139,9 +1190,10 @@ em quatro partes.
 ### Consequências e em aberto
 
 - A criação de usuário e a atribuição do papel dependem da transação explícita (hipótese **confirmada por relato** no 8.4d, com a falha forçada do evento).
-- **A confirmar na documentação oficial (8.5):** intervalo padrão de revalidação do security stamp e como configurá-lo no
-  .NET 11; se o bloqueio nativo é efetivamente recusado pelo `PasswordSignInAsync` em todos os caminhos usados.
-- **Em aberto:** texto da mensagem de login para conta desativada; recuperação por SQL sem auditoria (Etapa 10);
+- ~~**A confirmar na documentação oficial (8.5):** intervalo padrão de revalidação do security stamp e como configurá-lo no
+  .NET 11; se o bloqueio nativo é efetivamente recusado pelo `PasswordSignInAsync` em todos os caminhos usados.~~
+  **Resolvido em 06/12/2026 (8.5):** padrão de 30 minutos confirmado e escolhido 1 minuto; o bloqueio nativo foi provado no teste manual.
+- **Em aberto:** ~~texto da mensagem de login para conta desativada~~ (resolvido em 06/12/2026); recuperação por SQL sem auditoria (Etapa 10);
   retenção dos dados de auditoria de usuários (política LGPD pendente, nenhum prazo inventado).
 - **Risco aceito (29/11/2026, 8.4b):** os testes que protegiam o `>=` em `ToUserStatus` (`MaxValue` e `MaxValue` com
   precisão perdida) foram removidos pelo responsável para simplificar. O teste restante usa exatamente a constante,
@@ -1195,6 +1247,20 @@ em quatro partes.
   exige `AddResponseCaching()`.
 - **Um teste só protege uma decisão se falhar quando ela for violada:** o teste do `DeactivatedUntil` sozinho não
   protege o `>=` (passaria com `==`); por isso a remoção dos outros dois ficou registrada como risco aceito.
+
+### Lições do 8.5 (06/12/2026)
+
+- **Recusar o login não derruba quem já entrou:** o cookie carrega os papéis (claims) e só é revalidado a cada
+  `ValidationInterval`. Por isso desativar = bloqueio + `UpdateSecurityStampAsync` + intervalo curto; e, durante essa
+  janela, o desativado ainda age, o que justifica `ReactivateAsync` recusar a própria conta.
+- **Dois métodos com a mesma assinatura não compilam (CS0111):** o `GET Deactivate(string? id)` e o `POST` com só o `id`
+  colidem; a saída é o `[ActionName("Deactivate")]` num método com outro nome (`DeactivateConfirmed`).
+- **Uma definição, um lugar:** contar administradores funcionais com `ToUserStatus`, e não com uma condição repetida em
+  SQL, evita que a contagem e a lista discordem se o `DeactivatedUntil` mudar.
+- **A mensagem única tem custo:** esconde quais usuários existem, mas também a dica "aguarde alguns minutos" do bloqueio
+  de 5 tentativas.
+- **Conferir o código, de novo:** os documentos diziam que `Roles.ToLabel` devolvia "Administrador"/"Operador" e o código
+  devolvia "Admin"/"Operator".
 
 ---
 
@@ -1552,8 +1618,8 @@ não tinha o código novo). **Estado do D-022: implementado.**
   `Operator` e `Admin`; senha temporária gerada, com troca obrigatória no primeiro acesso (`MustChangePassword`);
   desativação pelo bloqueio nativo (`LockoutEnd = UserLockout.DeactivatedUntil`, revisto no 8.4b) com derrubada da
   sessão; regra do último administrador;
-  transação explícita para a criação (hipótese confirmada por relato no 8.4d). Em aberto: texto da mensagem de login para conta
-  desativada e recuperação por SQL (Etapa 10).
+  transação explícita para a criação (hipótese confirmada por relato no 8.4d). Em aberto: recuperação por SQL (Etapa 10); o texto da
+  mensagem de login para conta desativada foi resolvido no 8.5 (06/12/2026).
 - **Auditoria (D-028, 23/11/2026):**
   - **Teste de consistência e de falha sem gravação parcial:** exige PostgreSQL real; **declinado por ora em
     28/11/2026** (ver a decisão sobre testes de integração); reabrir na Etapa 9 ou antes do deploy.
@@ -1578,11 +1644,17 @@ não tinha o código novo). **Estado do D-022: implementado.**
   feita, por relato). A Etapa 7 foi **confirmada sem essa prova** (28/11/2026); o `STEP-07` registra "não verificada".
 - **Etapa 8 (29/11/2026):**
   - **Nenhuma conta real antes do 8.7:** `MustChangePassword` é gravado, mas nada o aplica até lá (D-029).
-  - **Mensagem de login para conta desativada** e **recuperação por SQL** quando não houver `Admin` funcional (o
-    bootstrap conta administradores desativados): decidir no 8.5 e na Etapa 10.
+  - ~~**Mensagem de login para conta desativada**~~ **resolvido em 06/12/2026 (8.5)**, e **recuperação por SQL** quando não houver `Admin` funcional (o
+    bootstrap conta administradores desativados): decidir na Etapa 10.
   - **Alterar a própria senha não gera evento de auditoria** (não está na lista aprovada): decidir à parte se vale a pena.
-  - **Intervalo de revalidação do cookie** (padrão que conheço: 30 minutos) e o bloqueio nativo no `PasswordSignInAsync`:
-    confirmar na documentação oficial no 8.5.
+  - ~~**Intervalo de revalidação do cookie** (padrão que conheço: 30 minutos) e o bloqueio nativo no `PasswordSignInAsync`:
+    confirmar na documentação oficial no 8.5.~~ **Resolvido em 06/12/2026 (8.5):** padrão de 30 minutos confirmado e
+    escolhido 1 minuto; o bloqueio nativo foi provado no teste manual.
+  - **Rótulo dos papéis (aberto desde 06/12/2026):** `Roles.ToLabel` devolve "Admin"/"Operator", os documentos diziam
+    "Administrador"/"Operador" e a `Index.cshtml` tem uma `RoleLabel` própria. Decidir no 8.6 (recomendação: "Administrador"/"Operador"
+    em `Roles.ToLabel`, usado também pela view, para acabar com a duplicação; conferir o `RolesTests`).
+  - **Convenção (06/12/2026):** um tipo por arquivo, com o nome do arquivo igual ao do tipo.
+  - **Sem prova do `LastFunctionalAdmin`** (8.5d, opcional pulado): exercitar no 8.6 com dois administradores.
   - **`ARCHITECTURE.md`:** conferir no disco se é a versão refeita em 28/11/2026 (a enviada em 29/11/2026 era a antiga) e
     atualizá-la no fechamento da Etapa 8.
   - **Corrigido no 8.2:** a página de auditoria não mostrava o usuário que agiu (D-029, divergência 1); a pendência

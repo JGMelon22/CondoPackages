@@ -3,7 +3,7 @@
 Este arquivo registra o progresso **real**. Os itens "confirmados" foram **relatados pelo responsável** (sem a saída
 completa dos comandos colada na conversa), salvo quando indicado que a saída ou o conteúdo foi colado.
 
-_Última atualização: 29/11/2026_
+_Última atualização: 06/12/2026_
 
 ## Etapas concluídas e confirmadas
 
@@ -20,9 +20,9 @@ _Última atualização: 29/11/2026_
 
 ## Etapa atual
 
-**Etapa 8 — Gerenciamento de usuários: em andamento** (**8.1 a 8.4d concluídos** em 29/11/2026; próximo: **8.5**,
-desativar e reativar). Decisões no **D-029** (Fixada em 29/11/2026). A Etapa 7 foi confirmada em 28/11/2026, com a ressalva
-do critério 2. `dotnet test` de 29/11/2026: **25 de 25** (saída colada). O projeto está em **.NET 11 / EF Core 11**
+**Etapa 8 — Gerenciamento de usuários: em andamento** (**8.1 a 8.5d concluídos**; próximo: **8.6**, trocar papel).
+Decisões no **D-029** (Fixada em 29/11/2026; registro do 8.5 em 06/12/2026). A Etapa 7 foi confirmada em 28/11/2026, com
+a ressalva do critério 2. `dotnet test` de 06/12/2026: **31 de 31** (saída colada). O projeto está em **.NET 11 / EF Core 11**
 (revisão do D-002).
 
 ## Etapa 8 — situação dos itens
@@ -36,7 +36,11 @@ do critério 2. `dotnet test` de 29/11/2026: **25 de 25** (saída colada). O pro
 | 8.4b `UsersController.Index`, view da lista e link "Usuários" (e `UserStatus`, `UserLockout.DeactivatedUntil`) | Sim | `dotnet build` e `dotnet test` (**25 de 25**): **saídas coladas**; SQL do console **colado e conferido** (uma só consulta); página aberta como `admin` por **captura de tela**. Acesso anônimo a `/Users`: exercitado no 8.4d (**por relato**) |
 | 8.4c `Create` (GET e POST), `CreateUserViewModel` (request), `UserCreatedViewModel` (response), views `Create` e `Created`, `Roles.ToLabel` | Sim | Build da parte 1 **colado**; o restante (builds das partes 2 e 3 e testes manuais: criação do `porteiro1`, `Cache-Control`, validações, auditoria, SQL de `audit_events`) **por relato** ("foi certinho"), sem saídas coladas (conta gratuita). Incidente do `@` solto no Razor, corrigido |
 | 8.4d Teste manual com um `Operator` real e prova de falha sem gravação parcial | Sim | **Por relato** ("deu bom"): acesso negado de `porteiro1` em `/Users` e `/Audit`, acesso normal em `/Deliveries`; falha forçada do evento desfez a criação (hipótese da transação confirmada). O número do `count` não foi informado; a reversão da edição temporária **não foi confirmada** |
-| 8.5 a 8.8 | Pendentes | Ver o D-029 (passos da Etapa 8) |
+| 8.5a Intervalo do cookie (1 min), `LastAdministratorRule` e testes | Sim | `dotnet build` e `dotnet test` (**31 de 31**): **saídas coladas** |
+| 8.5b `DeactivateAsync`, `ReactivateAsync`, `DeactivateUserOutcome`, `ReactivateUserOutcome` | Sim | `dotnet build` e `dotnet test` (**31 de 31**): **saídas coladas**. Sem teste do serviço (integração declinada) |
+| 8.5c Actions, `Deactivate.cshtml`, coluna "Ações" e mensagem única de login | Sim | `dotnet build` e `dotnet test` (**31 de 31**): **saídas coladas**. Aparência da lista: não informada |
+| 8.5d Teste manual com `porteiro1` | Roteiro fornecido | Passos 1 a 7 **por relato** ("deu bom"); **SQL colado:** `lockout_end` = `9999-12-31 00:00:00 +00:00` e os eventos 6 e 7 em `audit_events`. Opcional (dois administradores, `LastFunctionalAdmin`) **pulado** |
+| 8.6 a 8.8 | Pendentes | Ver o D-029 (passos da Etapa 8) |
 
 ## Etapa 7 — situação dos itens
 
@@ -230,9 +234,17 @@ Caminhos relativos à raiz do repositório.
     etapa); o `AuditEventsTest.cs` enviado tinha 3 testes (o teste da guarda está em outra classe, a esclarecer).
   - **Nenhuma conta real antes do 8.7:** `MustChangePassword` é gravado, mas nada o aplica até lá.
   - **Hipótese do 8.4d (o `UserManager` participa da transação explícita do `AppDbContext`):** **confirmada por relato**.
-  - **Conferir com `git diff`** que a edição temporária da prova de falha (`EntityId` com 60 caracteres no `CreateAsync`) foi desfeita e não foi commitada.
-  - **A confirmar na documentação oficial (8.5):** intervalo de revalidação do cookie e bloqueio nativo no
-    `PasswordSignInAsync`.
+  - **Conferir com `git diff`** que a edição temporária da prova de falha (`EntityId` com 60 caracteres no `CreateAsync`) foi desfeita e não foi commitada. A cópia do serviço anexada em 06/12/2026 estava limpa; o arquivo foi reescrito no 8.5b.
+  - ~~**A confirmar na documentação oficial (8.5):** intervalo de revalidação do cookie e bloqueio nativo no
+    `PasswordSignInAsync`.~~ **Resolvido em 06/12/2026:** padrão de 30 minutos confirmado e escolhido 1 minuto; a recusa
+    do login pela conta desativada foi provada no teste manual (8.5d). A ordem das verificações do `PasswordSignInAsync`
+    não consta nas páginas de referência consultadas.
+  - **Riscos aceitos do 8.5 (06/12/2026):** cookie antigo vale por até ~1 minuto; a contagem do serviço e o
+    `LastFunctionalAdmin` não têm teste (só a regra pura); corrida entre dois `Admin`; a mensagem única esconde a dica
+    "aguarde alguns minutos".
+  - **Rótulo dos papéis (aberto):** `Roles.ToLabel` devolve "Admin"/"Operator" (os documentos diziam
+    "Administrador"/"Operador"); a `Index.cshtml` tem `RoleLabel` própria. Decidir no 8.6 e conferir o `RolesTests`.
+  - **Convenção (06/12/2026):** um tipo por arquivo, com o nome do arquivo igual ao do tipo.
   - **Reorganização futura de pastas (Copilot):** registrada nas "Decisões pendentes" do `DECISIONS.md`, com nove travas.
   - **Item 4 do D-029 revisto no 8.4b:** a desativação grava `UserLockout.DeactivatedUntil` (e não `MaxValue`), por causa da
     precisão de microssegundos do PostgreSQL (como o Npgsql arredonda não foi verificado).
@@ -276,7 +288,7 @@ Caminhos relativos à raiz do repositório.
   `tzdata` na produção (Etapa 10).
 - **Nome do tipo de paginação:** o código usa `PagedResponseOffSet`; renomear para `Offset` é opcional (commit próprio).
 - ~~Versões dos pacotes~~ **superado em 23/11/2026:** projeto em .NET 11 e pacotes `11.0.0` sem trava exata (revisão do D-002); `dotnet-ef` 11.0.0 (conferido em 24/11/2026). Resta o suporte ao .NET 11 no Render (Etapa 10).
-- **`Program.cs` não chama `UseAuthentication()`** (o `ROADMAP`, passo 3.2, diz que chama). Hipótese: o `WebApplication` a insere sozinho desde o .NET 7 (o login funciona). Considerar chamá-la de forma explícita antes de `UseAuthorization()`.
+- ~~**`Program.cs` não chama `UseAuthentication()`** (o `ROADMAP`, passo 3.2, diz que chama). Hipótese: o `WebApplication` a insere sozinho desde o .NET 7 (o login funciona). Considerar chamá-la de forma explícita antes de `UseAuthorization()`.~~ **resolvido no 8.2 (29/11/2026):** a chamada explícita existe no `Program.cs`.
 - Bootstrap exige migrações aplicadas antes da primeira execução; cuidado com testes de integração que subam o host
   (Etapa 9); procedimento de produção na Etapa 10.
 - Sem política global de autorização nem `AutoValidateAntiforgeryToken` (Etapa 9); forwarded headers no Render
@@ -320,17 +332,17 @@ Caminhos relativos à raiz do repositório.
 
 ## Próxima ação
 
-1. Commitar o que foi feito do 8.4c e 8.4d e os documentos desta rodada:
-   - `feat(users): criar usuário (Create GET/POST, CreateUserViewModel, UserCreatedViewModel, views Create e Created, Roles.ToLabel) (D-029)`
-   - `docs: registrar o 8.4c e o 8.4d (Operator, prova da transação) e a decisão do switch sem WarningsAsErrors (D-029)`
-   Antes, **conferir com `git diff`** que a edição temporária da prova de falha no `UserAdministrationService` foi desfeita.
-2. **Etapa 8, passo 8.5 — desativar e reativar, regra do último `Admin`, derrubar a sessão** (D-029, itens 4 e 5):
-   - **confirmar na documentação oficial** o intervalo de revalidação do security stamp no .NET 11 e se o bloqueio
-     nativo é recusado pelo `PasswordSignInAsync` em todos os caminhos usados;
-   - decidir o texto da mensagem de login para conta desativada;
-   - `Deactivate` e `Reactivate` com `UserLockout.DeactivatedUntil`, `UpdateSecurityStampAsync`, a função pura da regra do
-     último administrador (com teste unitário) e a recusa de ação na própria conta; auditoria na mesma transação.
-   Em passos pequenos.
+1. Commitar o 8.5 e os documentos desta rodada:
+   - `feat(users): desativar e reativar usuário, regra do último administrador e derrubada da sessão (D-029)`
+   - `docs: registrar o 8.5 (desativar e reativar), a convenção de um tipo por arquivo e corrigir textos desatualizados (D-029)`
+2. **Etapa 8, passo 8.6 — trocar papel** (D-029, item 2): só `Admin`, nunca na própria conta, sujeito à regra do último
+   administrador (`LastAdministratorRule` já existe e serve ao rebaixamento). Antes de escrever código:
+   - o responsável decide o **rótulo dos papéis** (`Roles.ToLabel` devolve "Admin"/"Operator"; os documentos diziam
+     "Administrador"/"Operador"; a `Index.cshtml` tem a sua própria `RoleLabel`) e anexa o `RolesTests.cs` e o
+     `UserListItem.cs`;
+   - escolhas do 8.6 (resultado tipado, tela, regra do último administrador no rebaixamento);
+   - o roteiro manual deve usar **dois administradores**, para exercitar também o `LastFunctionalAdmin`.
+   Depois: 8.7 (redefinir e alterar senha, troca forçada) e 8.8 (testes e `STEP-08.md`). Em passos pequenos.
 3. Pendências herdadas: atualizar `README.md`; salvar o `PROMPT.md` em `docs/PROMPT.md`, com uma nota de vigência no topo
    (stack em .NET 11 e testes de integração declinados); **conferir o `ARCHITECTURE.md` no disco** (o enviado em
    29/11/2026 era a versão antiga).
