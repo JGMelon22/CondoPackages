@@ -12,6 +12,10 @@ namespace CondoPackages.Web.Controllers;
 [Authorize(Roles = Roles.Admin)]
 public class UsersController(AppDbContext dbContext, UserAdministrationService userAdministration) : Controller
 {
+    private string ActorUserId =>
+        User.FindFirstValue(ClaimTypes.NameIdentifier) ??
+        throw new InvalidOperationException("Usuário autenticado sem identificador.");
+
     [HttpGet]
     public async Task<IActionResult> Index()
     {
@@ -61,10 +65,7 @@ public class UsersController(AppDbContext dbContext, UserAdministrationService u
         if (!ModelState.IsValid)
             return View(model);
 
-        var actorUserId = User.FindFirstValue(ClaimTypes.NameIdentifier) ??
-                          throw new InvalidOperationException("Usuário autenticado sem identificador.");
-
-        var outcome = await userAdministration.CreateAsync(actorUserId, model.UserName, model.Role);
+        var outcome = await userAdministration.CreateAsync(ActorUserId, model.UserName, model.Role);
 
         return outcome switch
         {
@@ -82,9 +83,87 @@ public class UsersController(AppDbContext dbContext, UserAdministrationService u
         };
     }
 
+    [HttpGet]
+    public async Task<IActionResult> Deactivate(string? id)
+    {
+        if (string.IsNullOrWhiteSpace(id))
+            return NotFound();
+
+        var user = await dbContext.Users
+            .AsNoTracking()
+            .Where(u => u.Id == id)
+            .Select(u => new { u.Id, u.UserName })
+            .FirstOrDefaultAsync();
+
+        if (user is null)
+            return NotFound();
+
+        return View(new DeactivateUserConfirmationViewModel(user.Id, user.UserName ?? string.Empty));
+    }
+
+    // Tem que usar assim por causa da mesma assinatura de método
+    [HttpPost]
+    [ActionName("Deactivate")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeactivateConfirmed(string? id)
+    {
+        if (string.IsNullOrWhiteSpace(id))
+            return NotFound();
+
+        var outcome = await userAdministration.DeactivateAsync(ActorUserId, id);
+
+        return outcome switch
+        {
+            UserDeactivated => RedirectWithSuccess(
+                "Usuário desativado. A sessão aberta dele será encerrada em instantes."),
+            UserNotFound => RedirectWithError("Usuário não encontrado."),
+            CannotActOnOwnAccount => RedirectWithError("Você não pode desativar a sua própria conta."),
+            LastFunctionalAdmin => RedirectWithError("Não é possível desativar o último administrador ativo."),
+            AlreadyDeactivated => RedirectWithError("Este usuário já está desativado."),
+            UnexpectedFailure => RedirectWithError(
+                "Não foi possível desativar o usuário. Tente de novo; se continuar, avise o responsável pelo sistema."),
+            _ => throw new UnreachableException(
+                "Resultado de DeactivateUserOutcome sem tratamento no UsersController.")
+        };
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Reactivate(string? id)
+    {
+        if (string.IsNullOrWhiteSpace(id))
+            return NotFound();
+
+        var outcome = await userAdministration.ReactivateAsync(ActorUserId, id);
+
+        return outcome switch
+        {
+            UserReactivated => RedirectWithSuccess("Usuário reativado."),
+            UserNotFound => RedirectWithError("Usuário não encontrado."),
+            CannotActOnOwnAccount => RedirectWithError("Você não pode reativar a sua própria conta."),
+            NotDeactivated => RedirectWithError("Este usuário não está desativado."),
+            UnexpectedFailure => RedirectWithError(
+                "Não foi possível reativar o usuário. Tente de novo; se continuar, avise o responsável pelo sistema."),
+            _ => throw new UnreachableException(
+                "Resultado de ReactivateUserOutcome sem tratamento no UsersController.")
+        };
+    }
+
     private ViewResult FormError(CreateUserViewModel model, string key, string message)
     {
         ModelState.AddModelError(key, message);
         return View(model);
+    }
+
+    private RedirectToActionResult RedirectWithSuccess(string message)
+    {
+        TempData["Success"] = message;
+        return RedirectToAction(nameof(Index));
+    }
+
+    private RedirectToActionResult RedirectWithError(string message)
+    {
+        TempData["Error"] = message;
+        return RedirectToAction(nameof(Index));
     }
 }

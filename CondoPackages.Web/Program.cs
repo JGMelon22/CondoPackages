@@ -21,6 +21,10 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
     })
     .AddEntityFrameworkStores<AppDbContext>();
 
+// Quanto tempo uma conta desativada ainda age com a sessão antiga
+builder.Services.Configure<SecurityStampValidatorOptions>(options =>
+    options.ValidationInterval = TimeSpan.FromMinutes(1));
+
 builder.Services.AddScoped<UserAdministrationService>();
 
 builder.Services.ConfigureApplicationCookie(options =>

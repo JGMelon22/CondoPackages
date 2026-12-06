@@ -39,11 +39,11 @@ public class AccountController(SignInManager<ApplicationUser> signInManager) : C
         if (result.Succeeded)
             return RedirectToLocal(returnUrl);
 
-        // Mesma mensagem para credenciais inválidas e para conta bloqueada,
-        // para não revelar quais nomes de usuário existem.
+        // Mesma mensagem para credenciais inválidas, bloqueio temporário e conta desativada,
+        // para não revelar quais nomes de usuário existem 
         ModelState.AddModelError(
             string.Empty,
-            "Usuário ou senha inválidos, ou acesso temporariamente bloqueado. Aguarde alguns minutos e tente novamente.");
+            "Usuário ou senha inválidos, ou acesso indisponível. Se precisar, fale com o administrador.");
 
         return View(model);
     }
