@@ -1084,7 +1084,9 @@ em quatro partes.
 | 8.5b | `DeactivateAsync` e `ReactivateAsync` no serviço, uma union por operação | **Concluído** (06/12/2026) |
 | 8.5c | `Deactivate` (GET e POST), `Reactivate`, telas e nova mensagem de login | **Concluído** (06/12/2026) |
 | 8.5d | Teste manual de ponta a ponta com `porteiro1` | **Concluído** (06/12/2026, por relato e SQL colado); caminho `LastFunctionalAdmin` **não exercitado** |
-| 8.6 | Trocar papel | Pendente |
+| 8.6a | `ChangeRoleAsync`, `ChangeRoleOutcome`, `UserRoleChanged`, `RoleUnchanged` e a contagem de administradores funcionais num método único | **Concluído** (06/12/2026) |
+| 8.6b | `ChangeRoleViewModel`, `ChangeRole` (GET e POST), `ChangeRole.cshtml` e a lista com "Trocar papel" e `Roles.ToLabel` | **Concluído** (06/12/2026) |
+| 8.6c | Teste manual de ponta a ponta | **Concluído** (06/12/2026, por relato; sem SQL colado); `LastFunctionalAdmin` e o papel forjado **não informados** |
 | 8.7 | Redefinir e alterar senha, troca forçada (`MustChangePassword`) | Pendente |
 | 8.8 | Testes e fechamento (`STEP-08.md`) | Pendente |
 
@@ -1120,7 +1122,7 @@ em quatro partes.
   ResponseCacheLocation.None)]` no POST, `switch` sobre `CreateUserOutcome` com braço final `_ => throw`, erro de cada
   resultado no campo certo e mensagem genérica para `UnexpectedFailure`), `Views/Users/Create.cshtml` (papéis de
   `Roles.Assignable`), `Views/Users/Created.cshtml` (senha mostrada uma única vez, sem redirecionar), botão "Criar
-  usuário" na lista e `Roles.ToLabel` ("Administrador"/"Operador"). **Incidente:** o texto de ajuda do campo
+  usuário" na lista e `Roles.ToLabel` (devolve "Admin"/"Operator"; o registro dizia "Administrador"/"Operador", corrigido em 06/12/2026). **Incidente:** o texto de ajuda do campo
   continha um `@` solto, e o Razor reclamou (`@` literal precisa ser `@@`); corrigido. `[ResponseCache]` só escreve
   cabeçalhos: nenhum middleware de cache foi registrado nem é necessário. **Evidência:** build da parte 1 colado; o
   restante (build das partes 2 e 3 e os testes manuais: criação do `porteiro1`, cabeçalho `Cache-Control`, lista,
@@ -1174,13 +1176,51 @@ uma data no passado desbloqueia. As páginas de referência **não** descrevem a
   `AlreadyDeactivated`, `NotDeactivated`, cada um no seu `.cs`).
 - **Correção de texto (06/12/2026):** os registros do 8.4c diziam que `Roles.ToLabel` devolve "Administrador"/"Operador";
   o código devolve "Admin"/"Operator", e a `Index.cshtml` tem uma `RoleLabel` própria com os nomes em português. Decisão
-  pendente (ver "Decisões pendentes", Etapa 8).
+  tomada no 8.6 (ver o registro do 8.6).
 
 **Riscos aceitos e limites do 8.5:** (a) até cerca de 1 minuto depois da desativação, o cookie antigo ainda vale e o
 `[Authorize(Roles = ...)]` lê o papel do cookie; (b) a contagem do serviço e o resultado `LastFunctionalAdmin` não têm
 teste (só a regra pura tem); (c) a corrida entre dois `Admin` segue aceita (item 5); (d) com a mensagem única, quem erra
 a senha 5 vezes deixa de ver a dica "aguarde alguns minutos"; (e) `SetLockoutEndDateAsync` falhar com `LockoutEnabled =
 false` é **hipótese**, não documentada, mas todas as contas atuais têm `true`.
+
+### Registro do 8.6 (06/12/2026)
+
+**Escolhas aprovadas pelo responsável (06/12/2026, "aprovo tudo"):** (1) `ChangeRoleOutcome` reaproveita
+`InvalidRole`, `UserNotFound`, `CannotActOnOwnAccount`, `LastFunctionalAdmin` e `UnexpectedFailure`, com dois resultados
+novos (`UserRoleChanged` e `RoleUnchanged`); (2) ordem das verificações: papel válido (`Roles.Assignable`), própria conta,
+existência, "exatamente um papel", mesmo papel e regra do último administrador, que só vale ao **rebaixar um administrador
+funcional** (promover, ou rebaixar um `Admin` já desativado, nunca zera os administradores funcionais); (3) usuário com zero
+ou mais de um papel: `UnexpectedFailure` e log, sem adivinhar o papel antigo; (4) `UpdateSecurityStampAsync` na troca,
+porque o cookie carrega o papel; (5) tela `ChangeRole` (GET + POST) com `ChangeRoleViewModel` só com o `Role`, nome e papel
+atual por `ViewData` e o seletor montado de `Roles.Assignable`, com o papel atual pré-selecionado; (6) `RoleUnchanged`,
+`InvalidRole` e `UnexpectedFailure` mostram o erro no formulário; `UserNotFound`, `CannotActOnOwnAccount` e
+`LastFunctionalAdmin` redirecionam à lista com alerta; (7) a contagem de administradores funcionais virou um método
+privado único (`CountFunctionalAdminsAsync`), usado por `DeactivateAsync` e `ChangeRoleAsync`; (8) **rótulo dos papéis:
+vale o que está no código**, "Admin"/"Operator" em `Roles.ToLabel`, e a `Index.cshtml` passa a usá-lo (a `RoleLabel` própria
+foi removida).
+
+- **8.6a:** `ChangeRoleAsync` grava, numa transação, `RemoveFromRoleAsync`, `AddToRoleAsync`, `UpdateSecurityStampAsync` e o
+  evento `UserRoleChanged` (`ForUserRoleChanged`, que já existia); se qualquer passo falhar, o método sai sem `Commit` e
+  tudo é desfeito. O refactor do `DeactivateAsync` (contagem no método privado) manteve a lógica provada no 8.5d.
+  `dotnet build` e `dotnet test` (**31 de 31**): **saídas coladas**. Sem teste novo: a regra pura já está coberta e o
+  resto do serviço depende do banco.
+- **8.6b:** `UsersController` com `ChangeRole` GET e POST (sem `[ActionName]`: o POST recebe também o view model, então a
+  assinatura difere), `SetRoleSummaryAsync` (reconsulta o banco para redesenhar a tela quando o POST volta com erro) e
+  `RoleFormErrorAsync`; o GET da própria conta já redireciona com erro. `ChangeRole.cshtml` e `Index.cshtml` (botão
+  "Trocar papel" em todas as linhas menos na própria; `Roles.ToLabel` no lugar da `RoleLabel`). Build e **31 de 31**:
+  **saídas coladas**. A abertura da tela foi confirmada por relato.
+- **8.6c (por relato):** o responsável disse que "deu bom" e que já havia testado a troca de papel. **Nenhuma saída
+  foi colada** (nem a consulta de `audit_events`, nem o SQL do `LastFunctionalAdmin`), e **não foi informado** quais passos
+  do roteiro foram executados (promover, rebaixar, mesmo papel, própria conta, papel forjado, auditoria). O opcional
+  cronometrado do `LastFunctionalAdmin` **não foi informado**.
+
+**Riscos aceitos e limites do 8.6:** (a) a contagem do serviço e o resultado `LastFunctionalAdmin` continuam sem teste e
+sem prova manual (só a regra pura tem testes); (b) usuário com número de papéis diferente de um vira `UnexpectedFailure`
+(só aconteceria por SQL manual, e fica no log); (c) a sessão da pessoa cai na primeira revalidação do cookie (até cerca
+de 1 minuto), e ela entra de novo com o papel novo; (d) a troca de papel não tem `Reason` (como as demais ações de usuário);
+(e) a corrida entre dois `Admin` segue aceita (item 5); (f) o que a troca de papel de fato faz no cookie (a sessão
+cai e o login traz o papel novo) vem do relato do responsável, sem saída colada.
 
 ### Alternativas rejeitadas
 
@@ -1261,6 +1301,19 @@ false` é **hipótese**, não documentada, mas todas as contas atuais têm `true
   de 5 tentativas.
 - **Conferir o código, de novo:** os documentos diziam que `Roles.ToLabel` devolvia "Administrador"/"Operador" e o código
   devolvia "Admin"/"Operator".
+
+### Lições do 8.6 (06/12/2026)
+
+- **O papel mora no cookie:** trocar o papel no banco não muda quem está logado. Por isso a troca também chama
+  `UpdateSecurityStampAsync`: a sessão cai e o login seguinte já traz o papel novo.
+- **Uma lista fechada, uma fonte:** o seletor da tela vem de `Roles.Assignable` e o rótulo de `Roles.ToLabel`; um papel novo
+  no futuro não pede mexida na tela, e a `RoleLabel` duplicada da view saiu.
+- **Quem redesenha o formulário é o servidor:** quando o POST volta com erro, o nome e o papel atual vêm de nova consulta
+  (`SetRoleSummaryAsync`), e não do que o navegador reenviou.
+- **Erro de formulário × alerta na lista:** o que a pessoa pode corrigir ali mesmo (papel igual, papel inválido) fica na
+  tela; o que não depende dela (usuário sumiu, própria conta, último administrador) volta para a lista.
+- **Confirmar o que foi testado:** "deu bom" sem detalhar os passos nem colar o SQL deixa a auditoria e o papel forjado como
+  "não informados"; o documento registra exatamente isso.
 
 ---
 
@@ -1650,11 +1703,13 @@ não tinha o código novo). **Estado do D-022: implementado.**
   - ~~**Intervalo de revalidação do cookie** (padrão que conheço: 30 minutos) e o bloqueio nativo no `PasswordSignInAsync`:
     confirmar na documentação oficial no 8.5.~~ **Resolvido em 06/12/2026 (8.5):** padrão de 30 minutos confirmado e
     escolhido 1 minuto; o bloqueio nativo foi provado no teste manual.
-  - **Rótulo dos papéis (aberto desde 06/12/2026):** `Roles.ToLabel` devolve "Admin"/"Operator", os documentos diziam
-    "Administrador"/"Operador" e a `Index.cshtml` tem uma `RoleLabel` própria. Decidir no 8.6 (recomendação: "Administrador"/"Operador"
-    em `Roles.ToLabel`, usado também pela view, para acabar com a duplicação; conferir o `RolesTests`).
+  - ~~**Rótulo dos papéis (aberto desde 06/12/2026):** `Roles.ToLabel` devolve "Admin"/"Operator", os documentos diziam
+    "Administrador"/"Operador" e a `Index.cshtml` tem uma `RoleLabel` própria.~~ **Resolvido em 06/12/2026 (8.6):** vale o
+    que está no código, "Admin"/"Operator" em `Roles.ToLabel`; a `RoleLabel` da `Index.cshtml` foi removida e a view usa
+    `Roles.ToLabel`. O `RolesTests` só testa `Roles.Assignable`: nenhum teste protege o rótulo.
   - **Convenção (06/12/2026):** um tipo por arquivo, com o nome do arquivo igual ao do tipo.
-  - **Sem prova do `LastFunctionalAdmin`** (8.5d, opcional pulado): exercitar no 8.6 com dois administradores.
+  - **Sem prova manual do `LastFunctionalAdmin`** (opcional pulado no 8.5d e não informado no 8.6c): a regra pura tem
+    testes, a contagem do serviço não. Risco aceito.
   - **`ARCHITECTURE.md`:** conferir no disco se é a versão refeita em 28/11/2026 (a enviada em 29/11/2026 era a antiga) e
     atualizá-la no fechamento da Etapa 8.
   - **Corrigido no 8.2:** a página de auditoria não mostrava o usuário que agiu (D-029, divergência 1); a pendência

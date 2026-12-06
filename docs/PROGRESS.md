@@ -20,8 +20,8 @@ _Última atualização: 06/12/2026_
 
 ## Etapa atual
 
-**Etapa 8 — Gerenciamento de usuários: em andamento** (**8.1 a 8.5d concluídos**; próximo: **8.6**, trocar papel).
-Decisões no **D-029** (Fixada em 29/11/2026; registro do 8.5 em 06/12/2026). A Etapa 7 foi confirmada em 28/11/2026, com
+**Etapa 8 — Gerenciamento de usuários: em andamento** (**8.1 a 8.6c concluídos**; próximo: **8.7**, redefinir e alterar senha).
+Decisões no **D-029** (Fixada em 29/11/2026; registros do 8.5 e do 8.6 em 06/12/2026). A Etapa 7 foi confirmada em 28/11/2026, com
 a ressalva do critério 2. `dotnet test` de 06/12/2026: **31 de 31** (saída colada). O projeto está em **.NET 11 / EF Core 11**
 (revisão do D-002).
 
@@ -40,7 +40,10 @@ a ressalva do critério 2. `dotnet test` de 06/12/2026: **31 de 31** (saída col
 | 8.5b `DeactivateAsync`, `ReactivateAsync`, `DeactivateUserOutcome`, `ReactivateUserOutcome` | Sim | `dotnet build` e `dotnet test` (**31 de 31**): **saídas coladas**. Sem teste do serviço (integração declinada) |
 | 8.5c Actions, `Deactivate.cshtml`, coluna "Ações" e mensagem única de login | Sim | `dotnet build` e `dotnet test` (**31 de 31**): **saídas coladas**. Aparência da lista: não informada |
 | 8.5d Teste manual com `porteiro1` | Roteiro fornecido | Passos 1 a 7 **por relato** ("deu bom"); **SQL colado:** `lockout_end` = `9999-12-31 00:00:00 +00:00` e os eventos 6 e 7 em `audit_events`. Opcional (dois administradores, `LastFunctionalAdmin`) **pulado** |
-| 8.6 a 8.8 | Pendentes | Ver o D-029 (passos da Etapa 8) |
+| 8.6a `ChangeRoleAsync`, `ChangeRoleOutcome`, `UserRoleChanged`, `RoleUnchanged`, `CountFunctionalAdminsAsync` | Sim | `dotnet build` e `dotnet test` (**31 de 31**): **saídas coladas**. Sem teste do serviço (integração declinada) |
+| 8.6b `ChangeRoleViewModel`, `ChangeRole` GET/POST, `ChangeRole.cshtml`, `Index.cshtml` ("Trocar papel", `Roles.ToLabel`) | Sim | `dotnet build` e `dotnet test` (**31 de 31**): **saídas coladas**. Abertura da tela e troca de papel: **por relato** ("deu certo") |
+| 8.6c Teste manual de ponta a ponta (promover, rebaixar, mesmo papel, própria conta, papel forjado, auditoria) | Roteiro fornecido | **Por relato** ("deu bom, já tinha testado"). **Sem SQL colado** e **sem detalhe dos passos**; papel forjado e `LastFunctionalAdmin` (opcional cronometrado): **não informados** |
+| 8.7 a 8.8 | Pendentes | Ver o D-029 (passos da Etapa 8) |
 
 ## Etapa 7 — situação dos itens
 
@@ -242,8 +245,12 @@ Caminhos relativos à raiz do repositório.
   - **Riscos aceitos do 8.5 (06/12/2026):** cookie antigo vale por até ~1 minuto; a contagem do serviço e o
     `LastFunctionalAdmin` não têm teste (só a regra pura); corrida entre dois `Admin`; a mensagem única esconde a dica
     "aguarde alguns minutos".
-  - **Rótulo dos papéis (aberto):** `Roles.ToLabel` devolve "Admin"/"Operator" (os documentos diziam
-    "Administrador"/"Operador"); a `Index.cshtml` tem `RoleLabel` própria. Decidir no 8.6 e conferir o `RolesTests`.
+  - ~~**Rótulo dos papéis (aberto):** `Roles.ToLabel` devolve "Admin"/"Operator" (os documentos diziam
+    "Administrador"/"Operador"); a `Index.cshtml` tem `RoleLabel` própria.~~ **Resolvido no 8.6 (06/12/2026):** vale o que está
+    no código; a view usa `Roles.ToLabel` e a `RoleLabel` saiu.
+  - **Riscos aceitos do 8.6 (06/12/2026):** a contagem do serviço e o `LastFunctionalAdmin` seguem sem teste e sem prova
+    manual; usuário com número de papéis diferente de um vira `UnexpectedFailure`; a sessão cai em até ~1 minuto depois da
+    troca; a prova manual do 8.6c foi só por relato, sem SQL colado.
   - **Convenção (06/12/2026):** um tipo por arquivo, com o nome do arquivo igual ao do tipo.
   - **Reorganização futura de pastas (Copilot):** registrada nas "Decisões pendentes" do `DECISIONS.md`, com nove travas.
   - **Item 4 do D-029 revisto no 8.4b:** a desativação grava `UserLockout.DeactivatedUntil` (e não `MaxValue`), por causa da
@@ -332,17 +339,21 @@ Caminhos relativos à raiz do repositório.
 
 ## Próxima ação
 
-1. Commitar o 8.5 e os documentos desta rodada:
-   - `feat(users): desativar e reativar usuário, regra do último administrador e derrubada da sessão (D-029)`
-   - `docs: registrar o 8.5 (desativar e reativar), a convenção de um tipo por arquivo e corrigir textos desatualizados (D-029)`
-2. **Etapa 8, passo 8.6 — trocar papel** (D-029, item 2): só `Admin`, nunca na própria conta, sujeito à regra do último
-   administrador (`LastAdministratorRule` já existe e serve ao rebaixamento). Antes de escrever código:
-   - o responsável decide o **rótulo dos papéis** (`Roles.ToLabel` devolve "Admin"/"Operator"; os documentos diziam
-     "Administrador"/"Operador"; a `Index.cshtml` tem a sua própria `RoleLabel`) e anexa o `RolesTests.cs` e o
-     `UserListItem.cs`;
-   - escolhas do 8.6 (resultado tipado, tela, regra do último administrador no rebaixamento);
-   - o roteiro manual deve usar **dois administradores**, para exercitar também o `LastFunctionalAdmin`.
-   Depois: 8.7 (redefinir e alterar senha, troca forçada) e 8.8 (testes e `STEP-08.md`). Em passos pequenos.
+1. Commitar o 8.6 e os documentos desta rodada:
+   - `feat(users): trocar papel de usuário com regra do último administrador e derrubada da sessão (D-029)`
+   - `docs: registrar o 8.6 (trocar papel) e a decisão do rótulo dos papéis (D-029)`
+2. **Etapa 8, passo 8.7 — redefinir e alterar senha, troca forçada** (D-029, itens 3 e 8): é o passo que faz o
+   `MustChangePassword` valer; **só depois dele** contas reais podem ser criadas. Antes de escrever código, o assistente
+   propõe as escolhas e o responsável aprova:
+   - **redefinição pelo `Admin`:** remover a senha e definir a temporária com `MustChangePassword` verdadeiro (sem
+     `AddDefaultTokenProviders()`), `UpdateSecurityStampAsync`, evento `UserPasswordReset` (sem valores) na mesma
+     transação, senha mostrada **uma única vez** (como no `Create`), recusa da própria conta (a decidir);
+   - **alterar a minha senha:** `ChangePassword` no `AccountController` (qualquer usuário autenticado), apagando o
+     `MustChangePassword`; decidir se gera evento (D-029: não gera, a decidir à parte);
+   - **troca forçada:** como redirecionar quem tem `MustChangePassword` (filtro global, middleware ou verificação) sem
+     bloquear a própria tela de troca nem o logout;
+   - roteiro manual com um usuário recém-criado e com um redefinido.
+   Depois: 8.8 (testes e `STEP-08.md`, com o `ARCHITECTURE.md` refeito). Em passos pequenos.
 3. Pendências herdadas: atualizar `README.md`; salvar o `PROMPT.md` em `docs/PROMPT.md`, com uma nota de vigência no topo
    (stack em .NET 11 e testes de integração declinados); **conferir o `ARCHITECTURE.md` no disco** (o enviado em
    29/11/2026 era a versão antiga).

@@ -2,11 +2,11 @@
 
 _Última atualização: 06/12/2026 — Etapas 1 a 7 concluídas (a Etapa 6 foi confirmada em 23/11/2026 e a **Etapa 7 em
 28/11/2026, com a ressalva do critério 2**: a falha da auditoria sem gravação parcial só foi provada no `Create`, por
-relato, e não tem teste automatizado). **Etapa 8 em andamento: 8.1 a 8.5d concluídos** (D-029 **Fixada** em 29/11/2026;
+relato, e não tem teste automatizado). **Etapa 8 em andamento: 8.1 a 8.6c concluídos** (D-029 **Fixada** em 29/11/2026;
 `dotnet test` de 06/12/2026: **31 de 31**, saída colada). Os testes de integração com Testcontainers foram declinados por
 ora (D-028, revisões). O projeto está em **.NET 11 / EF Core 11** (D-002 revisado em 23/11/2026). O `ARCHITECTURE.md` foi
-refeito em 28/11/2026 (**o arquivo enviado em 29/11/2026 era a versão antiga: conferir no disco**). **O próximo é o 8.6
-(trocar papel); antes, decidir o rótulo dos papéis (`Roles.ToLabel`).**_
+refeito em 28/11/2026 (**o arquivo enviado em 29/11/2026 era a versão antiga: conferir no disco**). **O próximo é o 8.7
+(redefinir e alterar senha, troca forçada).**_
 
 > **Nomes de código (D-023):** desde 09/11/2026, `Package`/`Packages` passaram a ser `Delivery`/`Deliveries` (modelo,
 > ViewModel, controller, views e pastas). O projeto e o banco continuam `CondoPackages`/`condopackages_dev`. Este
@@ -42,7 +42,7 @@ histórico de auditoria. Foco exclusivo em encomendas.
   automatizados (D-021).
 - **Etapa 6 concluída (15/11 a 22/11/2026) e confirmada em 23/11/2026:** 6.1 (D-025), 6.2, 6.3, 6.4, 6.5a a 6.5d e 6.6a a 6.6d; ver a seção 4 e `checkpoints/STEP-06.md`.
 - **Etapa 7 concluída (23/11 a 28/11/2026) e confirmada em 28/11/2026, com ressalva:** ver a seção 4 e `checkpoints/STEP-07.md`.
-- **Etapa 8 em andamento (29/11 a 06/12/2026):** 8.1 a 8.5d concluídos; ver a seção 4 e o D-029 em `DECISIONS.md`.
+- **Etapa 8 em andamento (29/11 a 06/12/2026):** 8.1 a 8.6c concluídos; ver a seção 4 e o D-029 em `DECISIONS.md`.
 - **Banco:** PostgreSQL **18.6** (Alpine) em Docker (`localhost:5432`), banco `condopackages_dev`, usuário `postgres`
   (somente desenvolvimento). Migrações aplicadas: `InitialCreate`, `AddIdentity`, `AddPackageRegistrationFields` e
   `RenamePackagesTableToDeliveries` (10/11/2026), `AddDeliveryAndCancellationFields` (15/11/2026, `20261115131647`), `AddAuditEvents` (24/11/2026, `20261124214236`) e `AddMustChangePassword` (29/11/2026, `20261129205045`).
@@ -160,6 +160,16 @@ histórico de auditoria. Foco exclusivo em encomendas.
   inválidos, ou acesso indisponível. Se precisar, fale com o administrador." **Convenção: um tipo por arquivo**
   (`UserDeactivated`, `UserReactivated`, `UserNotFound`, `CannotActOnOwnAccount`, `LastFunctionalAdmin`,
   `AlreadyDeactivated`, `NotDeactivated`).
+- **Trocar papel (8.6, 06/12/2026):** `ChangeRoleAsync` no `UserAdministrationService` (`ChangeRoleOutcome`, com os resultados
+  novos `UserRoleChanged` e `RoleUnchanged` e os já existentes `InvalidRole`, `UserNotFound`, `CannotActOnOwnAccount`,
+  `LastFunctionalAdmin` e `UnexpectedFailure`). Ordem: papel válido (`Roles.Assignable`), própria conta, existência,
+  "exatamente um papel" (senão `UnexpectedFailure` e log), mesmo papel, regra do último administrador (só ao rebaixar um
+  administrador funcional). Grava, numa transação, `RemoveFromRoleAsync`, `AddToRoleAsync`, `UpdateSecurityStampAsync` (o
+  cookie carrega o papel: a sessão cai e o login traz o papel novo) e o evento `UserRoleChanged`. A contagem de
+  administradores funcionais é o método privado `CountFunctionalAdminsAsync` (usado também pelo `DeactivateAsync`).
+  `UsersController`: `ChangeRole` GET e POST (resumo por `ViewData`, reconsultado pelo servidor quando o POST volta com
+  erro); `ChangeRoleViewModel` só com o `Role`; `Views/Users/ChangeRole.cshtml`. A lista tem "Trocar papel" em todas as
+  linhas menos na própria e mostra o papel por `Roles.ToLabel` ("Admin"/"Operator"; a `RoleLabel` da view foi removida).
 - **Criar usuário (8.4c, 29/11/2026; por relato):** `UsersController.Create` GET e POST. Modelos separados por direção:
   `CreateUserViewModel` (**request**: `UserName` com `^\S{3,50}$`, `Role` obrigatório; o `Role` só é verificado como
   preenchido, e o serviço revalida contra `Roles.Assignable`) e `UserCreatedViewModel` (**response**: nome, papel e senha
@@ -168,14 +178,14 @@ histórico de auditoria. Foco exclusivo em encomendas.
   consome a union com um `switch` com braço final `_ => throw` (**sem** `WarningsAsErrors`: decisão do responsável, risco
   aceito no D-029). Cada erro vai para o campo certo; `UnexpectedFailure` mostra mensagem genérica. A senha é mostrada em
   `Views/Users/Created.cshtml` **uma única vez**, devolvida direto do POST (sem redirecionar e sem `TempData`). A lista tem
-  o botão "Criar usuário"; `Roles.ToLabel` dá "Administrador"/"Operador". Teste manual com o `Operator` `porteiro1` e a
+  o botão "Criar usuário"; `Roles.ToLabel` dá "Admin"/"Operator" (corrigido em 06/12/2026: o texto antigo dizia "Administrador"/"Operador"). Teste manual com o `Operator` `porteiro1` e a
   prova de falha da transação: 8.4d (por relato).
 - **Lista de usuários (8.4b, 29/11/2026):** `UsersController.Index` (`[Authorize(Roles = Roles.Admin)]`, só `GET`) devolve
   `IReadOnlyList<UserListItem>` (`Id`, `UserName`, `Role`, `Status`, `MustChangePassword`) por **uma única consulta**, com
   subconsulta correlacionada para o papel (SQL conferido no console). A situação vem de `ToUserStatus(lockoutEnd, nowUtc)`
   (função pura em `UserStatusExtensions`): `Active` (sem bloqueio ou já expirado), `Deactivated` (`LockoutEnd >=
   UserLockout.DeactivatedUntil`, 31/12/9999 UTC; **revisão do item 4 do D-029**) e `TemporarilyLocked`. A view
-  `Views/Users/Index.cshtml` mostra Usuário, Papel (Administrador/Operador), Situação (selo) e Senha (selo "Temporária" se
+  `Views/Users/Index.cshtml` mostra Usuário, Papel (por `Roles.ToLabel`: "Admin"/"Operator"), Situação (selo) e Senha (selo "Temporária" se
   `MustChangePassword`); o link "Usuários" está no menu, só para `Admin`. Sem paginação (D-029, escolha A). **Risco aceito:**
   nenhum teste protege o `>=` do `ToUserStatus` (ver o D-029).
 - **Menu (`_Layout.cshtml`):** "Início", "Listar encomendas", "Registrar encomenda" e "Privacidade", só para
@@ -184,7 +194,7 @@ histórico de auditoria. Foco exclusivo em encomendas.
   continua em inglês.
 - **Bootstrap (`Data/IdentityBootstrap.cs`):** chamado logo depois de `Build()`. Cria os papéis e, só se não houver
   nenhum `Admin`, o administrador inicial a partir de `Bootstrap:AdminUserName` e `Bootstrap:AdminPassword`.
-- **Não existe:** as telas de trocar papel e redefinir/alterar senha (existem a lista `/Users` e a criação de usuário), `services` para encomendas (a orquestração de encomendas fica nos controllers), relatórios e a maioria dos testes automatizados (ver os testes acima; `dotnet test` de 06/12/2026: 31 de 31, saída colada). Hoje só há o administrador (bootstrap); não
+- **Não existe:** as telas de redefinir/alterar senha (existem a lista `/Users` e a criação de usuário), `services` para encomendas (a orquestração de encomendas fica nos controllers), relatórios e a maioria dos testes automatizados (ver os testes acima; `dotnet test` de 06/12/2026: 31 de 31, saída colada). Hoje só há o administrador (bootstrap); não
   existe nenhum usuário com o papel `Operator`. A listagem mostra quem retirou (6.5d), mas ainda não mostra qual funcionário registrou ou entregou a encomenda (a página de auditoria, 7.6b, mostrará quem agiu; a listagem continua sem essa coluna).
 
 ## 4. Etapa atual e critérios pendentes
@@ -200,8 +210,10 @@ quebrou o acesso às páginas protegidas, diagnosticado com `curl` e corrigido);
 **8.4d** teste manual com o `Operator` `porteiro1` (acesso negado em `/Users` e `/Audit`, acesso normal em `/Deliveries`) e prova de que a falha
 forçada do evento desfaz a criação (**por relato**). **8.5** (06/12/2026): **8.5a** intervalo do cookie de 1 minuto, `LastAdministratorRule` e `LastAdministratorRuleTests` (**31 de 31** colado);
 **8.5b** `DeactivateAsync` e `ReactivateAsync`; **8.5c** actions `Deactivate` e `Reactivate`, telas e mensagem única de login; **8.5d** teste manual com o
-`porteiro1` (**por relato**, com SQL colado; o caminho `LastFunctionalAdmin` **não foi exercitado**). **Próximo: 8.6** (trocar papel), depois 8.7 (redefinir e
-alterar senha, troca forçada) e 8.8 (testes e `STEP-08.md`). **Nenhuma conta real antes do 8.7.** Ver o D-029 e o
+`porteiro1` (**por relato**, com SQL colado; o caminho `LastFunctionalAdmin` **não foi exercitado**). **8.6** (06/12/2026): **8.6a** `ChangeRoleAsync`, `ChangeRoleOutcome` e a contagem única de administradores funcionais (**31 de 31** colado);
+**8.6b** `ChangeRole` GET e POST, view e lista com `Roles.ToLabel` (**31 de 31** colado); **8.6c** teste manual (**por relato**, sem SQL colado;
+o `LastFunctionalAdmin` e o papel forjado **não foram informados**). **Próximo: 8.7** (redefinir e
+alterar senha, troca forçada), depois 8.8 (testes e `STEP-08.md`). **Nenhuma conta real antes do 8.7.** Ver o D-029 e o
 `PROGRESS.md`.
 
 **Etapas 1 a 5 concluídas.** A Etapa 4 foi confirmada por mim em 08/11/2026 e a **Etapa 5 em 12/11/2026**, ambas com o
@@ -261,12 +273,12 @@ CondoPackages/                 # raiz do repositório local
 │   │   ├── Audit/             # AuditEvent.cs, AuditAction.cs, AuditActionExtensions.cs, AuditEntityTypes.cs, AuditListFilter.cs,
 │   │   │                      # AuditListItem.cs, AuditListViewModel.cs
 │   │   ├── Paging/            # PagedResponseOffSet.cs
-│   │   ├── Users/             # ApplicationUser.cs, Roles.cs, UserStatus.cs, UserStatusExtensions.cs, UserLockout.cs, UserListItem.cs, CreateUserViewModel.cs, UserCreatedViewModel.cs, DeactivateUserConfirmationViewModel.cs
+│   │   ├── Users/             # ApplicationUser.cs, Roles.cs, UserStatus.cs, UserStatusExtensions.cs, UserLockout.cs, UserListItem.cs, CreateUserViewModel.cs, UserCreatedViewModel.cs, DeactivateUserConfirmationViewModel.cs, ChangeRoleViewModel.cs
 │   │   └── Account/           # LoginViewModel.cs
-│   ├── Services/Users/        # UserAdministrationService.cs, CreateUserOutcome.cs, DeactivateUserOutcome.cs, ReactivateUserOutcome.cs,
+│   ├── Services/Users/        # UserAdministrationService.cs, CreateUserOutcome.cs, DeactivateUserOutcome.cs, ReactivateUserOutcome.cs, ChangeRoleOutcome.cs,
 │   │                          # LastAdministratorRule.cs, TemporaryPasswordGenerator.cs e os resultados (um tipo por arquivo):
 │   │                          # UserDeactivated, UserReactivated, UserNotFound, CannotActOnOwnAccount, LastFunctionalAdmin,
-│   │                          # AlreadyDeactivated, NotDeactivated
+│   │                          # AlreadyDeactivated, NotDeactivated, UserRoleChanged, RoleUnchanged
 │   ├── Migrations/            # InitialCreate, AddIdentity, AddPackageRegistrationFields,
 │   │                          # RenamePackagesTableToDeliveries,
 │   │                          # AddDeliveryAndCancellationFields, AddAuditEvents, AddMustChangePassword
@@ -409,6 +421,10 @@ detecta migração vazia. Nunca apagar arquivos de migração à mão: usar `dot
   (`UserReactivated`, `{"active": false}` → `{"active": true}`) e 6 (`UserDeactivated`, o inverso) em `audit_events`, com o
   `entity_id` do `porteiro1`. **Pulado:** o opcional dos dois administradores (`LastFunctionalAdmin`); o teste de mutação
   da regra pura; a descrição da aparência da lista.
+- **Etapa 8, 8.6 (06/12/2026):** `dotnet build` e `dotnet test` do 8.6a e do 8.6b (**31 de 31** nos dois, `Build succeeded`): **saídas
+  coladas**. **Por relato:** a abertura da tela e a troca de papel ("deu certo"); o 8.6c ("deu bom, já tinha testado").
+  **Não informado / sem saída:** quais passos do roteiro foram feitos, a consulta de `audit_events` para `UserRoleChanged`, o
+  papel forjado e o opcional cronometrado do `LastFunctionalAdmin`.
 
 ## 10. Erros conhecidos e questões em aberto
 
@@ -417,10 +433,9 @@ detecta migração vazia. Nunca apagar arquivos de migração à mão: usar `dot
   Identity (o mapeamento e o log dos códigos ficam nele); um `[TestCase]` com dois casos conta duas execuções (a previsão do 8.3 foi 16 e
   eram 17); conferir o **código**, e não só o texto: os documentos diziam que a página de auditoria mostrava o usuário e o
   código nunca atribuía o campo. (2) **Em aberto:** o `ARCHITECTURE.md` enviado era a versão antiga; o teste da guarda
-  (`Should_Throw_When_DeliveryHasNoId`) não está no `AuditEventsTest.cs` (classe a esclarecer); o **rótulo dos papéis**
-  (`Roles.ToLabel` devolve "Admin"/"Operator"; os documentos diziam "Administrador"/"Operador"; a `Index.cshtml` tem `RoleLabel`
-  própria; decidir no 8.6); o `LastFunctionalAdmin` sem prova manual (resolvido o intervalo do cookie e a mensagem de login no
-  8.5); **nenhuma conta real antes do 8.7**; **risco aceito (8.4b):** nenhum teste protege o `>=` do `ToUserStatus` (trocar por `==`
+  (`Should_Throw_When_DeliveryHasNoId`) não está no `AuditEventsTest.cs` (classe a esclarecer); o `LastFunctionalAdmin`
+  sem prova manual (8.5d e 8.6c; resolvidos no 8.5 o intervalo do cookie e a mensagem de login, e no 8.6 o rótulo dos papéis,
+  que vale o do código, "Admin"/"Operator"); **nenhuma conta real antes do 8.7**; **risco aceito (8.4b):** nenhum teste protege o `>=` do `ToUserStatus` (trocar por `==`
   não falharia teste algum; gatilho no D-029). (3) **Reorganização futura de pastas pelo Copilot:**
   intenção do responsável, com nove travas registradas nas "Decisões pendentes" do `DECISIONS.md` (por exemplo: não renomear
   valores de enum nem constantes gravados como texto no banco).
@@ -512,24 +527,25 @@ detecta migração vazia. Nunca apagar arquivos de migração à mão: usar `dot
 
 1. **Etapa 6 — concluída e confirmada (23/11/2026).** Nada a fazer.
 2. **Etapa 7 — concluída e confirmada (28/11/2026), com a ressalva do critério 2.** Nada a fazer.
-3. **Etapa 8 — em andamento (D-029): 8.1 a 8.5d concluídos.** **Próximo: 8.6** (trocar papel; antes, o responsável decide o
-   rótulo dos papéis e anexa o `RolesTests.cs` e o `UserListItem.cs`; o roteiro manual usa dois administradores), depois 8.7 e 8.8. **Etapa 8B (proposta, não
+3. **Etapa 8 — em andamento (D-029): 8.1 a 8.6c concluídos.** **Próximo: 8.7** (redefinir e alterar senha, troca forçada; é o
+   passo que faz o `MustChangePassword` valer: **só depois dele** contas reais podem ser criadas), depois 8.8. **Etapa 8B (proposta, não
    aprovada):** relatório mensal em `.xlsx` (D-027; pergunta do critério do mês sem resposta).
 4. Em passos pequenos, parando ao final de cada um. Toda mudança de modelo gera uma migração **revisada antes de aplicar**.
 
 ## 12. Como continuar em uma conversa nova
 
-1. Enviar ao assistente (**limite de 20 anexos**; este conjunto basta para o 8.6, trocar papel):
-   `PROMPT.md`, `HANDOFF.md`, `DECISIONS.md`, `PROGRESS.md`, `ROADMAP.md`, `CondoPackages.Web/Controllers/UsersController.cs`,
-   `Services/Users/UserAdministrationService.cs`, `Services/Users/LastAdministratorRule.cs`, `Models/Users/Roles.cs`,
-   `Models/Users/UserStatusExtensions.cs`, `Models/Users/UserLockout.cs`, `Models/Users/UserListItem.cs`,
-   `Models/Audit/AuditEvent.cs`, `Views/Users/Index.cshtml` e `CondoPackages.Tests/RolesTests.cs`. São 15 arquivos. Os anexos
-   devem ser as versões **atuais do disco**; os documentos, as versões de 06/12/2026. **Fora desta rodada** (pedir se
-   necessário): `Program.cs`, `AccountController.cs`, `ARCHITECTURE.md` (conferir antes se é a versão refeita),
-   `STEP-07.md`, as views `Create`, `Created` e `Deactivate`, os demais testes e o csproj.
+1. Enviar ao assistente (**limite de 20 anexos**; este conjunto basta para o 8.7, redefinir e alterar senha):
+   `PROMPT.md`, `HANDOFF.md`, `DECISIONS.md`, `PROGRESS.md`, `ROADMAP.md`, `CondoPackages.Web/Program.cs`,
+   `Controllers/AccountController.cs`, `Controllers/UsersController.cs`, `Services/Users/UserAdministrationService.cs`,
+   `Services/Users/TemporaryPasswordGenerator.cs`, `Models/Users/ApplicationUser.cs`, `Models/Users/Roles.cs`,
+   `Models/Users/UserCreatedViewModel.cs`, `Models/Audit/AuditEvent.cs`, `Models/Account/LoginViewModel.cs`,
+   `Views/Account/Login.cshtml`, `Views/Users/Index.cshtml`, `Views/Users/Created.cshtml` e `Views/Shared/_Layout.cshtml`.
+   São 19 arquivos. Os anexos devem ser as versões **atuais do disco**; os documentos, as versões de 06/12/2026. **Fora
+   desta rodada** (pedir se necessário): `ARCHITECTURE.md` (conferir antes se é a versão refeita), `STEP-07.md`,
+   `_LoginPartial.cshtml`, as views `Create`, `Deactivate` e `ChangeRole`, os testes e o csproj.
 2. Pedir que leia o estado documentado, identifique a próxima tarefa, **não repita as Etapas 1 a 6** e destaque qualquer
    contradição entre os documentos e o código enviado.
-3. Mensagem sugerida: "Leia o PROMPT.md e o HANDOFF.md. As Etapas 1 a 7 estão concluídas e a Etapa 8 está em andamento (8.1 a 8.5d concluídos em 06/12/2026; D-029 fixada). Siga a seção 11 e o PROGRESS.md (Próxima ação): comece pelo 8.6 (trocar papel; antes, o rótulo dos papéis), sem implementar nada antes da minha aprovação das escolhas pendentes. Destaque as contradições entre os documentos e o código e avance em passos pequenos, parando ao final de cada passo para minha confirmação. O D-026 (fora da parte da Etapa 8) e o D-027 são propostas não aprovadas: não os implemente. Sempre que precisar de arquivos meus, diga explicitamente quais anexar (limite de 20)
+3. Mensagem sugerida: "Leia o PROMPT.md e o HANDOFF.md. As Etapas 1 a 7 estão concluídas e a Etapa 8 está em andamento (8.1 a 8.6c concluídos em 06/12/2026; D-029 fixada). Siga a seção 11 e o PROGRESS.md (Próxima ação): comece pelo 8.7 (redefinir e alterar senha, troca forçada), sem implementar nada antes da minha aprovação das escolhas pendentes. Destaque as contradições entre os documentos e o código e avance em passos pequenos, parando ao final de cada passo para minha confirmação. O D-026 (fora da parte da Etapa 8) e o D-027 são propostas não aprovadas: não os implemente. Sempre que precisar de arquivos meus, diga explicitamente quais anexar (limite de 20)
    e quais devo colar como bloco de código."
 4. Nunca enviar senhas, tokens ou strings de conexão reais.
 5. **Regra combinada com o responsável:** em toda retomada, o assistente diz **explicitamente** (a) o texto a colar na
