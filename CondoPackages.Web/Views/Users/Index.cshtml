@@ -20,17 +20,6 @@
         };
     }
 
-    private static string RoleLabel(string? role)
-    {
-        return role switch
-        {
-            Roles.Admin => "Administrador",
-            Roles.Operator => "Operador",
-            null => "—",
-            _ => role
-        };
-    }
-
 }
 
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -70,7 +59,7 @@ else
             {
                 <tr>
                     <td>@item.UserName</td>
-                    <td>@RoleLabel(item.Role)</td>
+                    <td>@Roles.ToLabel(item.Role)</td>
                     <td><span class="badge @BadgeClass(item.Status)">@item.Status.ToLabel()</span></td>
                     <td>
                         @if (item.MustChangePassword)
@@ -83,22 +72,33 @@ else
                         {
                             <span class="text-body-secondary">Sua conta</span>
                         }
-                        else if (item.Status == UserStatus.Deactivated)
-                        {
-                            <form asp-action="Reactivate" asp-route-id="@item.Id" method="post" class="d-inline"
-                                  data-prevent-double-submit>
-                                <button type="submit" class="btn btn-sm btn-outline-success"
-                                        aria-label="Reativar @item.UserName">
-                                    Reativar
-                                </button>
-                            </form>
-                        }
                         else
                         {
-                            <a asp-action="Deactivate" asp-route-id="@item.Id" class="btn btn-sm btn-outline-danger"
-                               aria-label="Desativar @item.UserName">
-                                Desativar
-                            </a>
+                            <div class="d-flex flex-wrap gap-2">
+                                <a asp-action="ChangeRole" asp-route-id="@item.Id"
+                                   class="btn btn-sm btn-outline-primary"
+                                   aria-label="Trocar o papel de @item.UserName">
+                                    Trocar papel
+                                </a>
+                                @if (item.Status == UserStatus.Deactivated)
+                                {
+                                    <form asp-action="Reactivate" asp-route-id="@item.Id" method="post"
+                                          data-prevent-double-submit>
+                                        <button type="submit" class="btn btn-sm btn-outline-success"
+                                                aria-label="Reativar @item.UserName">
+                                            Reativar
+                                        </button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <a asp-action="Deactivate" asp-route-id="@item.Id"
+                                       class="btn btn-sm btn-outline-danger"
+                                       aria-label="Desativar @item.UserName">
+                                        Desativar
+                                    </a>
+                                }
+                            </div>
                         }
                     </td>
                 </tr>

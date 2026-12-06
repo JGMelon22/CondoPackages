@@ -149,9 +149,92 @@ public class UsersController(AppDbContext dbContext, UserAdministrationService u
         };
     }
 
+    [HttpGet]
+    public async Task<IActionResult> ChangeRole(string? id)
+    {
+        if (string.IsNullOrWhiteSpace(id))
+            return NotFound();
+
+        if (id == ActorUserId)
+            return RedirectWithError("Você não pode trocar o seu próprio papel.");
+
+        if (!await SetRoleSummaryAsync(id))
+            return NotFound();
+
+        var currentRole = ViewData["CurrentRole"] as string;
+        return View(new ChangeRoleViewModel { Role = currentRole ?? string.Empty });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ChangeRole(string? id, ChangeRoleViewModel model)
+    {
+        if (string.IsNullOrWhiteSpace(id))
+            return NotFound();
+
+        if (!ModelState.IsValid)
+            return await RoleFormErrorAsync(id, model, null, null);
+
+        var outcome = await userAdministration.ChangeRoleAsync(ActorUserId, id, model.Role);
+
+        return outcome switch
+        {
+            UserRoleChanged => RedirectWithSuccess(
+                "Papel alterado. A sessão aberta dessa pessoa será encerrada em instantes e ela entra de novo com o papel novo."),
+            UserNotFound => RedirectWithError("Usuário não encontrado."),
+            CannotActOnOwnAccount => RedirectWithError("Você não pode trocar o seu próprio papel."),
+            LastFunctionalAdmin => RedirectWithError("Não é possível rebaixar o último administrador ativo."),
+            RoleUnchanged => await RoleFormErrorAsync(id, model, nameof(model.Role),
+                "Este usuário já tem esse papel. Escolha outro."),
+            InvalidRole => await RoleFormErrorAsync(id, model, nameof(model.Role),
+                "Escolha um dos papéis da lista."),
+            UnexpectedFailure => await RoleFormErrorAsync(id, model, string.Empty,
+                "Não foi possível trocar o papel. Tente de novo; se continuar, avise o responsável pelo sistema."),
+            _ => throw new UnreachableException(
+                "Resultado de ChangeRoleOutcome sem tratamento no UsersController.")
+        };
+    }
+
     private ViewResult FormError(CreateUserViewModel model, string key, string message)
     {
         ModelState.AddModelError(key, message);
+        return View(model);
+    }
+
+    private async Task<bool> SetRoleSummaryAsync(string id)
+    {
+        var user = await dbContext.Users
+            .AsNoTracking()
+            .Where(u => u.Id == id)
+            .Select(u => new
+            {
+                u.UserName,
+                Role = (from ur in dbContext.UserRoles
+                    join r in dbContext.Roles on ur.RoleId equals r.Id
+                    where ur.UserId == u.Id
+                    orderby r.Name
+                    select r.Name).FirstOrDefault()
+            })
+            .FirstOrDefaultAsync();
+
+        if (user is null)
+            return false;
+
+        ViewData["UserId"] = id;
+        ViewData["UserName"] = user.UserName ?? string.Empty;
+        ViewData["CurrentRole"] = user.Role;
+        return true;
+    }
+
+    private async Task<IActionResult> RoleFormErrorAsync(
+        string id, ChangeRoleViewModel model, string? key, string? message)
+    {
+        if (!await SetRoleSummaryAsync(id))
+            return NotFound();
+
+        if (key is not null && message is not null)
+            ModelState.AddModelError(key, message);
+
         return View(model);
     }
 

@@ -75,8 +75,7 @@ public class UserAdministrationService(
         var targetIsFunctionalAdmin = await userManager.IsInRoleAsync(target, Roles.Admin);
         if (targetIsFunctionalAdmin)
         {
-            var admins = await userManager.GetUsersInRoleAsync(Roles.Admin);
-            var functionalAdminCount = admins.Count(a => a.LockoutEnd.ToUserStatus(nowUtc) != UserStatus.Deactivated);
+            var functionalAdminCount = await CountFunctionalAdminsAsync(nowUtc);
 
             if (!LastAdministratorRule.IsRemovalAllowed(targetIsFunctionalAdmin, functionalAdminCount))
                 return new LastFunctionalAdmin();
@@ -86,7 +85,7 @@ public class UserAdministrationService(
         if (!lockoutResult.Succeeded)
             return Unexpected("desativar usuário", lockoutResult, actorUserId);
 
-        // Invalida o cookie já emitido: na próxima revalidação (1 minuto) a sessão cai.
+
         var stampResult = await userManager.UpdateSecurityStampAsync(target);
         if (!stampResult.Succeeded)
             return Unexpected("desativar usuário", stampResult, actorUserId);
@@ -105,8 +104,6 @@ public class UserAdministrationService(
         ArgumentException.ThrowIfNullOrWhiteSpace(actorUserId);
         ArgumentException.ThrowIfNullOrWhiteSpace(targetUserId);
 
-        // Quem acabou de ser desativado ainda pode ter um cookie válido por alguns instantes:
-        // sem esta recusa, ele poderia se reativar sozinho.
         if (actorUserId == targetUserId)
             return new CannotActOnOwnAccount();
 
@@ -118,7 +115,6 @@ public class UserAdministrationService(
         if (target is null)
             return new UserNotFound();
 
-        // Só reativa quem está desativado. 
         if (target.LockoutEnd.ToUserStatus(nowUtc) != UserStatus.Deactivated)
             return new NotDeactivated();
 
@@ -126,7 +122,6 @@ public class UserAdministrationService(
         if (!lockoutResult.Succeeded)
             return Unexpected("reativar usuário", lockoutResult, actorUserId);
 
-        // A conta não volta com tentativas de login falhas acumuladas.
         var resetResult = await userManager.ResetAccessFailedCountAsync(target);
         if (!resetResult.Succeeded)
             return Unexpected("reativar usuário", resetResult, actorUserId);
@@ -137,6 +132,76 @@ public class UserAdministrationService(
         await transaction.CommitAsync(cancellationToken);
 
         return new UserReactivated();
+    }
+
+    public async Task<ChangeRoleOutcome> ChangeRoleAsync(
+        string actorUserId, string targetUserId, string newRole, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(actorUserId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(targetUserId);
+
+        if (!Roles.Assignable.Contains(newRole))
+            return new InvalidRole();
+
+        if (actorUserId == targetUserId)
+            return new CannotActOnOwnAccount();
+
+        var nowUtc = DateTime.UtcNow;
+
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+
+        var target = await userManager.FindByIdAsync(targetUserId);
+        if (target is null)
+            return new UserNotFound();
+
+        var currentRoles = await userManager.GetRolesAsync(target);
+        if (currentRoles.Count != 1)
+        {
+            logger.LogError(
+                "Usuário {TargetUserId} com {RoleCount} papéis ao trocar papel (ação de {ActorUserId}); esperado exatamente 1.",
+                target.Id, currentRoles.Count, actorUserId);
+
+            return new UnexpectedFailure();
+        }
+
+        var oldRole = currentRoles[0];
+        if (oldRole == newRole)
+            return new RoleUnchanged();
+
+        var targetIsFunctionalAdmin = oldRole == Roles.Admin
+                                      && target.LockoutEnd.ToUserStatus(nowUtc) != UserStatus.Deactivated;
+        if (targetIsFunctionalAdmin)
+        {
+            var functionalAdminCount = await CountFunctionalAdminsAsync(nowUtc);
+
+            if (!LastAdministratorRule.IsRemovalAllowed(targetIsFunctionalAdmin, functionalAdminCount))
+                return new LastFunctionalAdmin();
+        }
+
+        var removeResult = await userManager.RemoveFromRoleAsync(target, oldRole);
+        if (!removeResult.Succeeded)
+            return Unexpected("trocar papel", removeResult, actorUserId);
+
+        var addResult = await userManager.AddToRoleAsync(target, newRole);
+        if (!addResult.Succeeded)
+            return Unexpected("trocar papel", addResult, actorUserId);
+
+        var stampResult = await userManager.UpdateSecurityStampAsync(target);
+        if (!stampResult.Succeeded)
+            return Unexpected("trocar papel", stampResult, actorUserId);
+
+        dbContext.AuditEvents.Add(AuditEvent.ForUserRoleChanged(actorUserId, target.Id, nowUtc, oldRole, newRole));
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        await transaction.CommitAsync(cancellationToken);
+
+        return new UserRoleChanged();
+    }
+
+    private async Task<int> CountFunctionalAdminsAsync(DateTime nowUtc)
+    {
+        var admins = await userManager.GetUsersInRoleAsync(Roles.Admin);
+        return admins.Count(a => a.LockoutEnd.ToUserStatus(nowUtc) != UserStatus.Deactivated);
     }
 
     private UnexpectedFailure Unexpected(string operation, IdentityResult result, string actorUserId)

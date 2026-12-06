@@ -1,0 +1,45 @@
+@using CondoPackages.Web.Models.Users
+@model ChangeRoleViewModel
+
+@{
+    ViewData["Title"] = "Trocar papel";
+    var userId = ViewData["UserId"] as string ?? string.Empty;
+    var userName = ViewData["UserName"] as string ?? string.Empty;
+    var currentRole = ViewData["CurrentRole"] as string;
+}
+
+<h1 class="h3 mb-3">@ViewData["Title"]</h1>
+
+<dl class="row">
+    <dt class="col-sm-3">Usuário</dt>
+    <dd class="col-sm-9">@userName</dd>
+    <dt class="col-sm-3">Papel atual</dt>
+    <dd class="col-sm-9">@Roles.ToLabel(currentRole)</dd>
+</dl>
+
+<div class="alert alert-warning" role="alert">
+    Ao trocar o papel de <strong>@userName</strong>, a sessão aberta dessa pessoa é encerrada em instantes e ela precisa
+    entrar de novo. A troca fica registrada na auditoria.
+</div>
+
+<form asp-action="ChangeRole" asp-route-id="@userId" method="post" data-prevent-double-submit>
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+    <div class="mb-3">
+        <label asp-for="Role" class="form-label"></label>
+        <select asp-for="Role" class="form-select">
+            @foreach (var role in Roles.Assignable)
+            {
+                <option value="@role">@Roles.ToLabel(role)</option>
+            }
+        </select>
+        <span asp-validation-for="Role" class="text-danger"></span>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Trocar papel</button>
+    <a asp-action="Index" class="btn btn-outline-secondary">Voltar</a>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial"/>
+}
