@@ -198,6 +198,57 @@ public class UserAdministrationService(
         return new UserRoleChanged();
     }
 
+    public async Task<ChangeOwnPasswordOutcome> ChangeOwnPasswordAsync(
+        string userId, string currentPassword, string newPassword)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(userId);
+        ArgumentException.ThrowIfNullOrEmpty(currentPassword);
+        ArgumentException.ThrowIfNullOrEmpty(newPassword);
+
+        // O Identity não proíbe repetir a senha atual. Aqui forçamos a política definida
+        if (currentPassword == newPassword)
+            return new NewPasswordSameAsCurrent();
+
+        var user = await userManager.FindByIdAsync(userId);
+        if (user is null)
+            return new UserNotFound();
+
+        var changeResult = await userManager.ChangePasswordAsync(user, currentPassword, newPassword);
+        if (!changeResult.Succeeded)
+        {
+            var codes = changeResult.Errors.Select(e => e.Code).ToList();
+
+            if (codes.Contains(nameof(IdentityErrorDescriber.PasswordMismatch)))
+                return new WrongCurrentPassword();
+
+            if (codes.All(IsPasswordPolicyCode))
+                return new WeakPassword();
+
+            return Unexpected("alterar a própria senha", changeResult, userId);
+        }
+
+        if (user.MustChangePassword)
+        {
+            user.MustChangePassword = false;
+
+            var flagResult = await userManager.UpdateAsync(user);
+            if (!flagResult.Succeeded)
+                return Unexpected("alterar a própria senha", flagResult, userId);
+        }
+
+        return new PasswordChanged();
+    }
+
+    private static bool IsPasswordPolicyCode(string code)
+    {
+        return code is nameof(IdentityErrorDescriber.PasswordTooShort)
+            or nameof(IdentityErrorDescriber.PasswordRequiresNonAlphanumeric)
+            or nameof(IdentityErrorDescriber.PasswordRequiresDigit)
+            or nameof(IdentityErrorDescriber.PasswordRequiresLower)
+            or nameof(IdentityErrorDescriber.PasswordRequiresUpper)
+            or nameof(IdentityErrorDescriber.PasswordRequiresUniqueChars);
+    }
+
     private async Task<int> CountFunctionalAdminsAsync(DateTime nowUtc)
     {
         var admins = await userManager.GetUsersInRoleAsync(Roles.Admin);
