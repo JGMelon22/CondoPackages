@@ -20,7 +20,7 @@ _Última atualização: 06/12/2026_
 
 ## Etapa atual
 
-**Etapa 8 — Gerenciamento de usuários: em andamento** (**8.1 a 8.6c concluídos**; próximo: **8.7**, redefinir e alterar senha).
+**Etapa 8 — Gerenciamento de usuários: em andamento** (**8.1 a 8.6c e 8.7a concluídos**; próximo: **8.7b**, troca forçada).
 Decisões no **D-029** (Fixada em 29/11/2026; registros do 8.5 e do 8.6 em 06/12/2026). A Etapa 7 foi confirmada em 28/11/2026, com
 a ressalva do critério 2. `dotnet test` de 06/12/2026: **31 de 31** (saída colada). O projeto está em **.NET 11 / EF Core 11**
 (revisão do D-002).
@@ -43,7 +43,8 @@ a ressalva do critério 2. `dotnet test` de 06/12/2026: **31 de 31** (saída col
 | 8.6a `ChangeRoleAsync`, `ChangeRoleOutcome`, `UserRoleChanged`, `RoleUnchanged`, `CountFunctionalAdminsAsync` | Sim | `dotnet build` e `dotnet test` (**31 de 31**): **saídas coladas**. Sem teste do serviço (integração declinada) |
 | 8.6b `ChangeRoleViewModel`, `ChangeRole` GET/POST, `ChangeRole.cshtml`, `Index.cshtml` ("Trocar papel", `Roles.ToLabel`) | Sim | `dotnet build` e `dotnet test` (**31 de 31**): **saídas coladas**. Abertura da tela e troca de papel: **por relato** ("deu certo") |
 | 8.6c Teste manual de ponta a ponta (promover, rebaixar, mesmo papel, própria conta, papel forjado, auditoria) | Roteiro fornecido | **Por relato** ("deu bom, já tinha testado"). **Sem SQL colado** e **sem detalhe dos passos**; papel forjado e `LastFunctionalAdmin` (opcional cronometrado): **não informados** |
-| 8.7 a 8.8 | Pendentes | Ver o D-029 (passos da Etapa 8) |
+| 8.7a Alterar a própria senha (`ChangePassword` GET e POST, `ChangeOwnPasswordAsync`, `ChangeOwnPasswordOutcome` e 4 tipos de resultado, `ChangePasswordViewModel`, view, link "Alterar senha", `LoginViewModel.ToString`) | Sim | Concluído **por relato** (08/12/2026). Sem saídas coladas. Hipótese não verificada: o `ChangePasswordAsync` já troca o `security_stamp` |
+| 8.7b a 8.8 | Pendentes | 8.7b filtro da troca forçada; 8.7c redefinição pelo Admin; 8.7d roteiro de ponta a ponta e documentos; 8.8 testes e `STEP-08.md` (ver D-029) || Pendentes | Ver o D-029 (passos da Etapa 8) |
 
 ## Etapa 7 — situação dos itens
 
