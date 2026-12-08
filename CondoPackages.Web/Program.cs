@@ -1,4 +1,5 @@
 using CondoPackages.Web.Data;
+using CondoPackages.Web.Filters;
 using CondoPackages.Web.Models.Users;
 using CondoPackages.Web.Services.Users;
 using Microsoft.AspNetCore.Identity;
@@ -7,7 +8,8 @@ using Microsoft.EntityFrameworkCore;
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
-builder.Services.AddControllersWithViews();
+builder.Services.AddControllersWithViews(options =>
+    options.Filters.Add<RequirePasswordChangeFilter>());
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("Default")).UseSnakeCaseNamingConvention());
