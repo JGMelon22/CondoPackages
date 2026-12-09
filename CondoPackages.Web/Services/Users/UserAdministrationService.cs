@@ -198,6 +198,51 @@ public class UserAdministrationService(
         return new UserRoleChanged();
     }
 
+    public async Task<ResetPasswordOutcome> ResetPasswordAsync(
+        string actorUserId, string targetUserId, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(actorUserId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(targetUserId);
+
+        if (actorUserId == targetUserId)
+            return new CannotActOnOwnAccount();
+
+        var temporaryPassword = TemporaryPasswordGenerator.Generate();
+        var nowUtc = DateTime.UtcNow;
+
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+
+        var target = await userManager.FindByIdAsync(targetUserId);
+        if (target is null)
+            return new UserNotFound();
+
+        // Sem e-mail e sem token providers: tira a senha antiga e define a temporária
+        var removeResult = await userManager.RemovePasswordAsync(target);
+        if (!removeResult.Succeeded)
+            return Unexpected("redefinir senha", removeResult, actorUserId);
+
+        var addResult = await userManager.AddPasswordAsync(target, temporaryPassword);
+        if (!addResult.Succeeded)
+            return Unexpected("redefinir senha", addResult, actorUserId);
+
+        target.MustChangePassword = true;
+
+        var flagResult = await userManager.UpdateAsync(target);
+        if (!flagResult.Succeeded)
+            return Unexpected("redefinir senha", flagResult, actorUserId);
+
+        var stampResult = await userManager.UpdateSecurityStampAsync(target);
+        if (!stampResult.Succeeded)
+            return Unexpected("redefinir senha", stampResult, actorUserId);
+
+        dbContext.AuditEvents.Add(AuditEvent.ForUserPasswordReset(actorUserId, target.Id, nowUtc));
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        await transaction.CommitAsync(cancellationToken);
+
+        return new PasswordReset(target.UserName ?? string.Empty, temporaryPassword);
+    }
+    
     public async Task<ChangeOwnPasswordOutcome> ChangeOwnPasswordAsync(
         string userId, string currentPassword, string newPassword)
     {
