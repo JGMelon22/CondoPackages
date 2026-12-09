@@ -3,7 +3,7 @@
 Este arquivo registra o progresso **real**. Os itens "confirmados" foram **relatados pelo responsável** (sem a saída
 completa dos comandos colada na conversa), salvo quando indicado que a saída ou o conteúdo foi colado.
 
-_Última atualização: 06/12/2026_
+_Última atualização: 09/12/2026_
 
 ## Etapas concluídas e confirmadas
 
@@ -20,10 +20,11 @@ _Última atualização: 06/12/2026_
 
 ## Etapa atual
 
-**Etapa 8 — Gerenciamento de usuários: em andamento** (**8.1 a 8.6c e 8.7a concluídos**; próximo: **8.7b**, troca forçada).
-Decisões no **D-029** (Fixada em 29/11/2026; registros do 8.5 e do 8.6 em 06/12/2026). A Etapa 7 foi confirmada em 28/11/2026, com
-a ressalva do critério 2. `dotnet test` de 06/12/2026: **31 de 31** (saída colada). O projeto está em **.NET 11 / EF Core 11**
-(revisão do D-002).
+**Etapa 8 — Gerenciamento de usuários: em andamento** (**8.1 a 8.7d concluídos**; próximo: **8.8**, testes e fechamento
+com o `STEP-08.md`). Decisões no **D-029** (Fixada em 29/11/2026; registros do 8.5 e do 8.6 em 06/12/2026; escolhas do 8.7
+em 08/12/2026; fechamento do 8.7 em 09/12/2026). A Etapa 7 foi confirmada em 28/11/2026, com a ressalva do critério 2.
+`dotnet test` de 06/12/2026: **31 de 31** (saída colada); o 8.7 não acrescentou testes. O projeto está em
+**.NET 11 / EF Core 11** (revisão do D-002).
 
 ## Etapa 8 — situação dos itens
 
@@ -44,7 +45,10 @@ a ressalva do critério 2. `dotnet test` de 06/12/2026: **31 de 31** (saída col
 | 8.6b `ChangeRoleViewModel`, `ChangeRole` GET/POST, `ChangeRole.cshtml`, `Index.cshtml` ("Trocar papel", `Roles.ToLabel`) | Sim | `dotnet build` e `dotnet test` (**31 de 31**): **saídas coladas**. Abertura da tela e troca de papel: **por relato** ("deu certo") |
 | 8.6c Teste manual de ponta a ponta (promover, rebaixar, mesmo papel, própria conta, papel forjado, auditoria) | Roteiro fornecido | **Por relato** ("deu bom, já tinha testado"). **Sem SQL colado** e **sem detalhe dos passos**; papel forjado e `LastFunctionalAdmin` (opcional cronometrado): **não informados** |
 | 8.7a Alterar a própria senha (`ChangePassword` GET e POST, `ChangeOwnPasswordAsync`, `ChangeOwnPasswordOutcome` e 4 tipos de resultado, `ChangePasswordViewModel`, view, link "Alterar senha", `LoginViewModel.ToString`) | Sim | Concluído **por relato** (08/12/2026). Sem saídas coladas. Hipótese não verificada: o `ChangePasswordAsync` já troca o `security_stamp` |
-| 8.7b a 8.8 | Pendentes | 8.7b filtro da troca forçada; 8.7c redefinição pelo Admin; 8.7d roteiro de ponta a ponta e documentos; 8.8 testes e `STEP-08.md` (ver D-029) || Pendentes | Ver o D-029 (passos da Etapa 8) |
+| 8.7b Troca forçada (filtro MVC global que consulta `MustChangePassword`) | Sim (08/12/2026) | Aplicado, **por relato**. Comportamento exercitado no roteiro do 8.7d (09/12/2026, **por relato**): a conta com a senha temporária cai na tela de troca, `/Deliveries` pela barra de endereço volta à troca, "Sair" funciona e, depois da troca, as páginas abrem. **O código do filtro não foi visto pelo assistente** (arquivo não anexado) |
+| 8.7c Redefinição pelo Admin: 8.7c-1 `ResetPasswordAsync`, `ResetPasswordOutcome`, `PasswordReset`; 8.7c-2 actions `ResetPassword` (GET e POST), `ResetPasswordConfirmationViewModel`, `PasswordResetViewModel`; 8.7c-3 views `ResetPassword` e `PasswordReset`, botão "Redefinir senha" no `Index`, texto do `Created` | Sim (09/12/2026) | `dotnet build` de cada parte **por relato** (sem saída colada); teste rápido de 5 passos **por relato**. **SQL colado:** evento 2 de `audit_events` = `UserPasswordReset`, 09/12/2026 22:23:36 UTC, `entity_id` do `porteiro1`, `old_values` e `new_values` vazios (o evento 1 é o `UserCreated` de 08/12/2026: o banco de desenvolvimento foi recriado antes) |
+| 8.7d Roteiro de ponta a ponta (troca forçada, troca, sessão derrubada em até ~1 minuto, recusa da própria conta) e documentos | Roteiro fornecido | Roteiro **por relato** ("Deu bom"), sem detalhe por passo e sem SQL da segunda redefinição. Documentos atualizados em 09/12/2026 |
+| 8.8 Testes e `STEP-08.md` (com o `ARCHITECTURE.md` refeito) | Pendente | Ver "Próxima ação" |
 
 ## Etapa 7 — situação dos itens
 
@@ -236,7 +240,9 @@ Caminhos relativos à raiz do repositório.
     `AppDbContext` × D-010 (resolvida mantendo o registro manual) e `UseAuthentication()` ausente — **corrigidas no 8.2**.
     **Em aberto:** o `ARCHITECTURE.md` enviado era a versão antiga (conferir no disco; será atualizado no fechamento da
     etapa); o `AuditEventsTest.cs` enviado tinha 3 testes (o teste da guarda está em outra classe, a esclarecer).
-  - **Nenhuma conta real antes do 8.7:** `MustChangePassword` é gravado, mas nada o aplica até lá.
+  - ~~**Nenhuma conta real antes do 8.7:** `MustChangePassword` é gravado, mas nada o aplica até lá.~~ **Condição cumprida
+    em 09/12/2026 (por relato):** o filtro do 8.7b aplica a flag e o roteiro do 8.7d passou. Ressalvas nos riscos
+    aceitos do 8.7, abaixo. A decisão de criar contas reais continua sendo do responsável.
   - **Hipótese do 8.4d (o `UserManager` participa da transação explícita do `AppDbContext`):** **confirmada por relato**.
   - **Conferir com `git diff`** que a edição temporária da prova de falha (`EntityId` com 60 caracteres no `CreateAsync`) foi desfeita e não foi commitada. A cópia do serviço anexada em 06/12/2026 estava limpa; o arquivo foi reescrito no 8.5b.
   - ~~**A confirmar na documentação oficial (8.5):** intervalo de revalidação do cookie e bloqueio nativo no
@@ -252,6 +258,28 @@ Caminhos relativos à raiz do repositório.
   - **Riscos aceitos do 8.6 (06/12/2026):** a contagem do serviço e o `LastFunctionalAdmin` seguem sem teste e sem prova
     manual; usuário com número de papéis diferente de um vira `UnexpectedFailure`; a sessão cai em até ~1 minuto depois da
     troca; a prova manual do 8.6c foi só por relato, sem SQL colado.
+  - **Riscos aceitos e observações do 8.7 (09/12/2026):**
+    - **Administrador do bootstrap sem troca forçada:** o `IdentityBootstrap` cria a conta sem `MustChangePassword`, então
+      ela entra direto. A senha fica na configuração (User Secrets, ou variável de ambiente na hospedagem) até ser trocada
+      e removida. Mantido como está por decisão de 09/12/2026; procedimento na Etapa 10 (trocar em "Alterar senha" no
+      primeiro login e remover `Bootstrap:AdminPassword`). A alternativa de uma linha (`MustChangePassword = true` no
+      bootstrap, só vale para banco novo) fica para reavaliar. A senha de desenvolvimento foi compartilhada em conversa.
+    - **O `Admin` que redefine conhece a temporária** até a pessoa trocá-la; o rastro é o evento `UserPasswordReset`.
+    - **F5 na tela da senha redefinida** reenvia o POST e gera outra senha (a anterior deixa de valer); a tela avisa.
+    - **`UpdateSecurityStampAsync` na redefinição** talvez seja redundante (hipótese pelo código-fonte do Identity, **não
+      verificada**); mantido por ter sido aprovado no D-029.
+    - **`ChangeOwnPasswordAsync`** grava a senha e depois a flag, sem transação: se a segunda gravação falhar, a senha já
+      mudou e a flag continua ligada (direção segura: a pessoa troca de novo).
+    - **Filtro do 8.7b:** o assistente nunca viu o código, só o comportamento por relato.
+    - **Auditoria:** o evento da primeira redefinição foi confirmado por SQL; o da segunda (roteiro da sessão derrubada)
+      não foi consultado. Sem teste automatizado do serviço (integração declinada).
+  - **Divergências da retomada de 09/12/2026:** o `PROGRESS.md` estava atrasado em relação ao `HANDOFF.md` (corrigido neste
+    fechamento); a lista de anexos do HANDOFF tinha 20 arquivos e chegaram 19, sem o `Program.cs`; o D-029 lista as escolhas
+    A, B, C e E, sem a D.
+  - **Pendência estrutural (referida no `DECISIONS.md`):** mover para `Services/Users` os tipos de resultado que ainda estão
+    em `Models.Users` (ao menos `UserNotFound` e `CannotActOnOwnAccount`; conferir os demais), em passo próprio, respeitando
+    as nove travas da reorganização. Junto, limpar as linhas em branco de `UserNotFound.cs` e `UnexpectedFailure.cs` e
+    padronizar a declaração do `UnexpectedFailure` (os outros tipos usam `()`).
   - **Convenção (06/12/2026):** um tipo por arquivo, com o nome do arquivo igual ao do tipo.
   - **Reorganização futura de pastas (Copilot):** registrada nas "Decisões pendentes" do `DECISIONS.md`, com nove travas.
   - **Item 4 do D-029 revisto no 8.4b:** a desativação grava `UserLockout.DeactivatedUntil` (e não `MaxValue`), por causa da
@@ -340,21 +368,14 @@ Caminhos relativos à raiz do repositório.
 
 ## Próxima ação
 
-1. Commitar o 8.6 e os documentos desta rodada:
-   - `feat(users): trocar papel de usuário com regra do último administrador e derrubada da sessão (D-029)`
-   - `docs: registrar o 8.6 (trocar papel) e a decisão do rótulo dos papéis (D-029)`
-2. **Etapa 8, passo 8.7 — redefinir e alterar senha, troca forçada** (D-029, itens 3 e 8): é o passo que faz o
-   `MustChangePassword` valer; **só depois dele** contas reais podem ser criadas. Antes de escrever código, o assistente
-   propõe as escolhas e o responsável aprova:
-   - **redefinição pelo `Admin`:** remover a senha e definir a temporária com `MustChangePassword` verdadeiro (sem
-     `AddDefaultTokenProviders()`), `UpdateSecurityStampAsync`, evento `UserPasswordReset` (sem valores) na mesma
-     transação, senha mostrada **uma única vez** (como no `Create`), recusa da própria conta (a decidir);
-   - **alterar a minha senha:** `ChangePassword` no `AccountController` (qualquer usuário autenticado), apagando o
-     `MustChangePassword`; decidir se gera evento (D-029: não gera, a decidir à parte);
-   - **troca forçada:** como redirecionar quem tem `MustChangePassword` (filtro global, middleware ou verificação) sem
-     bloquear a própria tela de troca nem o logout;
-   - roteiro manual com um usuário recém-criado e com um redefinido.
-   Depois: 8.8 (testes e `STEP-08.md`, com o `ARCHITECTURE.md` refeito). Em passos pequenos.
-3. Pendências herdadas: atualizar `README.md`; salvar o `PROMPT.md` em `docs/PROMPT.md`, com uma nota de vigência no topo
-   (stack em .NET 11 e testes de integração declinados); **conferir o `ARCHITECTURE.md` no disco** (o enviado em
-   29/11/2026 era a versão antiga).
+1. Commitar o 8.7 e os documentos desta rodada (se ainda não feito):
+   - `feat(users): redefinir senha pelo Admin com tela de confirmação e senha temporária única (D-029)`
+   - `docs: registrar o fechamento do 8.7 (redefinição, troca forçada) e a decisão sobre o bootstrap (D-029)`
+2. **Etapa 8, passo 8.8 — testes e fechamento.** O assistente confere se o 8.7 criou lógica pura que mereça teste (D-029,
+   item 9: unitários só para lógica pura) e propõe; sem lógica pura nova, nenhum teste novo. Em seguida: `STEP-08.md`
+   (curto, nos moldes do `STEP-07.md`), `ARCHITECTURE.md` refeito para as Etapas 1 a 8 (o anexado em 29/11/2026 era a versão
+   antiga: conferir o do disco e anexar o código do filtro do 8.7b, que o assistente ainda não viu), `ROADMAP.md` e
+   `README.md`. A Etapa 8 só é marcada como concluída depois da confirmação do responsável.
+3. Pendências herdadas: atualizar `README.md`; salvar o `PROMPT.md` em `docs/PROMPT.md`; conferir com `git diff` que a
+   edição temporária da prova de falha do 8.4d foi desfeita; a pendência estrutural dos tipos de resultado (acima); na
+   Etapa 10, o procedimento do administrador do bootstrap e a recuperação sem `Admin` funcional.

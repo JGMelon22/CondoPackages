@@ -1,6 +1,6 @@
 # Registro de decisões
 
-_Última atualização: 08/12/2026._ Este arquivo guarda o **resumo vigente** de cada decisão. O texto integral (contexto,
+_Última atualização: 09/12/2026._ Este arquivo guarda o **resumo vigente** de cada decisão. O texto integral (contexto,
 alternativas rejeitadas, registros por passo e lições) está em `docs/archive/DECISIONS-completo-ate-8.7b.md`; o histórico de
 mudanças continua no Git. Mudanças de decisão são acrescentadas aqui sem apagar o que valia antes.
 
@@ -117,7 +117,7 @@ Estados: **Fixada** (aprovada pelo responsável) · **Proposta** (não aprovada,
     sem `WarningsAsErrors` troca erro de compilação por erro em execução se a union ganhar um caso; o `LastFunctionalAdmin`
     sem prova manual (a regra pura tem teste, a contagem do serviço não).
   - **Escolhas do 8.7 (aprovadas em 08/12/2026):**
-    - **A — Redefinição pelo Admin (8.7c, não implementada):** tela de confirmação (GET) e POST que devolve a senha na própria
+    - **A — Redefinição pelo Admin (8.7c, aplicada em 09/12/2026):** tela de confirmação (GET) e POST que devolve a senha na própria
       página, com `NoStore`; `ResetPasswordAsync(actor, target)` com transação; recusa a própria conta; permite conta
       desativada e **não mexe no bloqueio**; `RemovePasswordAsync` + `AddPasswordAsync`, `MustChangePassword = true`,
       `UpdateSecurityStampAsync` e o evento `UserPasswordReset`; union `PasswordReset`, `UserNotFound`,
@@ -130,6 +130,27 @@ Estados: **Fixada** (aprovada pelo responsável) · **Proposta** (não aprovada,
       (sem atributo marcador); filtro e não middleware porque o middleware pegaria os arquivos estáticos. Sem aviso na tela de
       troca; o `returnUrl` é ignorado.
     - **E:** `LoginViewModel` e `ChangePasswordViewModel` com `ToString` que não imprime a senha.
+    - **Fechamento do 8.7 (09/12/2026):**
+      - **`PasswordReset` leva `UserName` e `TemporaryPassword`** (o POST só recebe o `id`; evita uma segunda consulta).
+        O `ToString` não imprime a senha. Há ViewModels próprios: `ResetPasswordConfirmationViewModel` (tela de
+        confirmação) e `PasswordResetViewModel` (resposta). O `GET` recusa a própria conta com redirecionamento e
+        mensagem; o serviço continua sendo a defesa de verdade.
+      - **F5 na tela da senha reenvia o POST** e gera outra senha temporária (a anterior deixa de valer); cada
+        redefinição é auditada e a tela avisa. Não é tratado como defeito.
+      - **`UpdateSecurityStampAsync` mantido** (aprovado), embora `RemovePasswordAsync` e `AddPasswordAsync` provavelmente
+        já troquem o stamp (hipótese pelo código-fonte do Identity, **não verificada**).
+      - **Depois de alterar a própria senha**, o `POST ChangePassword` redireciona ao GET da própria tela, com a mensagem
+        no `TempData` (Post/Redirect/Get). Mantido assim.
+      - **Administrador do bootstrap:** o `IdentityBootstrap` cria a conta sem `MustChangePassword`, então ela **não** é
+        obrigada a trocar a senha. Mantido como está. A senha fica na configuração enquanto não for trocada e removida;
+        procedimento na Etapa 10 (trocar em "Alterar senha" no primeiro login e remover `Bootstrap:AdminPassword`).
+        Reavaliar forçar a troca (uma linha: `MustChangePassword = true` no bootstrap; só vale para banco novo). Sem
+        mudança de código.
+      - **Risco aceito:** o `Admin` que redefine conhece a senha temporária até a pessoa trocá-la; o rastro é o evento
+        `UserPasswordReset`.
+      - **Observação:** `ChangeOwnPasswordAsync` grava a senha e depois a flag em duas operações sem transação; se a
+        segunda falhar, a senha já mudou e a flag continua ligada (direção segura: a pessoa troca de novo).
+      - A condição "nenhuma conta real antes do 8.7" foi **cumprida** em 09/12/2026 (por relato).
 - **D-026 — Services com gatilho concreto e relógio injetado (Proposta).** Só foi aprovada a parte da Etapa 8
   (`UserAdministrationService`, via D-029). Continuam **não aprovados**: o `TimeProvider` injetado, o `DeliveryService` e a
   extração da duplicação entre `Deliver` e `Cancel`. Gatilho para reabrir: a auditoria ou outra regra tornar a duplicação

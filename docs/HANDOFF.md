@@ -1,8 +1,9 @@
 # Handoff — retomada em nova conversa
 
-_Última atualização: 08/12/2026._ Etapas 1 a 7 concluídas. **Etapa 8 em andamento:** 8.1 a 8.6c concluídos; 8.7a e 8.7b
-aplicados (por relato; o roteiro de teste do filtro não foi detalhado); **o próximo é o 8.7c** (redefinição de senha pelo
-`Admin`). Pilha **.NET 11 / EF Core 11**. Último `dotnet test` com saída colada: **31 de 31** (06/12/2026).
+_Última atualização: 09/12/2026._ Etapas 1 a 7 concluídas. **Etapa 8 em andamento:** 8.1 a 8.7d concluídos (o 8.7 inteiro
+foi validado de ponta a ponta **por relato** em 09/12/2026); **o próximo é o 8.8** (testes e fechamento da etapa, com o
+`STEP-08.md`). Pilha **.NET 11 / EF Core 11**. Último `dotnet test` com saída colada: **31 de 31** (06/12/2026); o 8.7 não
+acrescentou testes.
 
 > **Nomes de código (D-023):** `Package` virou `Delivery` em 09/11/2026 (tabela `deliveries`, enum `DeliveryStatus`). O
 > projeto e o banco continuam `CondoPackages`/`condopackages_dev`. Os checkpoints antigos mantêm os nomes da época.
@@ -33,14 +34,19 @@ encomendas.
 ## 3. Estado em uma olhada
 
 - Funciona: login e papéis; cadastro, listagem com filtros e paginação, entrega e cancelamento de encomendas (com `xmin` e
-  auditoria); página de auditoria (só `Admin`); usuários (listar, criar, desativar, reativar, trocar papel); alterar a
-  própria senha (8.7a); troca forçada da senha temporária por filtro global (8.7b).
-- **Não existe:** redefinição de senha pelo `Admin` (8.7c), testes de integração (declinados, D-028), relatórios, política
-  global de autorização, `services` para encomendas (a orquestração delas fica nos controllers).
-- **Nenhuma conta real antes de o 8.7 estar validado de ponta a ponta.** Hoje existem o administrador do bootstrap e contas de
-  teste (`porteiro1`, `Operator`).
+  auditoria); página de auditoria (só `Admin`); usuários (listar, criar, desativar, reativar, trocar papel, **redefinir senha
+  pelo `Admin`**); alterar a própria senha (8.7a); troca forçada da senha temporária por filtro global (8.7b). O 8.7 inteiro
+  foi exercitado em 09/12/2026 (por relato): redefinição, login com a temporária, troca forçada, troca, sessão derrubada e
+  recusa da própria conta. A auditoria da redefinição foi confirmada por SQL.
+- **Não existe:** testes de integração (declinados, D-028), relatórios, política global de autorização, `services` para
+  encomendas (a orquestração delas fica nos controllers).
+- **Contas reais:** a condição do D-029 (8.7 validado) foi cumprida; a decisão de criar contas reais é do responsável.
+  Ressalvas: o administrador do `IdentityBootstrap` **não** é obrigado a trocar a senha (decisão de 09/12: manter; reavaliar
+  na Etapa 10) e a senha de desenvolvimento foi compartilhada em conversa. Hoje existem o administrador do bootstrap e
+  contas de teste (`porteiro1`, `Operator`).
 - Banco de desenvolvimento: PostgreSQL 18.6 em Docker (`localhost:5432`, `condopackages_dev`, usuário `postgres`, só
-  desenvolvimento). 7 migrações aplicadas (até `AddMustChangePassword`). Detalhes de modelo e fluxo: `ARCHITECTURE.md`.
+  desenvolvimento). 7 migrações aplicadas (até `AddMustChangePassword`); o 8.7 não criou migração. O banco foi recriado antes
+  de 08/12/2026 (a auditoria recomeça no id 1). Detalhes de modelo e fluxo: `ARCHITECTURE.md`.
 - Testes (31 execuções): `DeliveryTransitionsTests`, `AuditEventsTest`, `TemporaryPasswordGeneratorTests`, `RolesTests`,
   `UserStatusExtensionsTests`, `LastAdministratorRuleTests`. Só lógica pura.
 
@@ -56,7 +62,8 @@ encomendas.
   e nunca parâmetro de action. Um `record` imprime todas as propriedades no `ToString`: **sobrescrever** em todo modelo que
   tenha senha (`UserCreated`, `UserCreatedViewModel`, `LoginViewModel`, `ChangePasswordViewModel`).
 - **Senha temporária:** só aparece na resposta do POST que a cria, sem redirecionar, sem `TempData` e com `[ResponseCache(NoStore
-  = true, Location = ResponseCacheLocation.None)]` (que só escreve cabeçalhos).
+  = true, Location = ResponseCacheLocation.None)]` (que só escreve cabeçalhos). Vale também para a redefinição pelo `Admin` (8.7c); F5 nessa página reenvia o POST e gera
+  outra senha (a tela avisa).
 - Trocar a senha troca o `security_stamp`: depois de `ChangePasswordAsync`, **reemitir o cookie** com `RefreshSignInAsync`. O
   Identity não proíbe repetir a senha atual: a regra "nova ≠ atual" é nossa.
 - Filtro global, e não middleware, para a troca forçada (o middleware pegaria os arquivos estáticos). Todo controller novo
@@ -107,38 +114,41 @@ Estão no `DECISIONS.md`. As que mais pesam: MVC com Controllers + Views (D-001)
 registradas uma a uma (D-010); papéis, não claims, e `Admin` sem o papel `Operator` (D-019); `Delivered` e `Cancelled` são
 finais e `xmin` só para o duplo clique (D-025); auditoria por fábricas estáticas, sem interceptor, na mesma transação
 (D-028); testes de integração declinados (D-028); `UserAdministrationService` concreto, sem interface, resultados em union,
-nenhuma conta real antes do 8.7 (D-029). **D-026 (fora da Etapa 8) e D-027 são propostas não aprovadas: não implementar.**
+nenhuma conta real antes do 8.7 (D-029; condição cumprida em 09/12/2026). **D-026 (fora da Etapa 8) e D-027 são propostas não aprovadas: não implementar.**
 
 ## 7. Pendências
 
 Em `PROGRESS.md` (higiene do código, documentação, testes e segurança, implantação, riscos aceitos). Mais antigo e útil
 lembrar: a reorganização de pastas pelo Copilot tem **nove travas** registradas no `DECISIONS.md`.
 
-## 8. Próxima tarefa concreta: 8.7c — redefinição de senha pelo Admin
+## 8. Próxima tarefa concreta: 8.8 — testes e fechamento da Etapa 8
 
-Escolhas já aprovadas em 08/12/2026 (detalhe no `DECISIONS.md`, D-029): tela de confirmação (GET) e POST que devolve a página
-com a senha temporária uma única vez, com `NoStore`; `ResetPasswordAsync(actor, target)` com transação (recusa a própria conta,
-permite conta desativada, não mexe no bloqueio; `RemovePasswordAsync`, `AddPasswordAsync`, `MustChangePassword = true`,
-`UpdateSecurityStampAsync` e o evento `UserPasswordReset`); union `PasswordReset`, `UserNotFound`, `CannotActOnOwnAccount`,
-`UnexpectedFailure`; ViewModel de resposta próprio; botão "Redefinir senha" na lista (menos na própria linha); atualizar o texto
-de `Created.cshtml`. Depois: 8.7d (roteiro de ponta a ponta e documentos) e 8.8 (testes e `STEP-08.md`).
+- **Testes:** o assistente confere se o 8.7 criou lógica pura que mereça teste (D-029, item 9) e propõe; sem lógica pura
+  nova, nenhum teste novo. Integração segue declinada (D-028).
+- **Fechamento:** `STEP-08.md` (curto, nos moldes do `STEP-07.md`), `ARCHITECTURE.md` refeito para as Etapas 1 a 8 (conferir o
+  do disco: o enviado em 29/11/2026 era a versão antiga), `ROADMAP.md` e `README.md`; atualizar `PROGRESS.md`, `DECISIONS.md` e
+  este arquivo. **Só marcar a Etapa 8 como concluída depois da minha confirmação.**
+- **Para tratar no fechamento:** o código do filtro do 8.7b nunca foi visto pelo assistente (anexar, para o `ARCHITECTURE.md`);
+  o administrador do bootstrap sem troca forçada (Etapa 10); `UpdateSecurityStampAsync` possivelmente redundante na
+  redefinição; mover para `Services/Users` os tipos de resultado que ainda estão em `Models.Users` (em passo próprio, com as
+  nove travas) e limpar as linhas em branco de `UserNotFound.cs` e `UnexpectedFailure.cs`.
 
 ## 9. Como continuar em uma conversa nova
 
-1. **Anexar (limite de 20)**, versões **atuais do disco** (os documentos, de 08/12/2026): `PROMPT.md`, `HANDOFF.md`,
-   `DECISIONS.md`, `PROGRESS.md`, `Program.cs`, `Controllers/UsersController.cs`, `Services/Users/UserAdministrationService.cs`,
-   `Models/Audit/AuditEvent.cs`, `Models/Audit/AuditActionExtensions.cs`, `Views/Users/Index.cshtml`, `Views/Users/Created.cshtml`,
-   `Views/Users/Deactivate.cshtml`, `Models/Users/DeactivateUserConfirmationViewModel.cs`, `Models/Users/UserCreatedViewModel.cs`,
-   `Services/Users/CreateUserOutcome.cs`, `Services/Users/UserCreated.cs`, `Services/Users/DeactivateUserOutcome.cs`,
-   `Models/Users/UserNotFound.cs`, `Models/Users/CannotActOnOwnAccount.cs` e `Services/Users/UnexpectedFailure.cs` (20 arquivos).
-   Fora desta rodada (pedir se precisar): `ROADMAP.md`, `ARCHITECTURE.md`, `STEP-07.md`, `_Layout.cshtml`, `_LoginPartial.cshtml`,
-   os testes e o `.csproj`.
+1. **Anexar (limite de 20)**, versões **atuais do disco** (os documentos, de 09/12/2026): 1 `PROMPT.md`, 2 `HANDOFF.md`,
+   3 `DECISIONS.md`, 4 `PROGRESS.md`, 5 `ROADMAP.md`, 6 `ARCHITECTURE.md`, 7 `checkpoints/STEP-07.md` (modelo do
+   `STEP-08.md`), 8 `README.md`, 9 `Program.cs`, 10 `Controllers/UsersController.cs`, 11 `Controllers/AccountController.cs`,
+   12 `Services/Users/UserAdministrationService.cs`, 13 `Data/IdentityBootstrap.cs`, 14 o arquivo do filtro da troca forçada
+   (8.7b; o caminho está no `Program.cs`), 15 o `.csproj` do projeto de testes e, de `CondoPackages.Tests/`, 16
+   `TemporaryPasswordGeneratorTests.cs`, 17 `RolesTests.cs`, 18 `UserStatusExtensionsTests.cs`, 19
+   `LastAdministratorRuleTests.cs` e 20 `AuditEventsTest.cs`. Se o assistente pedir mais (por exemplo
+   `DeliveryTransitionsTests.cs`, `_Layout.cshtml`), colar como bloco de código.
 2. **Mensagem sugerida:** "Leia o PROMPT.md e o HANDOFF.md. As Etapas 1 a 7 estão concluídas e a Etapa 8 está em andamento
-   (8.1 a 8.7b aplicados em 08/12/2026). Siga a seção 8 e o PROGRESS.md (Próxima ação): comece pelo 8.7c (redefinição de senha
-   pelo Admin), cujas escolhas já foram aprovadas. Destaque as contradições entre os documentos e o código e avance em passos
-   pequenos, parando ao final de cada um para minha confirmação. O D-026 (fora da parte da Etapa 8) e o D-027 são propostas
-   não aprovadas: não os implemente. Sempre que precisar de arquivos meus, diga explicitamente quais anexar (limite de 20) e
-   quais devo colar como bloco de código."
+   (8.1 a 8.7d aplicados e validados por relato em 09/12/2026). Siga a seção 8 e o PROGRESS.md (Próxima ação): comece pelo
+   8.8 (testes e fechamento da etapa, `STEP-08.md`). Destaque as contradições entre os documentos e o código e avance em
+   passos pequenos, parando ao final de cada um para minha confirmação. O D-026 (fora da parte da Etapa 8) e o D-027 são
+   propostas não aprovadas: não os implemente. Sempre que precisar de arquivos meus, diga explicitamente quais anexar
+   (limite de 20) e quais devo colar como bloco de código."
 3. **Regra combinada:** em toda retomada, e nos pedidos de arquivos durante a conversa, o assistente diz explicitamente (a) o
    texto a colar na primeira mensagem, (b) a lista numerada de anexos (até 20) e (c) o que colar como bloco de código quando
    passar de 20.
