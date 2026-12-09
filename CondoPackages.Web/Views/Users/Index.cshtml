@@ -80,6 +80,11 @@ else
                                    aria-label="Trocar o papel de @item.UserName">
                                     Trocar papel
                                 </a>
+                                <a asp-action="ResetPassword" asp-route-id="@item.Id"
+                                   class="btn btn-sm btn-outline-secondary"
+                                   aria-label="Redefinir a senha de @item.UserName">
+                                    Redefinir senha
+                                </a>
                                 @if (item.Status == UserStatus.Deactivated)
                                 {
                                     <form asp-action="Reactivate" asp-route-id="@item.Id" method="post"

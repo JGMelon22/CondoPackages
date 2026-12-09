@@ -150,6 +150,53 @@ public class UsersController(AppDbContext dbContext, UserAdministrationService u
     }
 
     [HttpGet]
+    public async Task<IActionResult> ResetPassword(string? id)
+    {
+        if (string.IsNullOrWhiteSpace(id))
+            return NotFound();
+
+        if (id == ActorUserId)
+            return RedirectWithError(
+                "Você não pode redefinir a sua própria senha por aqui. Use \"Alterar senha\" no menu.");
+
+        var user = await dbContext.Users
+            .AsNoTracking()
+            .Where(u => u.Id == id)
+            .Select(u => new { u.Id, u.UserName })
+            .FirstOrDefaultAsync();
+
+        if (user is null)
+            return NotFound();
+
+        return View(new ResetPasswordConfirmationViewModel(user.Id, user.UserName ?? string.Empty));
+    }
+    
+    [HttpPost]
+    [ActionName("ResetPassword")]
+    [ValidateAntiForgeryToken]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> ResetPasswordConfirmed(string? id)
+    {
+        if (string.IsNullOrWhiteSpace(id))
+            return NotFound();
+
+        var outcome = await userAdministration.ResetPasswordAsync(ActorUserId, id);
+
+        return outcome switch
+        {
+            PasswordReset reset => View("PasswordReset",
+                new PasswordResetViewModel(reset.UserName, reset.TemporaryPassword)),
+            UserNotFound => RedirectWithError("Usuário não encontrado."),
+            CannotActOnOwnAccount => RedirectWithError(
+                "Você não pode redefinir a sua própria senha por aqui. Use \"Alterar senha\" no menu."),
+            UnexpectedFailure => RedirectWithError(
+                "Não foi possível redefinir a senha. Tente de novo; se continuar, avise o responsável pelo sistema."),
+            _ => throw new UnreachableException(
+                "Resultado de ResetPasswordOutcome sem tratamento no UsersController.")
+        };
+    }
+    
+    [HttpGet]
     public async Task<IActionResult> ChangeRole(string? id)
     {
         if (string.IsNullOrWhiteSpace(id))
