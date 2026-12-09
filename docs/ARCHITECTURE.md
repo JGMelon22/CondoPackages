@@ -1,120 +1,158 @@
 # Arquitetura
 
-_Última atualização: Etapas 1, 2 e 3 concluídas (04/11/2026)._
+_Última atualização: 08/12/2026 — estado até o passo 8.7b (Etapas 1 a 7 concluídas; Etapa 8 em andamento)._
 
-> Este documento descreve somente o que **existe**. Itens planejados aparecem separados, como proposta.
+> Este documento descreve somente o que **existe**. O que é proposta aparece separado no fim. Em caso de dúvida entre este
+> texto e o código, vale o código; me avise para corrigir o documento.
 
 ## Visão geral
 
-Aplicação web **monolítica** em ASP.NET Core MVC (Controllers + Views). Uma única aplicação cuida das páginas, da autenticação, do processamento das requisições e do acesso ao banco.
+Aplicação web **monolítica** em ASP.NET Core 11 MVC (Controllers + Views). Uma única aplicação cuida das páginas, da
+autenticação, das regras e do acesso ao banco.
 
 ```text
 Navegador ──HTTP(S)──▶ CondoPackages.Web (ASP.NET Core MVC)
-                         ├── Controllers      → Home, Account
-                         ├── Views (Razor)    → renderizam HTML (Bootstrap); Account/, Shared/ (_Layout, _LoginPartial)
-                         ├── Models/Packages/ → Package, PackageStatus
-                         ├── Models/Users/    → ApplicationUser, Roles
-                         ├── Models/Account/  → LoginViewModel
-                         ├── Models/          → ErrorViewModel (do template)
-                         ├── Data/            → AppDbContext, IdentityBootstrap
-                         ├── Migrations/      → InitialCreate, AddIdentity e snapshot do modelo
-                         └── wwwroot          → CSS/JS estáticos
+                         ├── Controllers   → Home, Account, Deliveries, Audit, Users
+                         ├── Filters       → RequirePasswordChangeFilter (global)
+                         ├── Views (Razor) → Bootstrap (tema flatly)
+                         ├── Models        → entidades, ViewModels, tipos de listagem
+                         ├── Services      → UserAdministrationService e seus resultados
+                         ├── Data          → AppDbContext, Configurations, IdentityBootstrap
+                         ├── Migrations    → 7 migrações + snapshot
+                         └── wwwroot       → css, js (site.js), lib
                                   │  EF Core + Npgsql
                                   ▼
-                         PostgreSQL (contêiner Docker, no desenvolvimento)
+                         PostgreSQL 18 (Docker, no desenvolvimento)
 ```
 
-## Projetos
+| Projeto | Responsabilidade |
+| --- | --- |
+| `CondoPackages.Web` | Aplicação MVC: controllers, views, dados, configuração, arquivos estáticos |
+| `CondoPackages.Tests` | Testes unitários com NUnit; referencia o projeto Web |
 
-| Projeto | Caminho no disco | Pasta de solução (`.slnx`) | Responsabilidade |
-| --- | --- | --- | --- |
-| `CondoPackages.Web` | `CondoPackages.Web/` | `src/` | Aplicação MVC: controllers, views, dados, configuração, arquivos estáticos. |
-| `CondoPackages.Tests` | `CondoPackages.Tests/` | `tests/` | Testes automatizados com NUnit. Referencia o projeto Web. |
+`src/` e `tests/` são só pastas de solução do `.slnx`; os dois projetos ficam na raiz do repositório (D-003).
 
-A solução (`CondoPackages.slnx`) agrupa os dois projetos. `src/` e `tests/` são **pastas de solução** (agrupamento lógico, visível no Rider) e **não existem como diretórios no disco**; os dois projetos ficam na raiz do repositório. Ver D-003 em `DECISIONS.md`.
+## Estrutura de pastas (`CondoPackages.Web`)
 
-## Estado atual do código
+- `Controllers/`: `HomeController`, `AccountController`, `DeliveriesController`, `AuditController`, `UsersController`.
+- `Filters/`: `RequirePasswordChangeFilter`.
+- `Models/Deliveries/`: `Delivery` (entidade, com `TryMarkAsDelivered` e `TryCancel`), `DeliveryStatus`, `DeliveryStatusExtensions`
+  (rótulos), ViewModels de entrada (`CreateDeliveryViewModel`, `DeliveryViewModel`, `CancelViewModel`), listagem
+  (`DeliveryListFilter`, `DeliveryListItem`, `DeliveryListViewModel`), `ApartmentCatalog`, `ValidApartmentAttribute`,
+  `CondominiumTime` (fuso `America/Sao_Paulo`).
+- `Models/Audit/`: `AuditEvent` (fábricas estáticas), `AuditAction`, `AuditEntityTypes`, `AuditActionExtensions` (rótulos) e os
+  tipos da consulta (`AuditListFilter`, `AuditListItem`, `AuditListViewModel`).
+- `Models/Paging/`: `PagedResponseOffSet<T>`.
+- `Models/Users/`: `ApplicationUser`, `Roles`, `UserStatus`, `UserStatusExtensions`, `UserLockout`, `UserListItem`, ViewModels
+  (`CreateUserViewModel`, `UserCreatedViewModel`, `DeactivateUserConfirmationViewModel`, `ChangeRoleViewModel`) e, por
+  enquanto, **10 tipos de resultado do serviço** que deveriam estar em `Services/Users` (ver "Pontos de atenção").
+- `Models/Account/`: `LoginViewModel`, `ChangePasswordViewModel`.
+- `Services/Users/`: `UserAdministrationService`, `LastAdministratorRule`, `TemporaryPasswordGenerator` e os resultados (unions
+  e records, um tipo por arquivo).
+- `Data/`: `AppDbContext`, `IdentityBootstrap`, `Configurations/` (`DeliveryConfiguration`, `AuditEventConfiguration`).
+- `Views/`: `Home`, `Account`, `Deliveries`, `Audit`, `Users`, `Shared` (`_Layout`, `_LoginPartial`,
+  `_ValidationScriptsPartial`, `Error`).
 
-- Estrutura gerada pelo template `dotnet new mvc` (HomeController, views padrão, layout com Bootstrap).
-- **Camada de dados (Etapas 2 e 3):**
-  - `Models/Packages/Package.cs` e `PackageStatus.cs`: entidade e enum (`Pending`, `Delivered`, `Cancelled`). Namespace: `CondoPackages.Web.Models.Packages`.
-  - `Models/Users/ApplicationUser.cs`: `ApplicationUser : IdentityUser`, classe vazia. `Models/Users/Roles.cs`: constantes `Admin`, `Operator` e `OperatorOrAdmin`.
-  - `Data/AppDbContext.cs`: `AppDbContext : IdentityDbContext<ApplicationUser>` com `DbSet<Package>`. O `OnModelCreating` chama `base.OnModelCreating` **primeiro** e depois configura `Package` inline (D-010).
-  - `Program.cs`: registra o `AppDbContext` com `UseNpgsql(...)` e `UseSnakeCaseNamingConvention()` (contexto *scoped*), lê `ConnectionStrings:Default` com `GetConnectionString("Default")` (sem verificação explícita de ausência; ver D-012) e registra o Identity (ver "Autenticação e autorização").
-  - `Migrations/`: `InitialCreate` e `AddIdentity` (aplicadas ao banco de desenvolvimento; modelo e migrações sincronizados).
-- **Autenticação e autorização (Etapa 3):** ver a seção abaixo.
-- Nenhuma regra de negócio nem tela de encomendas existe ainda. O `AppDbContext` ainda **não** é usado por nenhum controller de encomendas.
+## Modelo de dados
 
-## Autenticação e autorização
+Colunas e constraints em snake_case (`EFCore.NamingConventions`, D-009); as 7 tabelas do Identity mantêm os nomes em
+PascalCase (`AspNetUsers`, `AspNetRoles` etc., D-017). Chaves de usuário são `string`.
 
-Decisões: D-016 a D-019 em `DECISIONS.md`.
+**`deliveries`:** `id`, `apartment` (20), `recipient_name` (200), `carrier` (100, opcional), `tracking_code` (50, opcional),
+`description` (200, opcional), `received_at_utc`, `received_by_user_id` (FK `Restrict`), `status` (texto, 20), e, desde a
+Etapa 6: `delivered_at_utc`, `delivered_by_user_id` (FK `Restrict`), `collected_by_name` (200), `cancelled_at_utc`,
+`cancelled_by_user_id` (FK `Restrict`), `cancellation_reason` (500), todas anuláveis. Token de concorrência: `Version`
+(`uint` com `[Timestamp]`, mapeada para o `xmin` do PostgreSQL, **sem coluna própria**). As regras de transição ficam na
+própria entidade; só `Pending` muda de estado (`Delivered` e `Cancelled` são finais, D-025).
 
-- **Identity pelo núcleo:** `AddIdentity<ApplicationUser, IdentityRole>().AddEntityFrameworkStores<AppDbContext>()`. Sem o pacote `Microsoft.AspNetCore.Identity.UI` e **sem cadastro público**. `AddDefaultTokenProviders()` não está registrado.
-- **Opções:** login por nome de usuário; senha de no mínimo 10 caracteres, com maiúscula, minúscula, dígito e símbolo; bloqueio após 5 tentativas por 5 minutos (só efetivo porque o login usa `lockoutOnFailure: true`) (D-018).
-- **Cookie:** `LoginPath` `/Account/Login`, `AccessDeniedPath` `/Account/AccessDenied`, expiração de 12 horas com renovação deslizante, `SecurePolicy = Always` fora de `Development` e `SameAsRequest` em `Development`.
-- **`AccountController`:** `Login` (GET e POST, `[AllowAnonymous]`, `[ValidateAntiForgeryToken]`, `returnUrl` validado com `Url.IsLocalUrl`, mensagem única para credencial inválida e conta bloqueada), `Logout` (POST, `[ValidateAntiForgeryToken]`) e `AccessDenied`. O formulário usa `LoginViewModel`. O menu (`_LoginPartial`) mostra o nome do usuário e o botão "Sair" (formulário POST).
-- **Autorização por papéis, não por claims:** `HomeController` com `[Authorize(Roles = Roles.OperatorOrAdmin)]` e a action `Error` com `[AllowAnonymous]`. `Admin` **não** recebe também `Operator`. **Não há política global:** cada controller novo precisa do seu próprio `[Authorize]`.
-- **Bootstrap (`Data/IdentityBootstrap.cs`):** chamado logo depois de `Build()`. Cria os papéis `Admin` e `Operator` se não existirem e, **somente se não houver nenhum `Admin`**, cria o administrador inicial com `Bootstrap:AdminUserName` e `Bootstrap:AdminPassword`, lidos de configuração externa. A senha nunca vai para o log. Exige migrações já aplicadas (D-019).
+**`audit_events`:** `id` (`long`), `occurred_at_utc`, `user_id` (FK `Restrict`, anulável), `action` (texto: `DeliveryCreated`,
+`DeliveryDelivered`, `DeliveryCancelled`, `UserCreated`, `UserDeactivated`, `UserReactivated`, `UserRoleChanged`,
+`UserPasswordReset`), `entity_type` (50: `Delivery` ou `User`), `entity_id` (texto, 50, sem FK), `old_values` e `new_values`
+(`jsonb`, só o essencial; nunca dados pessoais, senha, hash ou stamp), `reason` (500). Só recebe `INSERT`.
 
-## Fluxo atual de uma requisição
+**Identity:** `ApplicationUser : IdentityUser` com `MustChangePassword` (`must_change_password`, `bool NOT NULL DEFAULT false`).
 
-Na inicialização, depois de `Build()` e antes de atender requisições, o `IdentityBootstrap` garante os papéis e, se for o caso, o administrador inicial.
+Migrações aplicadas: `InitialCreate`, `AddIdentity`, `AddPackageRegistrationFields`, `RenamePackagesTableToDeliveries`,
+`AddDeliveryAndCancellationFields`, `AddAuditEvents`, `AddMustChangePassword`. O `AppDbContext` herda de
+`IdentityDbContext<ApplicationUser>`, chama `base.OnModelCreating` primeiro e registra as configurações **uma a uma** com
+`ApplyConfiguration` (D-010; **não** `ApplyConfigurationsFromAssembly`). `DbSet`s: `Deliveries` e `AuditEvents`.
 
-Pipeline configurado no `Program.cs`:
+## Pipeline e autenticação
 
-1. Fora de `Development`: página de erro (`/Home/Error`) e HSTS.
-2. Redirecionamento para HTTPS.
-3. Roteamento.
-4. Autenticação (`UseAuthentication`): identifica o usuário pelo cookie.
-5. Autorização (`UseAuthorization`): aplica `[Authorize]`. Anônimo vai para `/Account/Login`; usuário sem o papel exigido vai para `/Account/AccessDenied`.
-6. Arquivos estáticos (`MapStaticAssets`).
-7. Rota padrão `{controller=Home}/{action=Index}/{id?}`, que leva ao controller e à view.
+`Program.cs`: `AddControllersWithViews` com o filtro global `RequirePasswordChangeFilter`; `AddDbContext` com Npgsql e
+snake_case; `AddIdentity<ApplicationUser, IdentityRole>` sem `AddDefaultTokenProviders()`; `UserAdministrationService`
+(`AddScoped`). Depois de `Build()` roda o `IdentityBootstrap`. Ordem do pipeline: fora de `Development`, `UseExceptionHandler`
+(`/Home/Error`) e HSTS; `UseHttpsRedirection`; `UseRouting`; **`UseAuthentication`**; **`UseAuthorization`**;
+`MapStaticAssets`; rota padrão `{controller=Home}/{action=Index}/{id?}`. Trocar a ordem de autenticação e autorização faz o
+login "funcionar" e toda página protegida redirecionar ao login.
 
-## Modelo de dados atual
+- **Opções do Identity:** login por nome de usuário; senha de no mínimo 10 caracteres com maiúscula, minúscula, número e
+  símbolo; bloqueio após 5 tentativas por 5 minutos (efetivo porque o login usa `lockoutOnFailure: true`), inclusive para
+  contas novas.
+- **Cookie:** `/Account/Login`, `/Account/AccessDenied`, 12 horas com renovação deslizante, `SecurePolicy = Always` fora de
+  `Development`. O `SecurityStampValidator` revalida o cookie a cada **1 minuto**: desativar, trocar o papel ou trocar a senha
+  atualiza o `security_stamp`, e a sessão antiga cai na primeira requisição depois do intervalo.
+- **Autorização por papéis** (`Admin`, `Operator`); `Admin` **não** recebe também `Operator`. Não há política global: cada
+  controller tem o seu `[Authorize]` (`Home` e `Deliveries`: `Operator` ou `Admin`; `Audit` e `Users`: só `Admin`). O
+  `AccountController` autoriza por action (`Login` e `AccessDenied` anônimos; `ChangePassword` para qualquer autenticado).
+- **Troca forçada (8.7b):** o `RequirePasswordChangeFilter` é um filtro de ação global. Para qualquer usuário autenticado
+  consulta `MustChangePassword` no banco (um `SELECT` por requisição a uma action) e, se for verdadeiro, redireciona para
+  `Account/ChangePassword`. Libera, por **nome de action**: `Account/ChangePassword`, `Account/Logout` e `Home/Error`. É filtro
+  (e não middleware) porque um middleware depois de `UseAuthorization` também pegaria os arquivos estáticos.
+- **Bootstrap:** cria os papéis e, **somente se não houver nenhum `Admin`**, o administrador inicial a partir de
+  `Bootstrap:AdminUserName` e `Bootstrap:AdminPassword`. Exige migrações já aplicadas. Conta administradores desativados.
 
-Tabela `packages` (nomes em snake_case, D-009):
+## Funcionalidades
 
-| Coluna | Tipo no PostgreSQL | Observação |
-| --- | --- | --- |
-| `id` | `integer`, identity | Chave primária (`pk_packages`) |
-| `apartment` | `varchar(20)`, obrigatório | Tamanho **provisório** |
-| `recipient_name` | `varchar(200)`, obrigatório | Tamanho **provisório** |
-| `received_at_utc` | `timestamptz`, obrigatório | Sempre em UTC (o Npgsql exige `DateTime` com `Kind=Utc`) |
-| `status` | `varchar(20)`, obrigatório | Gravado como texto (`Pending`, `Delivered`, `Cancelled`) |
+- **Encomendas (`DeliveriesController`):** `Create` (ViewModel de entrada só com os campos do formulário; servidor define
+  recebimento, status e usuário; Post/Redirect/Get); `Index` (todos os status, 20 por página, ordem por `ReceivedAtUtc` e `Id`
+  decrescentes, filtros por GET `search`, `status`, `from`, `to`, `page`, busca `ILIKE` em apartamento ou destinatário,
+  período em dias de Brasília, projeção sem `Description`); `Deliver` e `Cancel` (GET de confirmação, POST com `Try...`,
+  `xmin` e mensagem única de conflito). Formulários que alteram dados levam `data-prevent-double-submit` (jQuery em `site.js`).
+- **Auditoria:** eventos montados por fábricas estáticas em `AuditEvent` (sem interceptor). `Create` usa transação explícita
+  com **dois** `SaveChanges` (o `Id` nasce no `INSERT`); `Deliver`, `Cancel` e as operações de usuário gravam a mudança e o
+  evento na mesma transação. Uma variável `nowUtc` por operação. `AuditController` (só `Admin`, só `GET`) lista com filtros por
+  ação e período e mostra quem agiu e o alvo.
+- **Usuários (`UsersController`, só `Admin`; D-029):** lista (uma consulta, papel por subconsulta), criar (senha temporária
+  de 16 caracteres mostrada uma vez, sem `TempData` e com `NoStore`), desativar e reativar, trocar papel. Toda a lógica está no
+  `UserAdministrationService` (classe concreta, sem interface): cada operação usa transação explícita, devolve uma **union**
+  de resultados (`CreateUserOutcome`, `DeactivateUserOutcome`, `ReactivateUserOutcome`, `ChangeRoleOutcome`,
+  `ChangeOwnPasswordOutcome`) e traduz o vocabulário do Identity (a fronteira é o serviço). Os controllers consomem a union com
+  `switch` e braço final `_ => throw`. Desativar grava `LockoutEnd = UserLockout.DeactivatedUntil` e atualiza o stamp.
+  `LastAdministratorRule` é função pura.
+- **Alterar a própria senha (8.7a, `AccountController.ChangePassword`):** pede senha atual, nova e confirmação; recusa nova
+  igual à atual; usa `ChangePasswordAsync`; só depois do sucesso apaga `MustChangePassword`; reemite o cookie com
+  `RefreshSignInAsync`. Não gera evento de auditoria.
+- **Mensagem de login:** única para credencial inválida, bloqueio temporário e conta desativada.
 
-Tabelas do Identity (migração `AddIdentity`), com **nomes de tabela em PascalCase** e colunas e constraints em snake_case (D-017): `AspNetUsers`, `AspNetRoles`, `AspNetUserRoles`, `AspNetUserClaims`, `AspNetUserLogins`, `AspNetUserTokens` e `AspNetRoleClaims`. Chaves do tipo `string`. Não há tabela de passkeys (esquema versão 3 não habilitado). Índices únicos em `normalized_user_name` (`UserNameIndex`) e em `normalized_name` de papéis (`RoleNameIndex`). Os campos `phone_number` e semelhantes existem por padrão e **não são usados**.
+## Configuração, ambiente e dependências
 
-Ainda não há índices em `packages` além da chave primária.
-
-O modelo de `Package` foi comparado com o `PROMPT.md` em 02/11/2026 e é um subconjunto coerente dos campos iniciais sugeridos (D-015). Os demais campos entram nas etapas seguintes, com novas migrações: `Carrier`, `TrackingCode`, `Description` e `ReceivedByUserId` (Etapa 4; a chave do usuário é `string`); `DeliveredAt`, `DeliveredByUserId`, `CollectedByName` e o token de concorrência (Etapa 6). Índices: Etapa 5.
-
-## Dependências importantes
-
-- .NET 10 SDK (LTS).
-- Bootstrap, jQuery e jQuery Validation: arquivos estáticos incluídos pelo template em `wwwroot/lib`.
-- `Npgsql.EntityFrameworkCore.PostgreSQL` `[10.0.3]` (traz o EF Core 10.0.4 como dependência).
-- `Microsoft.EntityFrameworkCore.Design` `[10.0.3]` (apenas design-time).
-- `Microsoft.AspNetCore.Identity.EntityFrameworkCore` `[10.0.3]`.
-- `EFCore.NamingConventions` 10.0.1 (plugin da comunidade, não oficial da Microsoft).
-- Os pacotes `Npgsql`, `Design` e `Identity` estão com versão **exata** (colchetes) no `.csproj` e não recebem correções automaticamente; atualizá-los **juntos** para o patch atual antes da revisão de segurança (Etapa 9).
-- Ferramenta `dotnet-ef` 10.0.14, instalada globalmente (D-013).
-- NUnit 5.0.0 no projeto de testes.
-
-## Configuração
-
-- **String de conexão:** chave `ConnectionStrings:Default`, fora de qualquer arquivo versionado. Em desenvolvimento, pode vir do User Secrets ou de variável de ambiente (`ConnectionStrings__Default`); o meio usado hoje na máquina do responsável não está registrado (revisão do D-012). Produção: Etapa 10.
-- **Administrador inicial:** chaves `Bootstrap:AdminUserName` e `Bootstrap:AdminPassword`, lidas via `IConfiguration`. Em desenvolvimento, User Secrets (o `UserSecretsId` está ativo no `CondoPackages.Web.csproj`); em produção, variáveis de ambiente (`Bootstrap__AdminUserName`, `Bootstrap__AdminPassword`), removidas após o primeiro acesso. Nunca em `appsettings*.json`.
-- O User Secrets só é carregado no ambiente `Development`.
+- **.NET 11 SDK**; pacotes em `11.0.0` (`Npgsql.EntityFrameworkCore.PostgreSQL`, `Microsoft.EntityFrameworkCore.Design`,
+  `Microsoft.AspNetCore.Identity.EntityFrameworkCore`, `EFCore.NamingConventions`); `dotnet-ef` 11.0.0 global (D-013).
+  Testes: NUnit 5.0.0, NUnit3TestAdapter 6.3.1, `Microsoft.NET.Test.Sdk` 18.12.0.
+- **Segredos:** `ConnectionStrings:Default`, `Bootstrap:AdminUserName` e `Bootstrap:AdminPassword` em User Secrets no
+  desenvolvimento (só carregados em `Development`) e em variáveis de ambiente em produção; nunca em `appsettings*.json`.
+- **Banco de desenvolvimento:** PostgreSQL 18.6 em Docker, banco `condopackages_dev`, usuário `postgres` (só desenvolvimento).
+- **Interface:** Bootstrap do template com o tema `flatly.min.css` (ainda sem registro no `DECISIONS.md`) e jQuery para
+  validação e bloqueio de duplo envio.
+- **Testes** (31 execuções em 06/12/2026): `DeliveryTransitionsTests`, `AuditEventsTest`, `TemporaryPasswordGeneratorTests`,
+  `RolesTests`, `UserStatusExtensionsTests`, `LastAdministratorRuleTests`. Só lógica pura; sem testes de integração (D-028).
 
 ## Pontos de atenção conhecidos
 
-- O bootstrap consulta os papéis na inicialização: num banco sem as migrações aplicadas, a aplicação não sobe. Roda também em qualquer inicialização do host, inclusive em testes de integração.
-- Sem política global de autorização nem `AutoValidateAntiforgeryToken`: avaliar na Etapa 9.
-- Em produção, o cookie exige HTTPS; a hospedagem atrás de proxy (Render) precisará de forwarded headers (Etapa 10).
+- **Tipos de resultado no lugar errado:** 10 tipos (`ChangeRoleOutcome`, `UserNotFound`, `CannotActOnOwnAccount`,
+  `LastFunctionalAdmin`, `AlreadyDeactivated`, `NotDeactivated`, `UserDeactivated`, `UserReactivated`, `UserRoleChanged`,
+  `RoleUnchanged`) estão em `Models/Users` e o resto da família em `Services/Users`, com dependência circular entre os
+  namespaces. A mudança planejada é movê-los (commit próprio, depois do 8.7c).
+- Sem política global de autorização nem `AutoValidateAntiforgeryToken` (Etapa 9).
+- O bootstrap consulta os papéis na inicialização: sem migrações aplicadas, a aplicação não sobe.
+- A atomicidade da auditoria não tem teste automatizado (declinado, D-028).
+- Em produção, o cookie exige HTTPS; atrás do proxy do Render serão necessários forwarded headers (Etapa 10), o banco de
+  fusos (`tzdata`) para o `CondominiumTime` e a confirmação do suporte ao .NET 11.
+- Existem arquivos que parecem lixo e estão para conferência: `Views/Account/Login.cshtml.cs`, `Views/Users/Created.cshtml.cs`
+  e `Views/Shared/_Layout.cshtml.css`.
 
-## Proposta para as próximas etapas (ainda NÃO implementado)
+## Ainda NÃO implementado (propostas)
 
-- **Etapa 4:** campos adiados de `Package`, formulário de cadastro e associação ao usuário autenticado (`ReceivedByUserId`, `string`, relacionado a `ApplicationUser`), com `[Authorize(Roles = Roles.OperatorOrAdmin)]`.
-- **Etapa 7:** entidade `AuditEvent`. Se o `OnModelCreating` crescer, migrar a configuração para classes `IEntityTypeConfiguration<T>` (gatilho registrado na D-010).
-- **Etapa 8:** gerenciamento de usuários (criar, ativar/desativar, restringir papéis); `AddDefaultTokenProviders()` se houver tokens.
-- Criar projetos adicionais somente com benefício claro; o plano é manter dois projetos.
+Redefinição de senha pelo `Admin` (8.7c); testes do 8.8; relatório mensal `.xlsx` (D-027); módulo de chaves das áreas
+comuns; `TimeProvider` injetado e `DeliveryService` (D-026, não aprovados); implantação no Render (Etapa 10).
