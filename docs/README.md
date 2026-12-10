@@ -4,8 +4,8 @@ Sistema web simples para substituir o caderno físico de encomendas da portaria 
 administradores registram as encomendas recebidas, consultam, marcam como entregues e mantêm um histórico de auditoria.
 O foco é **exclusivamente o controle de encomendas**.
 
-> **Estado atual (10/12/2026):** em desenvolvimento. Etapas 1 a 7 concluídas; Etapa 8 (gerenciamento de usuários) com
-> todos os passos entregues, aguardando confirmação. Ainda **não há implantação**: não use com dados reais de moradores. Detalhes em
+> **Estado atual (10/12/2026):** em desenvolvimento. Etapas 1 a 8 concluídas; a próxima é a Etapa 9 (revisão de
+> segurança e testes). Ainda **não há implantação**: não use com dados reais de moradores. Detalhes em
 > [`docs/PROGRESS.md`](docs/PROGRESS.md) e [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
 ## O que já funciona

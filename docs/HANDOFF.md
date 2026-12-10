@@ -1,8 +1,7 @@
 # Handoff — retomada em nova conversa
 
-_Última atualização: 10/12/2026._ Etapas 1 a 7 concluídas. **Etapa 8: 8.1 a 8.8 entregues, aguardando a confirmação do
-responsável** (critérios no `checkpoints/STEP-08.md`, seção 7). Depois dela vem a **Etapa 9** (revisão de segurança e
-testes). Pilha **.NET 11 / EF Core 11**. Último `dotnet test` com saída colada: **31 de 31** (06/12/2026); o 8.7 e o 8.8 não
+_Última atualização: 10/12/2026._ **Etapas 1 a 8 concluídas** (a 8 em 10/12/2026, com a ressalva do `LastFunctionalAdmin`; ver
+`checkpoints/STEP-08.md`). **A próxima é a Etapa 9** (revisão de segurança e testes), começando pelo 9.1. Pilha **.NET 11 / EF Core 11**. Último `dotnet test` com saída colada: **31 de 31** (06/12/2026); o 8.7 e o 8.8 não
 acrescentaram testes.
 
 > **Nomes de código (D-023):** `Package` virou `Delivery` em 09/11/2026 (tabela `deliveries`, enum `DeliveryStatus`). O
@@ -126,14 +125,11 @@ lembrar: a reorganização de pastas pelo Copilot tem **nove travas** registrada
 
 ## 8. Próxima tarefa concreta
 
-1. **Confirmar a Etapa 8**, se ainda não tiver sido confirmada: critérios no `STEP-08.md`, seção 7 (ressalva: o
-   `LastFunctionalAdmin` não foi exercitado na prática). Só depois marcar "Concluída" no `ROADMAP.md`, no `PROGRESS.md`, no
-   `STEP-08.md` e neste arquivo.
-2. **Etapa 9 — Revisão de segurança e testes, passo 9.1 (decisões; nada de implementar antes da aprovação).** Pontos já
-   levantados: política global de autorização e `AutoValidateAntiforgeryToken`; reabrir ou não os testes de integração
-   (D-028) para autorização e atomicidade da auditoria; os testes de ViewModel adiados (D-021); a chave de idempotência do
-   `Create`; o CSS duplicado do `_Layout.cshtml`; a página `Privacy` do template; o bloqueio por tentativas e o logout, nunca
-   exercitados isoladamente. A Etapa 8B (D-027) continua proposta não aprovada.
+**Etapa 9 — Revisão de segurança e testes, passo 9.1 (decisões; nada de implementar antes da aprovação).** Pontos já
+levantados: política global de autorização e `AutoValidateAntiforgeryToken`; reabrir ou não os testes de integração
+(D-028) para autorização e atomicidade da auditoria; os testes de ViewModel adiados (D-021); a chave de idempotência do
+`Create`; o CSS duplicado do `_Layout.cshtml`; a página `Privacy` do template; o bloqueio por tentativas e o logout, nunca
+exercitados isoladamente. A Etapa 8B (D-027) continua proposta não aprovada.
 
 ## 9. Como continuar em uma conversa nova
 
@@ -144,7 +140,7 @@ lembrar: a reorganização de pastas pelo Copilot tem **nove travas** registrada
    15 `Services/Users/UserAdministrationService.cs`, 16 `Views/Shared/_Layout.cshtml`, 17 `wwwroot/js/site.js`, 18 o `.csproj`
    do projeto Web, 19 o `.csproj` do projeto de testes e 20 `CondoPackages.Tests/DeliveryTransitionsTests.cs`. Se o
    assistente pedir mais (por exemplo `appsettings.json`, `Delivery.cs`, views de formulário), colar como bloco de código.
-2. **Mensagem sugerida** (se a Etapa 8 ainda não tiver sido confirmada, troque a primeira frase): "Leia o PROMPT.md e o
+2. **Mensagem sugerida:** "Leia o PROMPT.md e o
    HANDOFF.md. As Etapas 1 a 8 estão concluídas. Siga a seção 8 do HANDOFF e o PROGRESS.md (Próxima ação): comece pela
    Etapa 9, passo 9.1 (decisões), sem implementar antes da minha aprovação. Destaque as contradições entre os documentos e o
    código e avance em passos pequenos, parando ao final de cada um para minha confirmação. O D-026 (fora da parte da Etapa 8)

@@ -160,6 +160,7 @@ Estados: **Fixada** (aprovada pelo responsável) · **Proposta** (não aprovada,
       aparecer em log, ou um modelo com senha novo ou alterado.
     - **Tipos de resultado em `Models/Users`:** a mudança para `Services/Users` sai da Etapa 8 e entra na reorganização de
       pastas pós-MVP.
+    - **Etapa 8 confirmada** pelo responsável em 10/12/2026, com a ressalva do `LastFunctionalAdmin` (recusa na prática não exercitada).
 - **D-026 — Services com gatilho concreto e relógio injetado (Proposta).** Só foi aprovada a parte da Etapa 8
   (`UserAdministrationService`, via D-029). Continuam **não aprovados**: o `TimeProvider` injetado, o `DeliveryService` e a
   extração da duplicação entre `Deliver` e `Cancel`. Gatilho para reabrir: a auditoria ou outra regra tornar a duplicação

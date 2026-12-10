@@ -17,11 +17,13 @@ _Última atualização: 10/12/2026_
   `checkpoints/STEP-06.md`).
 - **Etapa 7 — Auditoria** (confirmada em 28/11/2026, em grande parte por relato, **com a ressalva do critério 2**; ver
   `checkpoints/STEP-07.md`).
+- **Etapa 8 — Gerenciamento de usuários** (confirmada em 10/12/2026, em grande parte por relato, **com a ressalva do `LastFunctionalAdmin`**;
+  ver `checkpoints/STEP-08.md`).
 
 ## Etapa atual
 
-**Etapa 8 — Gerenciamento de usuários: em andamento** (**8.1 a 8.8 entregues**; aguarda a confirmação do responsável, pelo
-`checkpoints/STEP-08.md`). Decisões no **D-029** (Fixada em 29/11/2026; registros do 8.5 e do 8.6 em 06/12/2026; escolhas do 8.7
+**Etapa 9 — Revisão de segurança e testes: próxima**, começando pelo 9.1 (decisões, sem implementar antes da aprovação).
+A **Etapa 8** foi confirmada pelo responsável em 10/12/2026 ("Confirmo"), com a ressalva do `LastFunctionalAdmin` (`checkpoints/STEP-08.md`). Decisões no **D-029** (Fixada em 29/11/2026; registros do 8.5 e do 8.6 em 06/12/2026; escolhas do 8.7
 em 08/12/2026; fechamento do 8.7 em 09/12/2026). A Etapa 7 foi confirmada em 28/11/2026, com a ressalva do critério 2.
 `dotnet test` de 06/12/2026: **31 de 31** (saída colada); o 8.7 e o 8.8 não acrescentaram testes. O projeto está em
 **.NET 11 / EF Core 11** (revisão do D-002).
@@ -50,7 +52,7 @@ em 08/12/2026; fechamento do 8.7 em 09/12/2026). A Etapa 7 foi confirmada em 28/
 | 8.7d Roteiro de ponta a ponta (troca forçada, troca, sessão derrubada em até ~1 minuto, recusa da própria conta) e documentos | Roteiro fornecido | Roteiro **por relato** ("Deu bom"), sem detalhe por passo e sem SQL da segunda redefinição. Documentos atualizados em 09/12/2026 |
 | 8.8a Testes: análise do 8.7 (D-029, item 9) | Sim (10/12/2026) | Sem lógica pura nova que justifique teste. O teste dos `ToString` com senha foi **proposto e recusado** pelo responsável (não gostou do formato, coleção de `object` com `yield`, e preferiu avançar); o filtro ficou sem teste (exigiria montar o contexto do MVC). Continuam 31 execuções. **`grep` colado:** a guarda `Should_Throw_When_DeliveryHasNoId` está no `DeliveryTransitionsTests` |
 | 8.8b `checkpoints/STEP-08.md` (novo) e `ARCHITECTURE.md` (refeito, Etapas 1 a 8) | Sim (10/12/2026) | A salvar pelo responsável; seguiu com "Continuar", sem objeções. Inferência a conferir: o `ResetPasswordConfirmationViewModel` em `Models/Users` |
-| 8.8c `ROADMAP.md`, `README.md`, `PROGRESS.md`, `DECISIONS.md`, `HANDOFF.md` | Sim (10/12/2026) | A salvar pelo responsável. **A Etapa 8 aguarda a confirmação** (`STEP-08.md`, seção 7) |
+| 8.8c `ROADMAP.md`, `README.md`, `PROGRESS.md`, `DECISIONS.md`, `HANDOFF.md` | Sim (10/12/2026) | A salvar pelo responsável. **Etapa 8 confirmada em 10/12/2026** ("Confirmo"), com a ressalva do `LastFunctionalAdmin` |
 
 ## Etapa 7 — situação dos itens
 
@@ -386,9 +388,7 @@ Caminhos relativos à raiz do repositório.
    `PROGRESS.md`, `DECISIONS.md` e `HANDOFF.md` (substituídos). Mensagens sugeridas:
    - `docs: registrar o checkpoint da Etapa 8 e atualizar a arquitetura (Etapas 1 a 8)`
    - `docs: fechar o passo 8.8 (roadmap, readme, progresso, decisões e handoff)`
-2. **Confirmar (ou não) a conclusão da Etapa 8** pelo `STEP-08.md`, seção 7 (ressalva: o `LastFunctionalAdmin` não foi
-   exercitado na prática). Só depois o assistente marca "Concluída" no `ROADMAP.md`, `PROGRESS.md`, `STEP-08.md` e
-   `HANDOFF.md`.
+2. ~~Confirmar a conclusão da Etapa 8~~ **Feito em 10/12/2026** ("Confirmo"), com a ressalva do `LastFunctionalAdmin`.
 3. **Etapa 9 — Revisão de segurança e testes**, começando pelo 9.1 (decisões), sem implementar antes da aprovação.
 4. Pendências herdadas: salvar o `PROMPT.md` em `docs/PROMPT.md` (se ainda não); conferir com `git diff` que a edição
    temporária da prova de falha do 8.4d foi desfeita; conferir `CondoPackages.Tests/TestResults/` no `.gitignore`; na

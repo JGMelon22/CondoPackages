@@ -1,6 +1,6 @@
 # Checkpoint — Etapa 8: Gerenciamento de usuários
 
-_Período: 29/11/2026 a 10/12/2026 · Estado: **aguardando a confirmação do responsável**._
+_Período: 29/11/2026 a 10/12/2026 · Estado: **concluída, com a ressalva do `LastFunctionalAdmin`** (confirmada pelo responsável em 10/12/2026)._
 
 > A maior parte da validação foi **por relato** do responsável. Ficam indicadas as saídas coladas na conversa (script da
 > migração, `dotnet test`, `SELECT`s, capturas de tela) e o que não foi executado.
@@ -118,7 +118,7 @@ senha" no menu, `AuditEventsTest`, e os documentos em `docs/`.
 | Autorização validada no servidor | Atendido: `[Authorize(Roles = Roles.Admin)]` no `UsersController`; `porteiro1` recebeu acesso negado (por relato) |
 | Ações administrativas auditadas na mesma transação | Atendido no desenho; falha forçada provada só no `CreateAsync` (por relato) |
 
-**Estado: aguardando a confirmação do responsável.**
+**Estado: concluída, com a ressalva do critério 4 (confirmada pelo responsável em 10/12/2026).**
 
 ## 8. Próxima etapa sugerida
 
