@@ -1,9 +1,9 @@
 # Handoff — retomada em nova conversa
 
-_Última atualização: 09/12/2026._ Etapas 1 a 7 concluídas. **Etapa 8 em andamento:** 8.1 a 8.7d concluídos (o 8.7 inteiro
-foi validado de ponta a ponta **por relato** em 09/12/2026); **o próximo é o 8.8** (testes e fechamento da etapa, com o
-`STEP-08.md`). Pilha **.NET 11 / EF Core 11**. Último `dotnet test` com saída colada: **31 de 31** (06/12/2026); o 8.7 não
-acrescentou testes.
+_Última atualização: 10/12/2026._ Etapas 1 a 7 concluídas. **Etapa 8: 8.1 a 8.8 entregues, aguardando a confirmação do
+responsável** (critérios no `checkpoints/STEP-08.md`, seção 7). Depois dela vem a **Etapa 9** (revisão de segurança e
+testes). Pilha **.NET 11 / EF Core 11**. Último `dotnet test` com saída colada: **31 de 31** (06/12/2026); o 8.7 e o 8.8 não
+acrescentaram testes.
 
 > **Nomes de código (D-023):** `Package` virou `Delivery` em 09/11/2026 (tabela `deliveries`, enum `DeliveryStatus`). O
 > projeto e o banco continuam `CondoPackages`/`condopackages_dev`. Os checkpoints antigos mantêm os nomes da época.
@@ -47,8 +47,9 @@ encomendas.
 - Banco de desenvolvimento: PostgreSQL 18.6 em Docker (`localhost:5432`, `condopackages_dev`, usuário `postgres`, só
   desenvolvimento). 7 migrações aplicadas (até `AddMustChangePassword`); o 8.7 não criou migração. O banco foi recriado antes
   de 08/12/2026 (a auditoria recomeça no id 1). Detalhes de modelo e fluxo: `ARCHITECTURE.md`.
-- Testes (31 execuções): `DeliveryTransitionsTests`, `AuditEventsTest`, `TemporaryPasswordGeneratorTests`, `RolesTests`,
-  `UserStatusExtensionsTests`, `LastAdministratorRuleTests`. Só lógica pura.
+- Testes (31 execuções): `DeliveryTransitionsTests` (7, com a guarda `RequiredId`), `AuditEventsTest` (10),
+  `LastAdministratorRuleTests` (6), `UserStatusExtensionsTests` (5), `TemporaryPasswordGeneratorTests` (2), `RolesTests` (1).
+  Só lógica pura; os `ToString` com senha não têm teste (proposto e recusado em 10/12/2026).
 
 ## 4. Convenções e lições que valem no dia a dia
 
@@ -60,7 +61,8 @@ encomendas.
   conhecem o vocabulário próprio. Transação explícita onde há mais de um `SaveChanges`; **uma variável `nowUtc` por operação**.
 - **Um modelo por direção:** ViewModel de entrada (request) só com o que a pessoa digita; modelo de saída (response) separado
   e nunca parâmetro de action. Um `record` imprime todas as propriedades no `ToString`: **sobrescrever** em todo modelo que
-  tenha senha (`UserCreated`, `UserCreatedViewModel`, `LoginViewModel`, `ChangePasswordViewModel`).
+  tenha senha (`UserCreated`, `UserCreatedViewModel`, `LoginViewModel`, `ChangePasswordViewModel`, `PasswordReset`,
+  `PasswordResetViewModel`).
 - **Senha temporária:** só aparece na resposta do POST que a cria, sem redirecionar, sem `TempData` e com `[ResponseCache(NoStore
   = true, Location = ResponseCacheLocation.None)]` (que só escreve cabeçalhos). Vale também para a redefinição pelo `Admin` (8.7c); F5 nessa página reenvia o POST e gera
   outra senha (a tela avisa).
@@ -119,36 +121,35 @@ nenhuma conta real antes do 8.7 (D-029; condição cumprida em 09/12/2026). **D-
 ## 7. Pendências
 
 Em `PROGRESS.md` (higiene do código, documentação, testes e segurança, implantação, riscos aceitos). Mais antigo e útil
-lembrar: a reorganização de pastas pelo Copilot tem **nove travas** registradas no `DECISIONS.md`.
+lembrar: a reorganização de pastas pelo Copilot tem **nove travas** registradas no `DECISIONS.md` e será feita num refactor
+**depois do MVP** (inclui mover os 10 tipos de resultado de `Models/Users` para `Services/Users`).
 
-## 8. Próxima tarefa concreta: 8.8 — testes e fechamento da Etapa 8
+## 8. Próxima tarefa concreta
 
-- **Testes:** o assistente confere se o 8.7 criou lógica pura que mereça teste (D-029, item 9) e propõe; sem lógica pura
-  nova, nenhum teste novo. Integração segue declinada (D-028).
-- **Fechamento:** `STEP-08.md` (curto, nos moldes do `STEP-07.md`), `ARCHITECTURE.md` refeito para as Etapas 1 a 8 (conferir o
-  do disco: o enviado em 29/11/2026 era a versão antiga), `ROADMAP.md` e `README.md`; atualizar `PROGRESS.md`, `DECISIONS.md` e
-  este arquivo. **Só marcar a Etapa 8 como concluída depois da minha confirmação.**
-- **Para tratar no fechamento:** o código do filtro do 8.7b nunca foi visto pelo assistente (anexar, para o `ARCHITECTURE.md`);
-  o administrador do bootstrap sem troca forçada (Etapa 10); `UpdateSecurityStampAsync` possivelmente redundante na
-  redefinição; mover para `Services/Users` os tipos de resultado que ainda estão em `Models.Users` (em passo próprio, com as
-  nove travas) e limpar as linhas em branco de `UserNotFound.cs` e `UnexpectedFailure.cs`.
+1. **Confirmar a Etapa 8**, se ainda não tiver sido confirmada: critérios no `STEP-08.md`, seção 7 (ressalva: o
+   `LastFunctionalAdmin` não foi exercitado na prática). Só depois marcar "Concluída" no `ROADMAP.md`, no `PROGRESS.md`, no
+   `STEP-08.md` e neste arquivo.
+2. **Etapa 9 — Revisão de segurança e testes, passo 9.1 (decisões; nada de implementar antes da aprovação).** Pontos já
+   levantados: política global de autorização e `AutoValidateAntiforgeryToken`; reabrir ou não os testes de integração
+   (D-028) para autorização e atomicidade da auditoria; os testes de ViewModel adiados (D-021); a chave de idempotência do
+   `Create`; o CSS duplicado do `_Layout.cshtml`; a página `Privacy` do template; o bloqueio por tentativas e o logout, nunca
+   exercitados isoladamente. A Etapa 8B (D-027) continua proposta não aprovada.
 
 ## 9. Como continuar em uma conversa nova
 
-1. **Anexar (limite de 20)**, versões **atuais do disco** (os documentos, de 09/12/2026): 1 `PROMPT.md`, 2 `HANDOFF.md`,
-   3 `DECISIONS.md`, 4 `PROGRESS.md`, 5 `ROADMAP.md`, 6 `ARCHITECTURE.md`, 7 `checkpoints/STEP-07.md` (modelo do
-   `STEP-08.md`), 8 `README.md`, 9 `Program.cs`, 10 `Controllers/UsersController.cs`, 11 `Controllers/AccountController.cs`,
-   12 `Services/Users/UserAdministrationService.cs`, 13 `Data/IdentityBootstrap.cs`, 14 o arquivo do filtro da troca forçada
-   (8.7b; o caminho está no `Program.cs`), 15 o `.csproj` do projeto de testes e, de `CondoPackages.Tests/`, 16
-   `TemporaryPasswordGeneratorTests.cs`, 17 `RolesTests.cs`, 18 `UserStatusExtensionsTests.cs`, 19
-   `LastAdministratorRuleTests.cs` e 20 `AuditEventsTest.cs`. Se o assistente pedir mais (por exemplo
-   `DeliveryTransitionsTests.cs`, `_Layout.cshtml`), colar como bloco de código.
-2. **Mensagem sugerida:** "Leia o PROMPT.md e o HANDOFF.md. As Etapas 1 a 7 estão concluídas e a Etapa 8 está em andamento
-   (8.1 a 8.7d aplicados e validados por relato em 09/12/2026). Siga a seção 8 e o PROGRESS.md (Próxima ação): comece pelo
-   8.8 (testes e fechamento da etapa, `STEP-08.md`). Destaque as contradições entre os documentos e o código e avance em
-   passos pequenos, parando ao final de cada um para minha confirmação. O D-026 (fora da parte da Etapa 8) e o D-027 são
-   propostas não aprovadas: não os implemente. Sempre que precisar de arquivos meus, diga explicitamente quais anexar
-   (limite de 20) e quais devo colar como bloco de código."
+1. **Anexar (limite de 20)**, versões **atuais do disco**: 1 `PROMPT.md`, 2 `HANDOFF.md`, 3 `DECISIONS.md`, 4 `PROGRESS.md`,
+   5 `ROADMAP.md`, 6 `ARCHITECTURE.md`, 7 `checkpoints/STEP-08.md`, 8 `Program.cs`, 9 `Controllers/HomeController.cs`,
+   10 `Controllers/AccountController.cs`, 11 `Controllers/DeliveriesController.cs`, 12 `Controllers/AuditController.cs`,
+   13 `Controllers/UsersController.cs`, 14 `Filters/RequirePasswordChangeFilter.cs`,
+   15 `Services/Users/UserAdministrationService.cs`, 16 `Views/Shared/_Layout.cshtml`, 17 `wwwroot/js/site.js`, 18 o `.csproj`
+   do projeto Web, 19 o `.csproj` do projeto de testes e 20 `CondoPackages.Tests/DeliveryTransitionsTests.cs`. Se o
+   assistente pedir mais (por exemplo `appsettings.json`, `Delivery.cs`, views de formulário), colar como bloco de código.
+2. **Mensagem sugerida** (se a Etapa 8 ainda não tiver sido confirmada, troque a primeira frase): "Leia o PROMPT.md e o
+   HANDOFF.md. As Etapas 1 a 8 estão concluídas. Siga a seção 8 do HANDOFF e o PROGRESS.md (Próxima ação): comece pela
+   Etapa 9, passo 9.1 (decisões), sem implementar antes da minha aprovação. Destaque as contradições entre os documentos e o
+   código e avance em passos pequenos, parando ao final de cada um para minha confirmação. O D-026 (fora da parte da Etapa 8)
+   e o D-027 são propostas não aprovadas: não os implemente. Sempre que precisar de arquivos meus, diga explicitamente quais
+   anexar (limite de 20) e quais devo colar como bloco de código."
 3. **Regra combinada:** em toda retomada, e nos pedidos de arquivos durante a conversa, o assistente diz explicitamente (a) o
    texto a colar na primeira mensagem, (b) a lista numerada de anexos (até 20) e (c) o que colar como bloco de código quando
    passar de 20.

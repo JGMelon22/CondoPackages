@@ -1,6 +1,6 @@
 # Registro de decisões
 
-_Última atualização: 09/12/2026._ Este arquivo guarda o **resumo vigente** de cada decisão. O texto integral (contexto,
+_Última atualização: 10/12/2026._ Este arquivo guarda o **resumo vigente** de cada decisão. O texto integral (contexto,
 alternativas rejeitadas, registros por passo e lições) está em `docs/archive/DECISIONS-completo-ate-8.7b.md`; o histórico de
 mudanças continua no Git. Mudanças de decisão são acrescentadas aqui sem apagar o que valia antes.
 
@@ -44,7 +44,8 @@ Estados: **Fixada** (aprovada pelo responsável) · **Proposta** (não aprovada,
   redefinição de senha é feita por um administrador.
 - **D-019 — Papéis e bootstrap.** `Admin` e `Operator`; autorização por **papéis** (não claims); `Admin` não recebe também
   `Operator`; o primeiro administrador nasce por configuração externa, **só se não houver nenhum `Admin`**. Correção de
-  23/11/2026: o `if` após `AddToRoleAsync` testava o resultado errado (`roleResult`); corrigida e commitada.
+  23/11/2026: o `if` após `AddToRoleAsync` testava o resultado errado (`createResult` em vez de `roleResult`); corrigida e
+  commitada (redação corrigida em 10/12/2026).
 
 ## Encomendas
 
@@ -151,6 +152,14 @@ Estados: **Fixada** (aprovada pelo responsável) · **Proposta** (não aprovada,
       - **Observação:** `ChangeOwnPasswordAsync` grava a senha e depois a flag em duas operações sem transação; se a
         segunda falhar, a senha já mudou e a flag continua ligada (direção segura: a pessoa troca de novo).
       - A condição "nenhuma conta real antes do 8.7" foi **cumprida** em 09/12/2026 (por relato).
+  - **Fechamento da Etapa 8 (10/12/2026):**
+    - **Testes do 8.8:** o 8.7 não criou lógica pura que justificasse teste. O teste dos `ToString` que escondem a senha foi
+      proposto e **recusado** pelo responsável; o filtro da troca forçada não ganhou teste (exigiria montar o contexto do
+      MVC; uma regressão aparece como laço de redirecionamento no primeiro login).
+    - **Risco aceito:** nenhum teste protege os `ToString` dos seis modelos com senha. Gatilho para reabrir: uma senha
+      aparecer em log, ou um modelo com senha novo ou alterado.
+    - **Tipos de resultado em `Models/Users`:** a mudança para `Services/Users` sai da Etapa 8 e entra na reorganização de
+      pastas pós-MVP.
 - **D-026 — Services com gatilho concreto e relógio injetado (Proposta).** Só foi aprovada a parte da Etapa 8
   (`UserAdministrationService`, via D-029). Continuam **não aprovados**: o `TimeProvider` injetado, o `DeliveryService` e a
   extração da duplicação entre `Deliver` e `Cancel`. Gatilho para reabrir: a auditoria ou outra regra tornar a duplicação
@@ -170,7 +179,7 @@ Estados: **Fixada** (aprovada pelo responsável) · **Proposta** (não aprovada,
 - **Chave de idempotência do `Create`:** adiada; só se aparecer duplicidade real (Etapa 9).
 - **Módulo de chaves das áreas comuns (08/12/2026):** proposta futura, fora do escopo; exige aprovação explícita.
 - **Reorganização de pastas (intenção do responsável, 29/11/2026; ainda não decidida):** sem mudança de comportamento, em
-  ramo e PR próprios. Nove travas que ela **não pode violar**:
+  ramo e PR próprios. **Momento definido em 10/12/2026: num refactor depois do MVP** (o desenho continua não decidido). Nove travas que ela **não pode violar**:
   1. Valores gravados como texto não podem ser renomeados: `AuditAction`, `DeliveryStatus` e as constantes de
      `AuditEntityTypes` (`"Delivery"`, `"User"`).
   2. Nomes de tabelas, colunas e constraints não mudam.
@@ -186,4 +195,4 @@ Estados: **Fixada** (aprovada pelo responsável) · **Proposta** (não aprovada,
   9. Verificação mínima ao final: `dotnet build` verde, `dotnet test` com todos os testes passando, `has-pending-model-changes`
      sem mudanças e um login real do administrador.
   - O mover dos 10 tipos de resultado para `Services/Users` (ver `PROGRESS.md`) é uma pequena instância disso e segue as
-    mesmas travas.
+    mesmas travas; desde 10/12/2026 entra nesse refactor, junto com a limpeza de `UserNotFound.cs` e `UnexpectedFailure.cs`.

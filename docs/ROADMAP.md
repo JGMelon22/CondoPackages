@@ -3,7 +3,7 @@
 Legenda de estado: `Pendente` · `Em andamento` · `Concluída` · `Proposta`.
 Uma etapa só vira `Concluída` depois que o responsável confirmar que os critérios foram atendidos.
 
-_Última atualização: 08/12/2026 (Etapa 8 em andamento: 8.1 a 8.7b; próximo 8.7c)._
+_Última atualização: 10/12/2026 (Etapa 8: 8.1 a 8.8 entregues; aguarda a confirmação do responsável)._
 Pilha: **.NET 11 (STS) e EF Core 11** (D-002 revisado em 23/11/2026). O estado fino de cada passo está no `PROGRESS.md`.
 
 ## Visão geral
@@ -17,12 +17,13 @@ Pilha: **.NET 11 (STS) e EF Core 11** (D-002 revisado em 23/11/2026). O estado f
 | 5 | Listagem, pesquisa e filtros | **Concluída** (12/11/2026) | Listagem paginada no banco, com busca por apartamento e destinatário, filtros por status e período |
 | 6 | Entrega e cancelamento | **Concluída** (23/11/2026) | Transições válidas, retirada identificada, justificativa no cancelamento, proteção contra duplo envio |
 | 7 | Auditoria | **Concluída** (28/11/2026, com a ressalva do critério 2) | Eventos gravados na mesma transação; consulta só para `Admin` |
-| 8 | Gerenciamento de usuários | **Em andamento** (8.1 a 8.7b) | Administração funciona e é protegida por autorização no servidor |
+| 8 | Gerenciamento de usuários | **Em andamento** (8.1 a 8.8 entregues; aguarda confirmação) | Administração funciona e é protegida por autorização no servidor |
 | 8B | Relatório mensal de entregas (`.xlsx`) | **Proposta**, não aprovada (D-027) | O `Admin` baixa o `.xlsx` de um mês, sem `Description`, sem fórmula injetada |
 | 9 | Revisão de segurança e testes | Pendente | Riscos e limitações identificados; testes relevantes executados |
 | 10 | Preparação e implantação (Render) | Pendente | Procedimento documentado; custos, limites, riscos e recuperação compreendidos |
 
-Os checkpoints das Etapas 1 a 7 estão em `docs/checkpoints/STEP-01.md` a `STEP-07.md`. As Etapas 5, 6 e 7 foram
+Os checkpoints das Etapas 1 a 7 estão em `docs/checkpoints/STEP-01.md` a `STEP-07.md`; o da Etapa 8 (`STEP-08.md`) já
+existe e aguarda a confirmação. As Etapas 5, 6 e 7 foram
 confirmadas em grande parte por relato; a ressalva da 7 é que a falha da auditoria sem gravação parcial só foi provada no
 `Create`, por relato, e não tem teste automatizado.
 
@@ -40,12 +41,14 @@ auditoria na mesma transação; `UserAdministrationService` concreto, sem interf
 | 8.5a a 8.5d | Desativar e reativar, regra do último `Admin`, cookie revalidado a cada 1 minuto | Concluídos |
 | 8.6a a 8.6c | Trocar papel | Concluídos |
 | 8.7a | Alterar a própria senha | Concluído (por relato, 08/12/2026) |
-| 8.7b | Troca forçada da senha temporária (filtro global) | Aplicado (por relato, 08/12/2026) |
-| 8.7c | Redefinição de senha pelo `Admin` | **Próximo** |
-| 8.7d | Roteiro manual de ponta a ponta e documentos | Pendente |
-| 8.8 | Testes, `STEP-08.md` e `ARCHITECTURE.md` atualizado | Pendente |
+| 8.7b | Troca forçada da senha temporária (filtro global) | Concluído (por relato, 08/12/2026; código conferido em 10/12) |
+| 8.7c | Redefinição de senha pelo `Admin` | Concluído (por relato, 09/12/2026; evento conferido por SQL) |
+| 8.7d | Roteiro manual de ponta a ponta e documentos | Concluído (por relato, 09/12/2026) |
+| 8.8 | Testes, `STEP-08.md` e `ARCHITECTURE.md` atualizado | Entregue (10/12/2026): nenhum teste novo; documentos a salvar |
 
-**Aviso:** nenhuma conta real antes de o 8.7 estar validado de ponta a ponta (a troca forçada só passa a valer nele).
+**Contas reais:** a condição "nenhuma conta real antes do 8.7 validado" foi cumprida em 09/12/2026 (por relato); criar
+contas reais é decisão do responsável. Ressalva: o administrador do bootstrap não é obrigado a trocar a senha
+(procedimento na Etapa 10).
 
 ## Propostas futuras (nenhuma aprovada)
 
@@ -53,6 +56,8 @@ auditoria na mesma transação; `UserAdministrationService` concreto, sem interf
   mês (recebidas, entregues ou com movimento), quem exporta, colunas e se incluem o funcionário.
 - **Módulo de chaves das áreas comuns** (08/12/2026): fora do escopo atual; exige aprovação explícita de mudança de
   escopo. Só depois do deploy do MVP; o responsável passa as regras quando chegar a hora.
+- **Reorganização de pastas** (10/12/2026): refactor sem mudança de comportamento **depois do MVP**, com as nove travas
+  do `DECISIONS.md`; inclui mover os 10 tipos de resultado de `Models/Users` para `Services/Users`.
 
 ## Fora do escopo do MVP
 

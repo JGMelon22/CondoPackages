@@ -101,8 +101,8 @@ senha" no menu, `AuditEventsTest`, e os documentos em `docs/`.
 - **Administrador do bootstrap** sem troca forçada e senha de desenvolvimento compartilhada em conversa (Etapa 10).
 - `UpdateSecurityStampAsync` na redefinição talvez redundante (hipótese, não verificada; mantido).
 - `ChangeOwnPasswordAsync` grava a senha e a flag sem transação (direção segura) e não gera evento de auditoria (decidido).
-- Tipos de resultado em `Models/Users` que deveriam estar em `Services/Users`, linhas em branco de `UserNotFound.cs` e
-  `UnexpectedFailure.cs`: a decidir se entram no refactor pós-MVP.
+- Tipos de resultado em `Models/Users` que deveriam estar em `Services/Users` e linhas em branco de `UserNotFound.cs` e
+  `UnexpectedFailure.cs`: entram no refactor de pastas pós-MVP (10/12/2026).
 - O `_Layout.cshtml` carrega `bootstrap.min.css` e `flatly.min.css` (este depois do `site.css`); conferir na Etapa 9.
 - Pendências herdadas: `git diff` da edição temporária do 8.4d; página `Privacy` do template; conferir que
   `CondoPackages.Tests/TestResults/` está no `.gitignore`.

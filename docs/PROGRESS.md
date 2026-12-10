@@ -3,7 +3,7 @@
 Este arquivo registra o progresso **real**. Os itens "confirmados" foram **relatados pelo responsável** (sem a saída
 completa dos comandos colada na conversa), salvo quando indicado que a saída ou o conteúdo foi colado.
 
-_Última atualização: 09/12/2026_
+_Última atualização: 10/12/2026_
 
 ## Etapas concluídas e confirmadas
 
@@ -20,10 +20,10 @@ _Última atualização: 09/12/2026_
 
 ## Etapa atual
 
-**Etapa 8 — Gerenciamento de usuários: em andamento** (**8.1 a 8.7d concluídos**; próximo: **8.8**, testes e fechamento
-com o `STEP-08.md`). Decisões no **D-029** (Fixada em 29/11/2026; registros do 8.5 e do 8.6 em 06/12/2026; escolhas do 8.7
+**Etapa 8 — Gerenciamento de usuários: em andamento** (**8.1 a 8.8 entregues**; aguarda a confirmação do responsável, pelo
+`checkpoints/STEP-08.md`). Decisões no **D-029** (Fixada em 29/11/2026; registros do 8.5 e do 8.6 em 06/12/2026; escolhas do 8.7
 em 08/12/2026; fechamento do 8.7 em 09/12/2026). A Etapa 7 foi confirmada em 28/11/2026, com a ressalva do critério 2.
-`dotnet test` de 06/12/2026: **31 de 31** (saída colada); o 8.7 não acrescentou testes. O projeto está em
+`dotnet test` de 06/12/2026: **31 de 31** (saída colada); o 8.7 e o 8.8 não acrescentaram testes. O projeto está em
 **.NET 11 / EF Core 11** (revisão do D-002).
 
 ## Etapa 8 — situação dos itens
@@ -48,7 +48,9 @@ em 08/12/2026; fechamento do 8.7 em 09/12/2026). A Etapa 7 foi confirmada em 28/
 | 8.7b Troca forçada (filtro MVC global que consulta `MustChangePassword`) | Sim (08/12/2026) | Aplicado, **por relato**. Comportamento exercitado no roteiro do 8.7d (09/12/2026, **por relato**): a conta com a senha temporária cai na tela de troca, `/Deliveries` pela barra de endereço volta à troca, "Sair" funciona e, depois da troca, as páginas abrem. **O código do filtro não foi visto pelo assistente** (arquivo não anexado) |
 | 8.7c Redefinição pelo Admin: 8.7c-1 `ResetPasswordAsync`, `ResetPasswordOutcome`, `PasswordReset`; 8.7c-2 actions `ResetPassword` (GET e POST), `ResetPasswordConfirmationViewModel`, `PasswordResetViewModel`; 8.7c-3 views `ResetPassword` e `PasswordReset`, botão "Redefinir senha" no `Index`, texto do `Created` | Sim (09/12/2026) | `dotnet build` de cada parte **por relato** (sem saída colada); teste rápido de 5 passos **por relato**. **SQL colado:** evento 2 de `audit_events` = `UserPasswordReset`, 09/12/2026 22:23:36 UTC, `entity_id` do `porteiro1`, `old_values` e `new_values` vazios (o evento 1 é o `UserCreated` de 08/12/2026: o banco de desenvolvimento foi recriado antes) |
 | 8.7d Roteiro de ponta a ponta (troca forçada, troca, sessão derrubada em até ~1 minuto, recusa da própria conta) e documentos | Roteiro fornecido | Roteiro **por relato** ("Deu bom"), sem detalhe por passo e sem SQL da segunda redefinição. Documentos atualizados em 09/12/2026 |
-| 8.8 Testes e `STEP-08.md` (com o `ARCHITECTURE.md` refeito) | Pendente | Ver "Próxima ação" |
+| 8.8a Testes: análise do 8.7 (D-029, item 9) | Sim (10/12/2026) | Sem lógica pura nova que justifique teste. O teste dos `ToString` com senha foi **proposto e recusado** pelo responsável (não gostou do formato, coleção de `object` com `yield`, e preferiu avançar); o filtro ficou sem teste (exigiria montar o contexto do MVC). Continuam 31 execuções. **`grep` colado:** a guarda `Should_Throw_When_DeliveryHasNoId` está no `DeliveryTransitionsTests` |
+| 8.8b `checkpoints/STEP-08.md` (novo) e `ARCHITECTURE.md` (refeito, Etapas 1 a 8) | Sim (10/12/2026) | A salvar pelo responsável; seguiu com "Continuar", sem objeções. Inferência a conferir: o `ResetPasswordConfirmationViewModel` em `Models/Users` |
+| 8.8c `ROADMAP.md`, `README.md`, `PROGRESS.md`, `DECISIONS.md`, `HANDOFF.md` | Sim (10/12/2026) | A salvar pelo responsável. **A Etapa 8 aguarda a confirmação** (`STEP-08.md`, seção 7) |
 
 ## Etapa 7 — situação dos itens
 
@@ -238,8 +240,8 @@ Caminhos relativos à raiz do repositório.
 - **Etapa 8 (29/11/2026):**
   - **Divergências da retomada** (D-029): a página de auditoria não mostrava o usuário, o `Login` GET sem `return`,
     `AppDbContext` × D-010 (resolvida mantendo o registro manual) e `UseAuthentication()` ausente — **corrigidas no 8.2**.
-    **Em aberto:** o `ARCHITECTURE.md` enviado era a versão antiga (conferir no disco; será atualizado no fechamento da
-    etapa); o `AuditEventsTest.cs` enviado tinha 3 testes (o teste da guarda está em outra classe, a esclarecer).
+    **Resolvidas em 10/12/2026:** o `ARCHITECTURE.md` do disco era o de 08/12 (refeito no 8.8b) e o teste da guarda
+    (`Should_Throw_When_DeliveryHasNoId`) está no `DeliveryTransitionsTests` (linha 99, `grep` colado; 7 execuções na classe).
   - ~~**Nenhuma conta real antes do 8.7:** `MustChangePassword` é gravado, mas nada o aplica até lá.~~ **Condição cumprida
     em 09/12/2026 (por relato):** o filtro do 8.7b aplica a flag e o roteiro do 8.7d passou. Ressalvas nos riscos
     aceitos do 8.7, abaixo. A decisão de criar contas reais continua sendo do responsável.
@@ -270,18 +272,30 @@ Caminhos relativos à raiz do repositório.
       verificada**); mantido por ter sido aprovado no D-029.
     - **`ChangeOwnPasswordAsync`** grava a senha e depois a flag, sem transação: se a segunda gravação falhar, a senha já
       mudou e a flag continua ligada (direção segura: a pessoa troca de novo).
-    - **Filtro do 8.7b:** o assistente nunca viu o código, só o comportamento por relato.
+    - ~~**Filtro do 8.7b:** o assistente nunca viu o código, só o comportamento por relato.~~ **Resolvido em 10/12/2026:**
+      código anexado e conferido; bate com o `ARCHITECTURE.md`.
     - **Auditoria:** o evento da primeira redefinição foi confirmado por SQL; o da segunda (roteiro da sessão derrubada)
       não foi consultado. Sem teste automatizado do serviço (integração declinada).
   - **Divergências da retomada de 09/12/2026:** o `PROGRESS.md` estava atrasado em relação ao `HANDOFF.md` (corrigido neste
     fechamento); a lista de anexos do HANDOFF tinha 20 arquivos e chegaram 19, sem o `Program.cs`; o D-029 lista as escolhas
     A, B, C e E, sem a D.
-  - **Pendência estrutural (referida no `DECISIONS.md`):** mover para `Services/Users` os tipos de resultado que ainda estão
+  - **Divergências da retomada de 10/12/2026 (corrigidas no 8.8):** o `ROADMAP.md` (08/12) ainda dava o 8.7c como próximo;
+    o `ARCHITECTURE.md` não tinha a redefinição nem as dependências `NUnit.Analyzers` e `coverlet.collector`; a seção 4 do
+    `HANDOFF.md` não listava `PasswordReset` e `PasswordResetViewModel` entre os modelos com `ToString` próprio; o D-019
+    tinha a redação invertida (`createResult` × `roleResult`); chegaram 18 dos 20 anexos (o `README.md` e o filtro vieram
+    depois).
+  - **Achados de 10/12/2026 (não bloqueiam):** o `_Layout.cshtml` carrega `bootstrap.min.css` e `flatly.min.css` (este
+    depois do `site.css`; CSS duplicado se o tema for um Bootstrap completo, hipótese), conferir na Etapa 9; há um `.trx` em
+    `CondoPackages.Tests/TestResults/` com o caminho da pasta pessoal: conferir com `git check-ignore -v` que a pasta está
+    fora do Git (não informado).
+  - **Risco aceito (10/12/2026):** nenhum teste protege os `ToString` que escondem a senha (teste proposto e recusado).
+  - **Pendência estrutural (referida no `DECISIONS.md`; em 10/12/2026 passou para o refactor de pastas pós-MVP):** mover para `Services/Users` os tipos de resultado que ainda estão
     em `Models.Users` (ao menos `UserNotFound` e `CannotActOnOwnAccount`; conferir os demais), em passo próprio, respeitando
     as nove travas da reorganização. Junto, limpar as linhas em branco de `UserNotFound.cs` e `UnexpectedFailure.cs` e
     padronizar a declaração do `UnexpectedFailure` (os outros tipos usam `()`).
   - **Convenção (06/12/2026):** um tipo por arquivo, com o nome do arquivo igual ao do tipo.
   - **Reorganização futura de pastas (Copilot):** registrada nas "Decisões pendentes" do `DECISIONS.md`, com nove travas.
+    Momento definido em 10/12/2026: **depois do MVP**.
   - **Item 4 do D-029 revisto no 8.4b:** a desativação grava `UserLockout.DeactivatedUntil` (e não `MaxValue`), por causa da
     precisão de microssegundos do PostgreSQL (como o Npgsql arredonda não foi verificado).
   - **Risco aceito (8.4b):** nenhum teste protege o `>=` do `ToUserStatus`; gatilho para reabrir no D-029.
@@ -368,14 +382,14 @@ Caminhos relativos à raiz do repositório.
 
 ## Próxima ação
 
-1. Commitar o 8.7 e os documentos desta rodada (se ainda não feito):
-   - `feat(users): redefinir senha pelo Admin com tela de confirmação e senha temporária única (D-029)`
-   - `docs: registrar o fechamento do 8.7 (redefinição, troca forçada) e a decisão sobre o bootstrap (D-029)`
-2. **Etapa 8, passo 8.8 — testes e fechamento.** O assistente confere se o 8.7 criou lógica pura que mereça teste (D-029,
-   item 9: unitários só para lógica pura) e propõe; sem lógica pura nova, nenhum teste novo. Em seguida: `STEP-08.md`
-   (curto, nos moldes do `STEP-07.md`), `ARCHITECTURE.md` refeito para as Etapas 1 a 8 (o anexado em 29/11/2026 era a versão
-   antiga: conferir o do disco e anexar o código do filtro do 8.7b, que o assistente ainda não viu), `ROADMAP.md` e
-   `README.md`. A Etapa 8 só é marcada como concluída depois da confirmação do responsável.
-3. Pendências herdadas: atualizar `README.md`; salvar o `PROMPT.md` em `docs/PROMPT.md`; conferir com `git diff` que a
-   edição temporária da prova de falha do 8.4d foi desfeita; a pendência estrutural dos tipos de resultado (acima); na
+1. Salvar os documentos do 8.8 e commitar: `checkpoints/STEP-08.md` (novo); `ARCHITECTURE.md`, `ROADMAP.md`, `README.md`,
+   `PROGRESS.md`, `DECISIONS.md` e `HANDOFF.md` (substituídos). Mensagens sugeridas:
+   - `docs: registrar o checkpoint da Etapa 8 e atualizar a arquitetura (Etapas 1 a 8)`
+   - `docs: fechar o passo 8.8 (roadmap, readme, progresso, decisões e handoff)`
+2. **Confirmar (ou não) a conclusão da Etapa 8** pelo `STEP-08.md`, seção 7 (ressalva: o `LastFunctionalAdmin` não foi
+   exercitado na prática). Só depois o assistente marca "Concluída" no `ROADMAP.md`, `PROGRESS.md`, `STEP-08.md` e
+   `HANDOFF.md`.
+3. **Etapa 9 — Revisão de segurança e testes**, começando pelo 9.1 (decisões), sem implementar antes da aprovação.
+4. Pendências herdadas: salvar o `PROMPT.md` em `docs/PROMPT.md` (se ainda não); conferir com `git diff` que a edição
+   temporária da prova de falha do 8.4d foi desfeita; conferir `CondoPackages.Tests/TestResults/` no `.gitignore`; na
    Etapa 10, o procedimento do administrador do bootstrap e a recuperação sem `Admin` funcional.
