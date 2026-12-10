@@ -16,8 +16,8 @@ public class ApartmentCatalog
         List<string> apartments = [];
 
         for (var floor = 2; floor <= 15; floor++)
-        for (var unit = 1; unit <= 6; unit++)
-            apartments.Add($"{floor}{unit:00}");
+            for (var unit = 1; unit <= 6; unit++)
+                apartments.Add($"{floor}{unit:00}");
 
         apartments.Add(PentHouse);
         return apartments;

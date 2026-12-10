@@ -32,10 +32,10 @@ public class UsersController(AppDbContext dbContext, UserAdministrationService u
                 u.LockoutEnd,
                 u.MustChangePassword,
                 Role = (from ur in dbContext.UserRoles
-                    join r in dbContext.Roles on ur.RoleId equals r.Id
-                    where ur.UserId == u.Id
-                    orderby r.Name
-                    select r.Name).FirstOrDefault()
+                        join r in dbContext.Roles on ur.RoleId equals r.Id
+                        where ur.UserId == u.Id
+                        orderby r.Name
+                        select r.Name).FirstOrDefault()
             }).ToListAsync();
 
         var items = rows
@@ -170,7 +170,7 @@ public class UsersController(AppDbContext dbContext, UserAdministrationService u
 
         return View(new ResetPasswordConfirmationViewModel(user.Id, user.UserName ?? string.Empty));
     }
-    
+
     [HttpPost]
     [ActionName("ResetPassword")]
     [ValidateAntiForgeryToken]
@@ -195,7 +195,7 @@ public class UsersController(AppDbContext dbContext, UserAdministrationService u
                 "Resultado de ResetPasswordOutcome sem tratamento no UsersController.")
         };
     }
-    
+
     [HttpGet]
     public async Task<IActionResult> ChangeRole(string? id)
     {
@@ -257,10 +257,10 @@ public class UsersController(AppDbContext dbContext, UserAdministrationService u
             {
                 u.UserName,
                 Role = (from ur in dbContext.UserRoles
-                    join r in dbContext.Roles on ur.RoleId equals r.Id
-                    where ur.UserId == u.Id
-                    orderby r.Name
-                    select r.Name).FirstOrDefault()
+                        join r in dbContext.Roles on ur.RoleId equals r.Id
+                        where ur.UserId == u.Id
+                        orderby r.Name
+                        select r.Name).FirstOrDefault()
             })
             .FirstOrDefaultAsync();
 

@@ -242,7 +242,7 @@ public class UserAdministrationService(
 
         return new PasswordReset(target.UserName ?? string.Empty, temporaryPassword);
     }
-    
+
     public async Task<ChangeOwnPasswordOutcome> ChangeOwnPasswordAsync(
         string userId, string currentPassword, string newPassword)
     {
