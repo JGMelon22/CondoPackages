@@ -1,8 +1,9 @@
 # Handoff — retomada em nova conversa
 
-_Última atualização: 10/12/2026._ **Etapas 1 a 8 concluídas** (a 8 em 10/12/2026, com a ressalva do `LastFunctionalAdmin`; ver
-`checkpoints/STEP-08.md`). **A próxima é a Etapa 9** (revisão de segurança e testes), começando pelo 9.1. Pilha **.NET 11 / EF Core 11**. Último `dotnet test` com saída colada: **31 de 31** (06/12/2026); o 8.7 e o 8.8 não
-acrescentaram testes.
+_Última atualização: 11/12/2026._ **Etapas 1 a 8 concluídas; a Etapa 9 está implementada e aguardando a confirmação do
+responsável** (ver `checkpoints/STEP-09.md`). **A próxima é a Etapa 10** (preparação e implantação no Render), começando pelo 10.1 (decisões e
+pesquisa na documentação oficial). Pilha **.NET 11 / EF Core 11**. Último `dotnet test` com saída colada: **31 de 31** (06/12/2026); o 9.4
+acrescentou 3 execuções (`AuthorizationRulesTests`), **sem relato** do resultado.
 
 > **Nomes de código (D-023):** `Package` virou `Delivery` em 09/11/2026 (tabela `deliveries`, enum `DeliveryStatus`). O
 > projeto e o banco continuam `CondoPackages`/`condopackages_dev`. Os checkpoints antigos mantêm os nomes da época.
@@ -37,7 +38,7 @@ encomendas.
   pelo `Admin`**); alterar a própria senha (8.7a); troca forçada da senha temporária por filtro global (8.7b). O 8.7 inteiro
   foi exercitado em 09/12/2026 (por relato): redefinição, login com a temporária, troca forçada, troca, sessão derrubada e
   recusa da própria conta. A auditoria da redefinição foi confirmada por SQL.
-- **Não existe:** testes de integração (declinados, D-028), relatórios, política global de autorização, `services` para
+- **Não existe:** testes de integração (declinados, D-028), relatórios, `services` para
   encomendas (a orquestração delas fica nos controllers).
 - **Contas reais:** a condição do D-029 (8.7 validado) foi cumprida; a decisão de criar contas reais é do responsável.
   Ressalvas: o administrador do `IdentityBootstrap` **não** é obrigado a trocar a senha (decisão de 09/12: manter; reavaliar
@@ -46,8 +47,11 @@ encomendas.
 - Banco de desenvolvimento: PostgreSQL 18.6 em Docker (`localhost:5432`, `condopackages_dev`, usuário `postgres`, só
   desenvolvimento). 7 migrações aplicadas (até `AddMustChangePassword`); o 8.7 não criou migração. O banco foi recriado antes
   de 08/12/2026 (a auditoria recomeça no id 1). Detalhes de modelo e fluxo: `ARCHITECTURE.md`.
-- Testes (31 execuções): `DeliveryTransitionsTests` (7, com a guarda `RequiredId`), `AuditEventsTest` (10),
-  `LastAdministratorRuleTests` (6), `UserStatusExtensionsTests` (5), `TemporaryPasswordGeneratorTests` (2), `RolesTests` (1).
+- **Etapa 9 (D-030):** política de *fallback* (autenticado) e `AutoValidateAntiforgeryToken` globais; página de auditoria
+  corrigida (usuário e alvo); só o tema Flatly no layout; página `Privacy` removida; `GET Deactivate` recusa a própria conta;
+  roteiro manual (bloqueio, papel forjado, `LastFunctionalAdmin`, logout, `Operator`) por relato.
+- Testes (31 execuções + 3 do 9.4, sem relato): `DeliveryTransitionsTests` (7, com a guarda `RequiredId`), `AuditEventsTest` (10),
+  `LastAdministratorRuleTests` (6), `UserStatusExtensionsTests` (5), `TemporaryPasswordGeneratorTests` (2), `RolesTests` (1), `AuthorizationRulesTests` (3, reflexão sobre os controllers).
   Só lógica pura; os `ToString` com senha não têm teste (proposto e recusado em 10/12/2026).
 
 ## 4. Convenções e lições que valem no dia a dia
@@ -68,7 +72,8 @@ encomendas.
 - Trocar a senha troca o `security_stamp`: depois de `ChangePasswordAsync`, **reemitir o cookie** com `RefreshSignInAsync`. O
   Identity não proíbe repetir a senha atual: a regra "nova ≠ atual" é nossa.
 - Filtro global, e não middleware, para a troca forçada (o middleware pegaria os arquivos estáticos). Todo controller novo
-  precisa do seu `[Authorize]`; não há política global.
+  precisa do seu `[Authorize(Roles = ...)]`: a política de *fallback* (autenticado) e o `AutoValidateAntiforgeryToken` globais (D-030)
+  cobrem o esquecimento, mas não substituem o papel. Os arquivos estáticos continuam públicos (provado com `curl` em `Development`).
 - A ordem do pipeline é `UseRouting`, `UseAuthentication`, `UseAuthorization` (trocar faz o login "funcionar" e toda página
   protegida redirecionar ao login).
 - Atributos de validação em record posicional vão nos parâmetros (`[param: ...]`), nunca `[property: ...]`; o rótulo
@@ -115,7 +120,7 @@ Estão no `DECISIONS.md`. As que mais pesam: MVC com Controllers + Views (D-001)
 registradas uma a uma (D-010); papéis, não claims, e `Admin` sem o papel `Operator` (D-019); `Delivered` e `Cancelled` são
 finais e `xmin` só para o duplo clique (D-025); auditoria por fábricas estáticas, sem interceptor, na mesma transação
 (D-028); testes de integração declinados (D-028); `UserAdministrationService` concreto, sem interface, resultados em union,
-nenhuma conta real antes do 8.7 (D-029; condição cumprida em 09/12/2026). **D-026 (fora da Etapa 8) e D-027 são propostas não aprovadas: não implementar.**
+nenhuma conta real antes do 8.7 (D-029; condição cumprida em 09/12/2026); D-030 (Etapa 9: fallback autenticada, antifalsificação global, teste de autorização por reflexão; integração segue declinada). **D-026 (fora da Etapa 8) e D-027 são propostas não aprovadas: não implementar.**
 
 ## 7. Pendências
 
@@ -125,24 +130,26 @@ lembrar: a reorganização de pastas pelo Copilot tem **nove travas** registrada
 
 ## 8. Próxima tarefa concreta
 
-**Etapa 9 — Revisão de segurança e testes, passo 9.1 (decisões; nada de implementar antes da aprovação).** Pontos já
-levantados: política global de autorização e `AutoValidateAntiforgeryToken`; reabrir ou não os testes de integração
-(D-028) para autorização e atomicidade da auditoria; os testes de ViewModel adiados (D-021); a chave de idempotência do
-`Create`; o CSS duplicado do `_Layout.cshtml`; a página `Privacy` do template; o bloqueio por tentativas e o logout, nunca
-exercitados isoladamente. A Etapa 8B (D-027) continua proposta não aprovada.
+**Etapa 10 — Preparação e implantação (Render), passo 10.1 (decisões e pesquisa; nada de implementar antes da aprovação).**
+Consultar a documentação **oficial atual** do Render (plano gratuito, suspensão e partida a frio, persistência, expiração e backups do
+PostgreSQL gratuito, suporte ao .NET 11) e diferenciar o confirmado, a limitação conhecida e o que só o painel mostra. Pontos já
+levantados: forwarded headers e HTTPS atrás do proxy; `tzdata` para o `CondominiumTime`; procedimento do administrador do bootstrap
+(trocar a senha e remover `Bootstrap:AdminPassword`; reavaliar `MustChangePassword = true`); recuperação sem `Admin` funcional (SQL
+fora da auditoria); `REVOKE UPDATE, DELETE` em `audit_events`; backup; reavaliar rate limiter por IP e cabeçalhos de segurança (a
+medição do `X-Frame-Options` do 9.6 não foi informada); repetir em produção o teste "tela de login estilizada sem estar logado";
+reabrir os testes de integração (D-028) **antes do deploy**; política de retenção/LGPD e texto de privacidade (do condomínio);
+formato `dd/mm/aaaa` nos navegadores dos porteiros. Pendências menores: o **Alvo** dos eventos de usuário na auditoria mostra só
+"Usuário" (decisão do responsável). A Etapa 8B (D-027) continua proposta não aprovada.
 
 ## 9. Como continuar em uma conversa nova
 
 1. **Anexar (limite de 20)**, versões **atuais do disco**: 1 `PROMPT.md`, 2 `HANDOFF.md`, 3 `DECISIONS.md`, 4 `PROGRESS.md`,
-   5 `ROADMAP.md`, 6 `ARCHITECTURE.md`, 7 `checkpoints/STEP-08.md`, 8 `Program.cs`, 9 `Controllers/HomeController.cs`,
-   10 `Controllers/AccountController.cs`, 11 `Controllers/DeliveriesController.cs`, 12 `Controllers/AuditController.cs`,
-   13 `Controllers/UsersController.cs`, 14 `Filters/RequirePasswordChangeFilter.cs`,
-   15 `Services/Users/UserAdministrationService.cs`, 16 `Views/Shared/_Layout.cshtml`, 17 `wwwroot/js/site.js`, 18 o `.csproj`
-   do projeto Web, 19 o `.csproj` do projeto de testes e 20 `CondoPackages.Tests/DeliveryTransitionsTests.cs`. Se o
-   assistente pedir mais (por exemplo `appsettings.json`, `Delivery.cs`, views de formulário), colar como bloco de código.
+   5 `ROADMAP.md`, 6 `ARCHITECTURE.md`, 7 `checkpoints/STEP-09.md`, 8 `Program.cs`, 9 `Data/IdentityBootstrap.cs`, 10 o `.csproj` do
+   projeto Web, 11 o `.csproj` do projeto de testes, 12 `appsettings.json`, 13 `README.md`, 14 `.gitignore`,
+   15 `Models/Deliveries/CondominiumTime.cs`, 16 `Views/Shared/_Layout.cshtml`. Se o assistente pedir mais, colar como bloco de código.
 2. **Mensagem sugerida:** "Leia o PROMPT.md e o
-   HANDOFF.md. As Etapas 1 a 8 estão concluídas. Siga a seção 8 do HANDOFF e o PROGRESS.md (Próxima ação): comece pela
-   Etapa 9, passo 9.1 (decisões), sem implementar antes da minha aprovação. Destaque as contradições entre os documentos e o
+   HANDOFF.md. As Etapas 1 a 8 estão concluídas e a 9 foi entregue (confirmada ou não, conforme o HANDOFF). Siga a seção 8 do HANDOFF e o PROGRESS.md (Próxima ação):
+   comece pela Etapa 10, passo 10.1 (decisões e pesquisa na documentação oficial do Render), sem implementar antes da minha aprovação. Destaque as contradições entre os documentos e o
    código e avance em passos pequenos, parando ao final de cada um para minha confirmação. O D-026 (fora da parte da Etapa 8)
    e o D-027 são propostas não aprovadas: não os implemente. Sempre que precisar de arquivos meus, diga explicitamente quais
    anexar (limite de 20) e quais devo colar como bloco de código."

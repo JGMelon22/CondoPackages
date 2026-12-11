@@ -1,6 +1,6 @@
 # Arquitetura
 
-_Última atualização: 10/12/2026 — estado ao fim da Etapa 8 (Etapas 1 a 8 concluídas)._
+_Última atualização: 11/12/2026 — estado ao fim da Etapa 9 (implementada; aguardando a confirmação do responsável)._
 
 > Este documento descreve somente o que **existe**. O que é proposta aparece separado no fim. Em caso de dúvida entre este
 > texto e o código, vale o código; me avise para corrigir o documento.
@@ -82,8 +82,8 @@ Migrações aplicadas: `InitialCreate`, `AddIdentity`, `AddPackageRegistrationFi
 
 ## Pipeline e autenticação
 
-`Program.cs`: `AddControllersWithViews` com o filtro global `RequirePasswordChangeFilter`; `AddDbContext` com Npgsql e
-snake_case; `AddIdentity<ApplicationUser, IdentityRole>` sem `AddDefaultTokenProviders()`; `SecurityStampValidatorOptions`;
+`Program.cs`: `AddControllersWithViews` com os filtros globais `RequirePasswordChangeFilter` e `AutoValidateAntiforgeryToken`; `AddDbContext` com Npgsql e
+snake_case; `AddIdentity<ApplicationUser, IdentityRole>` sem `AddDefaultTokenProviders()`; `AddAuthorization` com `FallbackPolicy` (usuário autenticado); `SecurityStampValidatorOptions`;
 `UserAdministrationService` (`AddScoped`); cookie da aplicação. Depois de `Build()` roda o `IdentityBootstrap`. Ordem do
 pipeline: fora de `Development`, `UseExceptionHandler` (`/Home/Error`) e HSTS; `UseHttpsRedirection`; `UseRouting`;
 **`UseAuthentication`**; **`UseAuthorization`**; `MapStaticAssets`; rota padrão `{controller=Home}/{action=Index}/{id?}`.
@@ -95,8 +95,7 @@ Trocar a ordem de autenticação e autorização faz o login "funcionar" e toda 
 - **Cookie:** `/Account/Login`, `/Account/AccessDenied`, 12 horas com renovação deslizante, `SecurePolicy = Always` fora de
   `Development`. O `SecurityStampValidator` revalida o cookie a cada **1 minuto**: desativar, trocar o papel, redefinir ou
   trocar a senha atualiza o `security_stamp`, e a sessão antiga cai na primeira requisição depois do intervalo.
-- **Autorização por papéis** (`Admin`, `Operator`); `Admin` **não** recebe também `Operator`. Não há política global: cada
-  controller tem o seu `[Authorize]` (`Home` e `Deliveries`: `Operator` ou `Admin`; `Audit` e `Users`: só `Admin`). O
+- **Autorização por papéis** (`Admin`, `Operator`); `Admin` **não** recebe também `Operator`. Há uma política de *fallback* (D-030): endpoint sem regra de autorização exige usuário autenticado; os arquivos estáticos continuam públicos (`curl` anônimo em `/css/site.css` deu 200 em `Development`, 11/12/2026). Cada controller tem o seu `[Authorize]` (`Home` e `Deliveries`: `Operator` ou `Admin`; `Audit` e `Users`: só `Admin`). O
   `AccountController` autoriza por action (`Login` e `AccessDenied` anônimos; `ChangePassword` para qualquer autenticado;
   `Logout` só por `POST` com antifalsificação).
 - **Troca forçada (`RequirePasswordChangeFilter`):** filtro de ação global (`IAsyncActionFilter`, criado por requisição com o
@@ -152,10 +151,10 @@ Trocar a ordem de autenticação e autorização faz o login "funcionar" e toda 
 - **Segredos:** `ConnectionStrings:Default`, `Bootstrap:AdminUserName` e `Bootstrap:AdminPassword` em User Secrets no
   desenvolvimento (só carregados em `Development`) e em variáveis de ambiente em produção; nunca em `appsettings*.json`.
 - **Banco de desenvolvimento:** PostgreSQL 18.6 em Docker, banco `condopackages_dev`, usuário `postgres` (só desenvolvimento).
-- **Interface:** Bootstrap do template e o tema `flatly.min.css` (ainda sem registro no `DECISIONS.md`); jQuery para validação
+- **Interface:** tema `flatly.min.css` no lugar do `bootstrap.min.css`, carregado antes do `site.css` (D-030, item 7; layout abriu normal, por relato), com o JS do Bootstrap do template; jQuery para validação
   e bloqueio de duplo envio. Menu por papel no `_Layout` (links "Auditoria" e "Usuários" só para `Admin`).
-- **Testes** (31 execuções): `DeliveryTransitionsTests` (7, incluindo a guarda `RequiredId`), `AuditEventsTest` (10),
-  `LastAdministratorRuleTests` (6), `UserStatusExtensionsTests` (5), `TemporaryPasswordGeneratorTests` (2) e `RolesTests` (1).
+- **Testes** (31 execuções + 3 do 9.4, **sem relato** do `dotnet test`): `DeliveryTransitionsTests` (7, incluindo a guarda `RequiredId`), `AuditEventsTest` (10),
+  `LastAdministratorRuleTests` (6), `UserStatusExtensionsTests` (5), `TemporaryPasswordGeneratorTests` (2) e `RolesTests` (1) e `AuthorizationRulesTests` (3: `UsersController` e `AuditController` exigem `Admin`; conjunto exato de actions anônimas).
   Só lógica pura; sem testes de integração (D-028).
 
 ## Pontos de atenção conhecidos
@@ -164,9 +163,9 @@ Trocar a ordem de autenticação e autorização faz o login "funcionar" e toda 
   `LastFunctionalAdmin`, `AlreadyDeactivated`, `NotDeactivated`, `UserDeactivated`, `UserReactivated`, `UserRoleChanged`,
   `RoleUnchanged`) estão em `Models/Users` e o resto da família em `Services/Users`, com dependência circular entre os
   namespaces. Movê-los é parte da reorganização de pastas (nove travas no `DECISIONS.md`).
-- O `_Layout.cshtml` carrega `bootstrap.min.css` e `flatly.min.css`, este depois do `site.css`; se o tema for um Bootstrap
-  completo (hipótese), há CSS duplicado e o `site.css` pode ser sobrescrito. Conferir na Etapa 9.
-- Sem política global de autorização nem `AutoValidateAntiforgeryToken` (Etapa 9).
+- Página de auditoria: os eventos de usuário mostram só "Usuário" como alvo (o `EntityId` não aparece); decisão do responsável.
+- Sem rate limiter por IP (só o bloqueio por conta) e sem CSP; a medição do `X-Frame-Options` não foi informada. Reavaliar na Etapa 10.
+- Sem página de privacidade (a `Privacy` do template foi removida); o texto (LGPD) é do condomínio.
 - O bootstrap consulta os papéis na inicialização: sem migrações aplicadas, a aplicação não sobe.
 - Sem teste automatizado: a atomicidade da auditoria, a contagem de administradores do serviço, o `>=` do `ToUserStatus` e os
   `ToString` dos modelos com senha (riscos aceitos, D-028 e D-029).

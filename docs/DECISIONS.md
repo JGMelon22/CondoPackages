@@ -203,6 +203,18 @@ Estados: **Fixada** (aprovada pelo responsável) · **Proposta** (não aprovada,
   11. **Roteiro manual de fechamento:** `LastFunctionalAdmin` com dois administradores (retira a ressalva da Etapa 8), bloqueio
       após 5 tentativas, logout, papel forjado no `ChangeRole` e o `Operator` sem acesso a `/Users` e `/Audit` depois da
       fallback.
+  - **Resultados (11/12/2026):**
+    - **Item 1:** `curl` anônimo com print: `/Account/Login` 200, `/css/site.css` 200, `/Deliveries` 302 para o login. A hipótese dos
+      estáticos **não se confirmou**: o `MapStaticAssets` ficou **sem** `.AllowAnonymous()`. Testado só em `Development` e com um
+      arquivo; repetir em produção (Etapa 10).
+    - **Item 3:** implementado no 9.4 (`AuthorizationRulesTests`, 3 execuções); **sem relato** do `dotnet test` e da prova de mutação.
+    - **Item 7:** layout aberto sem quebra depois da troca (por relato); `head` do `flatly.min.css` não colado.
+    - **Item 9:** medição feita no 9.6, **resultado não informado**; nenhum cabeçalho foi adicionado. Reavaliar na Etapa 10.
+    - **Item 11:** roteiro executado, **por relato** ("tudo ok"), sem detalhe por passo. A ressalva do `LastFunctionalAdmin` da Etapa 8
+      passa a ter prova manual, por relato.
+    - **Registro do 9.2:** a página de auditoria tinha dois defeitos que os documentos do 8.2 davam como corrigidos: o `select` não
+      preenchia `UserName` e a linha 123 da view (`#@item.@TargetLabel(item)`) imprimia o `ToString` do record. Corrigidos
+      (por relato). **Pendente:** o alvo dos eventos de usuário mostra só "Usuário".
   - **Ordem:** 9.2 página de auditoria (usuário e alvo) → 9.3 itens 1 e 2 → 9.4 item 3 (e o teste opcional do item 4) → 9.5 itens
     7, 8 e 10 → 9.6 itens 9 e 11 → 9.7 documentos e `STEP-09.md`.
 
@@ -214,6 +226,8 @@ Estados: **Fixada** (aprovada pelo responsável) · **Proposta** (não aprovada,
   (esse SQL não passa pela auditoria da aplicação).
 - **Fuso:** `America/Sao_Paulo` fixo em `CondominiumTime`; tornar configurável e garantir o `tzdata` em produção.
 - **Chave de idempotência do `Create`:** adiada; só se aparecer duplicidade real (Etapa 9). **Decidido no D-030 (item 6): não fazer no MVP.**
+- **Alvo dos eventos de usuário na auditoria (11/12/2026):** mostrar o nome do usuário-alvo (segundo `LEFT JOIN` por `EntityId`) é
+  decisão do responsável; fora do D-030.
 - **Módulo de chaves das áreas comuns (08/12/2026):** proposta futura, fora do escopo; exige aprovação explícita.
 - **Reorganização de pastas (intenção do responsável, 29/11/2026; ainda não decidida):** sem mudança de comportamento, em
   ramo e PR próprios. **Momento definido em 10/12/2026: num refactor depois do MVP** (o desenho continua não decidido). Nove travas que ela **não pode violar**:

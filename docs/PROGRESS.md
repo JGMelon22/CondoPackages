@@ -3,7 +3,7 @@
 Este arquivo registra o progresso **real**. Os itens "confirmados" foram **relatados pelo responsável** (sem a saída
 completa dos comandos colada na conversa), salvo quando indicado que a saída ou o conteúdo foi colado.
 
-_Última atualização: 10/12/2026_
+_Última atualização: 11/12/2026_
 
 ## Etapas concluídas e confirmadas
 
@@ -22,11 +22,24 @@ _Última atualização: 10/12/2026_
 
 ## Etapa atual
 
-**Etapa 9 — Revisão de segurança e testes: próxima**, começando pelo 9.1 (decisões, sem implementar antes da aprovação).
-A **Etapa 8** foi confirmada pelo responsável em 10/12/2026 ("Confirmo"), com a ressalva do `LastFunctionalAdmin` (`checkpoints/STEP-08.md`). Decisões no **D-029** (Fixada em 29/11/2026; registros do 8.5 e do 8.6 em 06/12/2026; escolhas do 8.7
-em 08/12/2026; fechamento do 8.7 em 09/12/2026). A Etapa 7 foi confirmada em 28/11/2026, com a ressalva do critério 2.
-`dotnet test` de 06/12/2026: **31 de 31** (saída colada); o 8.7 e o 8.8 não acrescentaram testes. O projeto está em
-**.NET 11 / EF Core 11** (revisão do D-002).
+**Etapa 9 — Revisão de segurança e testes: implementada em 11/12/2026, aguardando a confirmação do responsável** (ver
+`checkpoints/STEP-09.md`). **A próxima é a Etapa 10** (preparação e implantação no Render), começando pelo 10.1 (decisões e pesquisa na
+documentação oficial, sem implementar antes da aprovação). Decisões no **D-030** (Fixada em 11/12/2026, "Aprovo 1 a 11"). A Etapa 8
+foi confirmada em 10/12/2026, com a ressalva do `LastFunctionalAdmin`, exercitada agora no roteiro do 9.6 (por relato).
+Último `dotnet test` com saída colada: **31 de 31** (06/12/2026); o 9.4 acrescentou 3 execuções, **sem relato**. O projeto está em
+**.NET 11 / EF Core 11**.
+
+## Etapa 9 — situação dos itens
+
+| Item | Fornecido | Confirmado pelo responsável / evidência |
+| --- | --- | --- |
+| 9.1 Decisões (D-030, itens 1 a 11) | Sim (11/12/2026) | Sim: "Aprovo 1 a 11" |
+| 9.2 Página de auditoria: `UserName` no `select` do `AuditController` e linha 123 da view (`@TargetLabel(item)`) | Sim | **Print** da página com os dois defeitos (coluna Usuário "—" e o `ToString` do record na coluna Alvo); correção confirmada **por relato** ("Feito"), sem print do depois. Pendente: o alvo dos eventos de usuário mostra só "Usuário" |
+| 9.3 `Program.cs`: `FallbackPolicy` (autenticado) e `AutoValidateAntiforgeryToken` global | Sim | **Print dos 3 `curl`:** Login 200, `/css/site.css` 200, `/Deliveries` 302 para o login. Hipótese dos estáticos **não confirmada** (sem `.AllowAnonymous()`). Fluxo do navegador **por relato** |
+| 9.4 `AuthorizationRulesTests` (3 execuções) | Sim | **Sem relato** do `dotnet test` (esperado: 34) nem da prova de mutação. Teste opcional do `ValidApartmentAttribute` **dispensado** |
+| 9.5 `_Layout.cshtml` (só Flatly, sem Privacidade), `HomeController` sem `Privacy`, `GET Deactivate` recusa a própria conta | Sim | **Por relato** ("Feito"); saídas do `grep` e dos cabeçalhos de versão **não coladas** |
+| 9.6 Cabeçalhos de segurança e roteiro manual (bloqueio, papel forjado, `LastFunctionalAdmin`, logout, `Operator`) | Roteiro fornecido | **Por relato** ("tudo ok"), sem detalhe por passo; resultado da medição dos cabeçalhos **não informado** |
+| 9.7 `STEP-09.md` (novo), `ROADMAP.md`, `HANDOFF.md`, `ARCHITECTURE.md`, `DECISIONS.md`, `PROGRESS.md` | Sim (11/12/2026) | A salvar pelo responsável; etapa **aguardando confirmação** |
 
 ## Etapa 8 — situação dos itens
 
@@ -239,6 +252,17 @@ Caminhos relativos à raiz do repositório.
 
 ## Problemas pendentes (não bloqueiam)
 
+- **Etapa 9 (11/12/2026):**
+  - **Divergências da retomada (corrigidas ou registradas):** o `AuditController` e a view não tinham a correção que o 8.2 dava como
+    feita (corrigido no 9.2); o D-021 falava em 19 testes e o `PROGRESS.md` em 9 (encerrado como declinado, D-030 item 4); a trava 7
+    da reorganização ("sem política global") foi revista pelo D-030 item 1; chegaram 19 dos 20 anexos (faltou o
+    `DeliveryTransitionsTests.cs`); o `GET Deactivate` era o único dos três GETs que não recusava a própria conta (corrigido no 9.5).
+  - **Sem relato:** `dotnet test` do 9.4 (esperado 34) e a prova de mutação; as saídas do `grep` e das versões do Bootstrap (9.5); o
+    resultado da medição dos cabeçalhos (9.6).
+  - **Aberto:** o alvo dos eventos de usuário na auditoria mostra só "Usuário" (decisão do responsável); sem rate limiter por IP e
+    sem CSP (Etapa 10); a hipótese de que a antifalsificação envia `X-Frame-Options` não foi confirmada.
+  - **Teste dos estáticos:** só em `Development` e com `/css/site.css`; repetir em produção (login estilizado sem estar logado).
+  - **LGPD:** a página `Privacy` foi removida; o texto de privacidade e a retenção são do condomínio.
 - **Etapa 8 (29/11/2026):**
   - **Divergências da retomada** (D-029): a página de auditoria não mostrava o usuário, o `Login` GET sem `return`,
     `AppDbContext` × D-010 (resolvida mantendo o registro manual) e `UseAuthentication()` ausente — **corrigidas no 8.2**.
@@ -343,11 +367,11 @@ Caminhos relativos à raiz do repositório.
 - ~~**`Program.cs` não chama `UseAuthentication()`** (o `ROADMAP`, passo 3.2, diz que chama). Hipótese: o `WebApplication` a insere sozinho desde o .NET 7 (o login funciona). Considerar chamá-la de forma explícita antes de `UseAuthorization()`.~~ **resolvido no 8.2 (29/11/2026):** a chamada explícita existe no `Program.cs`.
 - Bootstrap exige migrações aplicadas antes da primeira execução; cuidado com testes de integração que subam o host
   (Etapa 9); procedimento de produção na Etapa 10.
-- Sem política global de autorização nem `AutoValidateAntiforgeryToken` (Etapa 9); forwarded headers no Render
+- ~~Sem política global de autorização nem `AutoValidateAntiforgeryToken`~~ **resolvido no 9.3 (11/12/2026)**; forwarded headers no Render
   (Etapa 10); `AddDefaultTokenProviders()` se a Etapa 8 precisar de tokens.
 - Acesso do `Operator`, bloqueio por tentativas e logout isolados: não exercitados individualmente (Etapas 8 e 9). Hoje só
   existe o administrador; **cada porteiro precisa de conta própria** para o rastreio por usuário fazer sentido (Etapa 8).
-- Página `Privacy` do template ainda em inglês e sem conteúdo real.
+- ~~Página `Privacy` do template ainda em inglês e sem conteúdo real.~~ **Removida no 9.5 (11/12/2026).**
 - ~~Preferência por `IEntityTypeConfiguration<T>`~~ **resolvida no 7.2a** (por relato; nota do D-010).
 - ~~Possível service para as regras de entrega e cancelamento~~ — **resolvido em 15/11/2026 (D-025, item e):** as regras
   ficam em `TryMarkAsDelivered` e `TryCancel` na própria `Delivery`, sem `DeliveryService`; reavaliar na Etapa 7 só se a
@@ -384,12 +408,11 @@ Caminhos relativos à raiz do repositório.
 
 ## Próxima ação
 
-1. Salvar os documentos do 8.8 e commitar: `checkpoints/STEP-08.md` (novo); `ARCHITECTURE.md`, `ROADMAP.md`, `README.md`,
-   `PROGRESS.md`, `DECISIONS.md` e `HANDOFF.md` (substituídos). Mensagens sugeridas:
-   - `docs: registrar o checkpoint da Etapa 8 e atualizar a arquitetura (Etapas 1 a 8)`
-   - `docs: fechar o passo 8.8 (roadmap, readme, progresso, decisões e handoff)`
-2. ~~Confirmar a conclusão da Etapa 8~~ **Feito em 10/12/2026** ("Confirmo"), com a ressalva do `LastFunctionalAdmin`.
-3. **Etapa 9 — Revisão de segurança e testes**, começando pelo 9.1 (decisões), sem implementar antes da aprovação.
-4. Pendências herdadas: salvar o `PROMPT.md` em `docs/PROMPT.md` (se ainda não); conferir com `git diff` que a edição
-   temporária da prova de falha do 8.4d foi desfeita; conferir `CondoPackages.Tests/TestResults/` no `.gitignore`; na
-   Etapa 10, o procedimento do administrador do bootstrap e a recuperação sem `Admin` funcional.
+1. Salvar os documentos do 9.7 e commitar: `checkpoints/STEP-09.md` (novo); `ROADMAP.md`, `HANDOFF.md`, `ARCHITECTURE.md`, `DECISIONS.md`
+   e `PROGRESS.md` (substituídos). Mensagem sugerida: `docs: registrar o checkpoint da Etapa 9 e atualizar os documentos`.
+2. **Confirmar a conclusão da Etapa 9** (o responsável diz "Confirmo"); até lá ela consta como aguardando confirmação.
+3. **Etapa 10 — Preparação e implantação (Render)**, começando pelo 10.1 (decisões e pesquisa na documentação oficial), sem
+   implementar antes da aprovação. Antes do deploy: reabrir a decisão dos testes de integração (D-028).
+4. Pendências herdadas: conferir com `git diff` que a edição temporária da prova de falha do 8.4d foi desfeita; conferir
+   `CondoPackages.Tests/TestResults/` no `.gitignore`; arquivos suspeitos (`Views/Account/Login.cshtml.cs`, `Views/Users/Created.cshtml.cs`,
+   `Views/Shared/_Layout.cshtml.css`); na Etapa 10, o procedimento do administrador do bootstrap e a recuperação sem `Admin` funcional.
