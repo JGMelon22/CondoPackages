@@ -89,6 +89,9 @@ public class UsersController(AppDbContext dbContext, UserAdministrationService u
         if (string.IsNullOrWhiteSpace(id))
             return NotFound();
 
+        if (id == ActorUserId)
+            return RedirectWithError("Você não pode desativar a sua própria conta.");
+
         var user = await dbContext.Users
             .AsNoTracking()
             .Where(u => u.Id == id)
