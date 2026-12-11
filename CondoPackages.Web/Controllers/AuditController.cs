@@ -43,6 +43,7 @@ public class AuditController(AppDbContext dbContext) : Controller
                 {
                     Id = a.Id,
                     OccurredAtUtc = a.OccurredAtUtc,
+                    UserName = u.UserName,
                     Action = a.Action,
                     EntityType = a.EntityType,
                     EntityId = a.EntityId,

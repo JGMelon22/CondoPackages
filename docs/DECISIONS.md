@@ -1,6 +1,6 @@
 # Registro de decisões
 
-_Última atualização: 10/12/2026._ Este arquivo guarda o **resumo vigente** de cada decisão. O texto integral (contexto,
+_Última atualização: 11/12/2026._ Este arquivo guarda o **resumo vigente** de cada decisão. O texto integral (contexto,
 alternativas rejeitadas, registros por passo e lições) está em `docs/archive/DECISIONS-completo-ate-8.7b.md`; o histórico de
 mudanças continua no Git. Mudanças de decisão são acrescentadas aqui sem apagar o que valia antes.
 
@@ -55,7 +55,7 @@ Estados: **Fixada** (aprovada pelo responsável) · **Proposta** (não aprovada,
   com propriedades `init`; atributos de validação nos parâmetros do construtor (`[param: ...]`), nunca `[property: ...]`.
 - **D-021 — Testes da Etapa 4 adiados.** Os 19 testes de ViewModel (7 passaram, 12 falharam por causa do record posicional) e
   a infraestrutura com Testcontainers foram removidos por complexidade excessiva. Retomar antes da Etapa 9 (o provedor
-  InMemory não aplica FKs nem limites de tamanho, então não cobre tudo).
+  InMemory não aplica FKs nem limites de tamanho, então não cobre tudo). **Encerrado como declinado no D-030 (item 4, 11/12/2026).**
 - **D-022 — Apartamentos** em dropdown: 85 opções (`201` a `1506` e `Cobertura`), com `ApartmentCatalog` e
   `ValidApartmentAttribute`; valor forjado é recusado no servidor.
 - **D-024 — Listagem (Fixada em 12/11/2026).** Todos os status, com filtro; paginação por offset no banco (`Skip((página - 1) *
@@ -170,6 +170,42 @@ Estados: **Fixada** (aprovada pelo responsável) · **Proposta** (não aprovada,
   levantados: texto livre não vira fórmula, sem `Description`, `no-store`, mês calculado em horário de Brasília, licenças das
   dependências conferidas antes de adotar.
 
+## Revisão de segurança e testes (Etapa 9)
+
+- **D-030 — Etapa 9 (Fixada em 11/12/2026; "Aprovo 1 a 11").** Nada é implementado fora dos passos 9.2 a 9.7 do plano abaixo.
+  1. **Política de fallback:** `AddAuthorization` com `FallbackPolicy = RequireAuthenticatedUser()`. O `[Authorize(Roles = ...)]`
+     de cada controller continua valendo; `[AllowAnonymous]` só em `Login` (GET e POST), `AccessDenied` e `Error`. O `Logout`
+     passa a exigir login (inofensivo). Revisa a trava 7. **A verificar na implementação (hipótese, não confirmada):** o
+     `MapStaticAssets` registra os arquivos como *endpoints* e talvez a fallback os alcance; prova: `curl` anônimo no CSS da
+     tela de login; correção provável: `MapStaticAssets().AllowAnonymous()`.
+  2. **`AutoValidateAntiforgeryToken` global**, mantendo os `[ValidateAntiForgeryToken]` explícitos (a política mais próxima da
+     action é a efetiva; não valida duas vezes). Só vale para métodos que alteram dados.
+  3. **Integração segue declinada (D-028).** Um teste de autorização por reflexão, sem host nem banco: `UsersController` e
+     `AuditController` exigem `Admin`; o conjunto de actions anônimas é exatamente `Login` (GET e POST), `AccessDenied` e
+     `Error`. Atomicidade do `Deliver` e do `Cancel` sem teste: um só `SaveChanges`, que o EF já envolve numa transação.
+  4. **D-021 encerrado como declinado.** Causa provável das 12 falhas (hipótese): o DataAnnotations puro lê atributos das
+     propriedades e não os de `[param: ...]`, que o MVC lê; um teste unitário mediria outra coisa. Opcional: teste direto do
+     `ValidApartmentAttribute`.
+  5. **Login:** só o bloqueio por conta (5 tentativas, 5 minutos); **sem rate limiter agora** (atrás do proxy do Render o IP é
+     o mesmo para todos até haver forwarded headers). Reavaliar na Etapa 10. **Risco aceito:** quem sabe o nome de usuário de um
+     porteiro pode bloqueá-lo por 5 minutos.
+  6. **Chave de idempotência do `Create`:** não fazer no MVP; gatilho: duplicidade real.
+  7. **CSS:** remover o link do `bootstrap.min.css` e carregar o `flatly.min.css` **antes** do `site.css`. Confirmar, pela
+     primeira linha do `flatly.min.css`, que é um Bootstrap completo e que a versão casa com a do `bootstrap.bundle.min.js`.
+     O tema Flatly passa a constar aqui como escolha de interface.
+  8. **Página `Privacy`:** remover a action, a view e os dois links (menu e rodapé). O texto de privacidade (LGPD) é do
+     condomínio: pendência do responsável, sem texto inventado.
+  9. **Cabeçalhos de segurança:** medir antes com `curl -I` (hipótese: a antifalsificação já envia `X-Frame-Options:
+     SAMEORIGIN` nas páginas com token; o formulário de "Sair" está em toda página logada). Sem CSP no MVP; decidir sobre
+     `X-Content-Type-Options` e `Referrer-Policy` depois da medição.
+  10. **`GET Deactivate`** passa a recusar a própria conta com redirecionamento e mensagem, como `ResetPassword` e `ChangeRole`
+      (o serviço continua sendo a defesa de verdade).
+  11. **Roteiro manual de fechamento:** `LastFunctionalAdmin` com dois administradores (retira a ressalva da Etapa 8), bloqueio
+      após 5 tentativas, logout, papel forjado no `ChangeRole` e o `Operator` sem acesso a `/Users` e `/Audit` depois da
+      fallback.
+  - **Ordem:** 9.2 página de auditoria (usuário e alvo) → 9.3 itens 1 e 2 → 9.4 item 3 (e o teste opcional do item 4) → 9.5 itens
+    7, 8 e 10 → 9.6 itens 9 e 11 → 9.7 documentos e `STEP-09.md`.
+
 ## Pendências de negócio e restrições futuras
 
 - **Retenção e LGPD:** o prazo **não** será inventado; vale para `deliveries` e para `Reason`, `UserId` e os JSON do
@@ -177,7 +213,7 @@ Estados: **Fixada** (aprovada pelo responsável) · **Proposta** (não aprovada,
 - **Backup e plano de hospedagem:** Etapa 10. **Recuperação sem `Admin` funcional:** procedimento SQL documentado na Etapa 10
   (esse SQL não passa pela auditoria da aplicação).
 - **Fuso:** `America/Sao_Paulo` fixo em `CondominiumTime`; tornar configurável e garantir o `tzdata` em produção.
-- **Chave de idempotência do `Create`:** adiada; só se aparecer duplicidade real (Etapa 9).
+- **Chave de idempotência do `Create`:** adiada; só se aparecer duplicidade real (Etapa 9). **Decidido no D-030 (item 6): não fazer no MVP.**
 - **Módulo de chaves das áreas comuns (08/12/2026):** proposta futura, fora do escopo; exige aprovação explícita.
 - **Reorganização de pastas (intenção do responsável, 29/11/2026; ainda não decidida):** sem mudança de comportamento, em
   ramo e PR próprios. **Momento definido em 10/12/2026: num refactor depois do MVP** (o desenho continua não decidido). Nove travas que ela **não pode violar**:
@@ -191,7 +227,8 @@ Estados: **Fixada** (aprovada pelo responsável) · **Proposta** (não aprovada,
      projetos.
   6. Ordem do pipeline: `UseRouting`, `UseAuthentication`, `UseAuthorization`.
   7. Sem política global de autorização: cada controller com o seu `[Authorize]`; `AuditController` e `UsersController` só
-     `Admin`.
+     `Admin`. **Revista pelo D-030 (item 1, 11/12/2026):** cada controller continua com o seu `[Authorize]` (papéis
+     por controller); passa a existir uma política de *fallback* (usuário autenticado) só para cobrir o esquecimento.
   8. Transação explícita onde há mais de um `SaveChanges` e uma única variável `nowUtc` por operação.
   9. Verificação mínima ao final: `dotnet build` verde, `dotnet test` com todos os testes passando, `has-pending-model-changes`
      sem mudanças e um login real do administrador.

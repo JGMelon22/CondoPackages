@@ -120,7 +120,7 @@ else
                 <tr>
                     <td class="text-nowrap">@CondominiumTime.ToLocal(item.OccurredAtUtc).ToString("dd/MM/yyyy HH:mm:ss", CultureInfo.InvariantCulture)</td>
                     <td><span class="badge @BadgeClass(item.Action)">@item.Action.ToLabel()</span></td>
-                    <td>#@item.@TargetLabel(item)</td>
+                    <td>@TargetLabel(item)</td>
                     <td>@(item.UserName ?? "—")</td>
                     <td>@item.Reason</td>
                     <td class="small">
