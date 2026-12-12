@@ -1,8 +1,8 @@
 # Handoff — retomada em nova conversa
 
-_Última atualização: 11/12/2026._ **Etapas 1 a 9 concluídas** (a 9 em 11/12/2026, em grande parte por relato; ver `checkpoints/STEP-09.md`). **A próxima é a Etapa 10** (preparação e implantação no Render), começando pelo 10.1 (decisões e
-pesquisa na documentação oficial). Pilha **.NET 11 / EF Core 11**. Último `dotnet test` com saída colada: **31 de 31** (06/12/2026); o 9.4
-acrescentou 3 execuções (`AuthorizationRulesTests`), **sem relato** do resultado.
+_Última atualização: 12/12/2026._ **Etapas 1 a 10 concluídas** (a 10 como PoC publicada no Render, por relato; ver
+`checkpoints/STEP-10.md`). **A próxima é a Etapa 11, ainda proposta.** Pilha **.NET 11 / EF Core 11**. Último `dotnet test`
+com saída colada: **31 de 31** (06/12/2026); as 3 execuções do 9.4 seguem **sem relato**.
 
 > **Nomes de código (D-023):** `Package` virou `Delivery` em 09/11/2026 (tabela `deliveries`, enum `DeliveryStatus`). O
 > projeto e o banco continuam `CondoPackages`/`condopackages_dev`. Os checkpoints antigos mantêm os nomes da época.
@@ -19,7 +19,7 @@ encomendas.
 ## 2. Stack, ambiente e preferências
 
 - C#, ASP.NET Core 11 **MVC (Controllers + Views, não Razor Pages)**, Bootstrap, EF Core 11 + PostgreSQL (Npgsql), Identity com
-  cookies, NUnit, Git; Render como opção de hospedagem (Etapa 10). Sem frontend separado, API independente, microsserviços,
+  cookies, NUnit, Git; Publicado no Render com Docker (PoC). Sem frontend separado, API independente, microsserviços,
   filas, cache, CQRS ou abstrações sem necessidade.
 - **Ambiente:** somente Claude Web gratuito. O assistente **não** acessa o meu computador, não roda comandos, não faz commit
   nem deploy. Eu crio os arquivos e rodo tudo (JetBrains Rider). Nunca pedir senhas, tokens, strings de conexão reais nem
@@ -32,6 +32,7 @@ encomendas.
 
 ## 3. Estado em uma olhada
 
+- **Produção (PoC):** Render com Docker. Riscos assumidos: sem persistência do Data Protection e sem backup (D-031). Sem dados reais.
 - Funciona: login e papéis; cadastro, listagem com filtros e paginação, entrega e cancelamento de encomendas (com `xmin` e
   auditoria); página de auditoria (só `Admin`); usuários (listar, criar, desativar, reativar, trocar papel, **redefinir senha
   pelo `Admin`**); alterar a própria senha (8.7a); troca forçada da senha temporária por filtro global (8.7b). O 8.7 inteiro
@@ -130,32 +131,15 @@ lembrar: a reorganização de pastas pelo Copilot tem **nove travas** registrada
 
 ## 8. Próxima tarefa concreta
 
-**Primeiro, na conversa nova:** confirmar o `AllowAnonymous` dos estáticos (sair, abrir `/Account/Login` e ver a tela estilizada; `curl` em `/css/flatly.min.css`, `/lib/bootstrap/dist/css/bootstrap.min.css` e `/js/site.js`, todos 200). A aplicação e o resultado **não foram relatados**.
-
-**Depois, Etapa 10 — Preparação e implantação (Render), passo 10.1 (decisões e pesquisa; nada de implementar antes da aprovação).** O responsável optou por publicar o MVP **antes** do módulo de chaves (11/12/2026) e tem uma ideia própria de publicação: perguntar qual é e comparar com o Render.
-Consultar a documentação **oficial atual** do Render (plano gratuito, suspensão e partida a frio, persistência, expiração e backups do
-PostgreSQL gratuito, suporte ao .NET 11) e diferenciar o confirmado, a limitação conhecida e o que só o painel mostra. Pontos já
-levantados: forwarded headers e HTTPS atrás do proxy; `tzdata` para o `CondominiumTime`; procedimento do administrador do bootstrap
-(trocar a senha e remover `Bootstrap:AdminPassword`; reavaliar `MustChangePassword = true`); recuperação sem `Admin` funcional (SQL
-fora da auditoria); `REVOKE UPDATE, DELETE` em `audit_events`; backup; reavaliar rate limiter por IP e cabeçalhos de segurança (a
-medição do `X-Frame-Options` do 9.6 não foi informada); repetir em produção o teste "tela de login estilizada sem estar logado";
-reabrir os testes de integração (D-028) **antes do deploy**; política de retenção/LGPD e texto de privacidade (do condomínio);
-formato `dd/mm/aaaa` nos navegadores dos porteiros. Pendências menores: o **Alvo** dos eventos de usuário na auditoria mostra só
-"Usuário" (decisão do responsável). A Etapa 8B (D-027) continua proposta não aprovada.
+**Decidir o escopo da próxima etapa.** Proposta de 12/12/2026, **não aprovada:** 11 reorganização de pastas (sem mudar
+comportamento, nove travas do `DECISIONS.md`, ramo próprio); 12 polimento visual; 13 módulo de chaves (mudança de escopo,
+exige aprovação explícita e as regras). Antes de dados reais: ver `checkpoints/STEP-10.md`, seção 5.
 
 ## 9. Como continuar em uma conversa nova
 
-1. **Anexar (limite de 20)**, versões **atuais do disco**: 1 `PROMPT.md`, 2 `HANDOFF.md`, 3 `DECISIONS.md`, 4 `PROGRESS.md`,
-   5 `ROADMAP.md`, 6 `ARCHITECTURE.md`, 7 `checkpoints/STEP-09.md`, 8 `Program.cs`, 9 `Data/IdentityBootstrap.cs`, 10 o `.csproj` do
-   projeto Web, 11 o `.csproj` do projeto de testes, 12 `appsettings.json`, 13 `README.md`, 14 `.gitignore`,
-   15 `Models/Deliveries/CondominiumTime.cs`, 16 `Views/Shared/_Layout.cshtml`. Se o assistente pedir mais, colar como bloco de código.
-2. **Mensagem sugerida:** "Leia o PROMPT.md e o
-   HANDOFF.md. As Etapas 1 a 9 estão concluídas. Siga a seção 8 do HANDOFF e o PROGRESS.md (Próxima ação):
-   comece pela Etapa 10, passo 10.1 (decisões e pesquisa na documentação oficial do Render), sem implementar antes da minha aprovação. Destaque as contradições entre os documentos e o
-   código e avance em passos pequenos, parando ao final de cada um para minha confirmação. O D-026 (fora da parte da Etapa 8)
-   e o D-027 são propostas não aprovadas: não os implemente. Sempre que precisar de arquivos meus, diga explicitamente quais
-   anexar (limite de 20) e quais devo colar como bloco de código."
-3. **Regra combinada:** em toda retomada, e nos pedidos de arquivos durante a conversa, o assistente diz explicitamente (a) o
-   texto a colar na primeira mensagem, (b) a lista numerada de anexos (até 20) e (c) o que colar como bloco de código quando
-   passar de 20.
+1. **Anexar (limite de 20):** 1 `PROMPT.md`, 2 `HANDOFF.md`, 3 `DECISIONS.md`, 4 `PROGRESS.md`, 5 `ROADMAP.md`,
+   6 `ARCHITECTURE.md`, 7 `checkpoints/STEP-10.md`, 8 `Program.cs`, 9 o `.csproj` do Web, 10 o `.csproj` de testes.
+2. **Colar como bloco de código:** a saída de `git ls-files`.
+3. **Texto:** "Leia o PROMPT.md e o HANDOFF.md. As Etapas 1 a 10 estão concluídas. Quero decidir a Etapa 11 pela seção 8 do
+   HANDOFF. Não implemente antes da minha aprovação e avance em passos pequenos."
 4. Nunca enviar senhas, tokens ou strings de conexão reais.

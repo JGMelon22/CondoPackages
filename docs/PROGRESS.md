@@ -3,7 +3,7 @@
 Este arquivo registra o progresso **real**. Os itens "confirmados" foram **relatados pelo responsável** (sem a saída
 completa dos comandos colada na conversa), salvo quando indicado que a saída ou o conteúdo foi colado.
 
-_Última atualização: 11/12/2026_
+_Última atualização: 12/12/2026_
 
 ## Etapas concluídas e confirmadas
 
@@ -22,14 +22,40 @@ _Última atualização: 11/12/2026_
 - **Etapa 9 — Revisão de segurança e testes** (confirmada em 11/12/2026, em grande parte por relato; o `dotnet test` do 9.4 e a prova
   de mutação ficaram **sem relato**; ver `checkpoints/STEP-09.md`).
 
+- **Etapa 10 — Preparação e implantação (Render)** (confirmada em 12/12/2026 como PoC, por relato; ver
+  `checkpoints/STEP-10.md`).
+
 ## Etapa atual
 
-**Etapa 9 — Revisão de segurança e testes: concluída e confirmada pelo responsável em 11/12/2026** (ver
-`checkpoints/STEP-09.md`). **A próxima é a Etapa 10** (preparação e implantação no Render), começando pelo 10.1 (decisões e pesquisa na
-documentação oficial, sem implementar antes da aprovação). Decisões no **D-030** (Fixada em 11/12/2026, "Aprovo 1 a 11"). A Etapa 8
-foi confirmada em 10/12/2026, com a ressalva do `LastFunctionalAdmin`, exercitada agora no roteiro do 9.6 (por relato).
-Último `dotnet test` com saída colada: **31 de 31** (06/12/2026); o 9.4 acrescentou 3 execuções, **sem relato**. O projeto está em
-**.NET 11 / EF Core 11**.
+**Nenhuma em andamento.** A **Etapa 10 foi concluída como PoC e confirmada em 12/12/2026** (ver `checkpoints/STEP-10.md`).
+A próxima (Etapa 11) está **proposta, sem aprovação**. Último `dotnet test` com saída colada: **31 de 31** (06/12/2026); as 3
+execuções do 9.4 seguem **sem relato**. O projeto está em **.NET 11 / EF Core 11**.
+
+## Etapa 10 — situação dos itens
+
+| Item | Fornecido | Confirmado pelo responsável / evidência |
+| --- | --- | --- |
+| `AllowAnonymous` dos estáticos (pendência da Etapa 9) | Sim | **Por relato:** três `curl` com 200 e `dotnet run` sem erros |
+| 10.1 Pesquisa na documentação do Render e decisões propostas (D-031, itens 1 a 11) | Sim | **Sem aprovação formal** dos itens |
+| `appsettings.json` com credenciais no anexo | Correção proposta | **Por relato:** o anexo misturava o `appsettings.json` com os User Secrets. Saída do `git log` não informada |
+| Migrações no banco do Render (`database update --connection`) | Comandos | **Por relato indireto** (aplicação funcionando); `migrations list` não colado |
+| `Dockerfile` e `.dockerignore` | Sim | Publicação **por relato**; conteúdo final dos arquivos e commit não informados |
+| Variáveis de ambiente no painel | Sim | **Por relato** |
+| Teste em produção | Roteiro fornecido | **Por relato:** funcionalidades funcionando. Data e hora em horário de Brasília não informadas individualmente |
+| Troca da senha do administrador e remoção de `Bootstrap__AdminPassword` | Instrução | **Não informado** |
+| Auto-deploy desligado | Instrução | **Não informado** |
+| Plano do banco (gratuito ou pago), região e data de criação | Pergunta | **Não informado** |
+
+**Riscos assumidos para a PoC (responsável, 12/12/2026):**
+
+- **Data Protection sem persistência:** restart, deploy ou religamento do serviço pode deslogar os usuários e invalidar
+  formulários abertos.
+- **Sem rotina de backup:** pode haver perda de dados. Se o banco for o gratuito, ele expira 30 dias após a criação, com mais
+  14 dias de carência antes de ser apagado (documentação do Render, consultada em 12/12/2026).
+
+**Antes de usar dados reais de moradores (recomendação):** reavaliar os dois riscos acima, o plano do banco, a retenção e o
+texto de privacidade (LGPD), a recuperação sem `Admin` funcional e os testes de integração (o D-028 pedia a revisão antes do
+deploy; ela não foi respondida). O `MustChangePassword = true` no bootstrap (item 7 do D-031) **não** foi implementado.
 
 ## Etapa 9 — situação dos itens
 
@@ -47,7 +73,7 @@ foi confirmada em 10/12/2026, com a ressalva do `LastFunctionalAdmin`, exercitad
 
 | Item | Estado |
 | --- | --- |
-| `MapStaticAssets().AllowAnonymous()` (login sem CSS) | Fornecido; print do problema; aplicação e `curl` **sem relato** |
+| `MapStaticAssets().AllowAnonymous()` (login sem CSS) | Fornecido; print do problema; **confirmado por relato** em 12/12/2026 (três `curl` com 200) |
 | `_Layout.cshtml` do 9.5 (o do responsável era diferente) | Fornecido de novo; **sem relato** do resultado |
 | Nova Home (busca, contagem, pendente mais antiga) | Fornecido; **por relato** ("Feito") |
 | Decisão: MVP no ar antes do módulo de chaves | Do responsável (11/12/2026) |
@@ -419,11 +445,11 @@ Caminhos relativos à raiz do repositório.
 
 ## Próxima ação
 
-1. Salvar os documentos do 9.7 e commitar: `checkpoints/STEP-09.md` (novo); `ROADMAP.md`, `HANDOFF.md`, `ARCHITECTURE.md`, `DECISIONS.md`
-   e `PROGRESS.md` (substituídos). Mensagem sugerida: `docs: registrar o checkpoint da Etapa 9 e atualizar os documentos`.
-2. ~~Confirmar a conclusão da Etapa 9~~ **Confirmada em 11/12/2026.**
-3. Confirmar o `AllowAnonymous` dos estáticos (login estilizado; `curl`). **Etapa 10 — Preparação e implantação (Render)**, começando pelo 10.1 (decisões e pesquisa na documentação oficial), sem
-   implementar antes da aprovação. Antes do deploy: reabrir a decisão dos testes de integração (D-028).
-4. Pendências herdadas: conferir com `git diff` que a edição temporária da prova de falha do 8.4d foi desfeita; conferir
-   `CondoPackages.Tests/TestResults/` no `.gitignore`; arquivos suspeitos (`Views/Account/Login.cshtml.cs`, `Views/Users/Created.cshtml.cs`,
-   `Views/Shared/_Layout.cshtml.css`); na Etapa 10, o procedimento do administrador do bootstrap e a recuperação sem `Admin` funcional.
+1. Salvar os documentos do fechamento e commitar:
+   `docs: registrar o checkpoint da Etapa 10 e atualizar os documentos [skip render]`.
+2. Decidir o escopo e a ordem das próximas etapas (proposta: 11 reorganização de pastas, 12 polimento visual, 13 chaves).
+3. Conferir no painel: senha do administrador trocada, `Bootstrap__AdminPassword` removida e plano do banco.
+4. Pendências herdadas: rodar o `dotnet test` (esperado 34); conferir com `git diff` que a edição temporária da prova de falha
+   do 8.4d foi desfeita; conferir `CondoPackages.Tests/TestResults/` no `.gitignore`; arquivos suspeitos
+   (`Views/Account/Login.cshtml.cs`, `Views/Users/Created.cshtml.cs`, `Views/Shared/_Layout.cshtml.css`); conferir o
+   `_Layout.cshtml` (o anexo de 12/12 ainda era o antigo).

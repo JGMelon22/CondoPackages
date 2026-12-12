@@ -1,6 +1,6 @@
 # Registro de decisões
 
-_Última atualização: 11/12/2026._ Este arquivo guarda o **resumo vigente** de cada decisão. O texto integral (contexto,
+_Última atualização: 12/12/2026._ Este arquivo guarda o **resumo vigente** de cada decisão. O texto integral (contexto,
 alternativas rejeitadas, registros por passo e lições) está em `docs/archive/DECISIONS-completo-ate-8.7b.md`; o histórico de
 mudanças continua no Git. Mudanças de decisão são acrescentadas aqui sem apagar o que valia antes.
 
@@ -12,7 +12,7 @@ Estados: **Fixada** (aprovada pelo responsável) · **Proposta** (não aprovada,
 - **D-002 — Versão do .NET (revisada em 23/11/2026).** Começou em .NET 10 (LTS); o responsável passou para **.NET 11 (STS) e
   EF Core 11** (lançado em 10/11/2026; pela página oficial de suporte, consultada em 23/11/2026, o fim de suporte é 14/11/2028,
   igual ao do .NET 10). Onde houver ".NET 10" ou pacotes `10.x`, vale a pilha 11. **A confirmar na Etapa 10:** suporte ao
-  .NET 11 no Render.
+  .NET 11 no Render. **Resolvido em 12/12/2026:** publicado com Docker (por relato).
 - **D-003 — Nome e pastas.** Projeto `CondoPackages`. `src/` e `tests/` são só pastas de solução; **não existem no disco**
   (revisão de 02/11/2026).
 - **D-004 — Idioma.** Código em inglês; interface e documentos em pt-BR.
@@ -215,6 +215,14 @@ Estados: **Fixada** (aprovada pelo responsável) · **Proposta** (não aprovada,
       (por relato). **Pendente:** o alvo dos eventos de usuário mostra só "Usuário".
   - **Ordem:** 9.2 página de auditoria (usuário e alvo) → 9.3 itens 1 e 2 → 9.4 item 3 (e o teste opcional do item 4) → 9.5 itens
     7, 8 e 10 → 9.6 itens 9 e 11 → 9.7 documentos e `STEP-09.md`.
+
+## Implantação (Etapa 10)
+
+- **D-031 — Publicação como PoC (12/12/2026).** Os itens 1 a 11 propostos no 10.1 **não** tiveram aprovação formal; vale o
+  que o responsável adotou e confirmou: Render com Docker (.NET 11), variáveis de ambiente no painel, migrações aplicadas da
+  máquina local. **Riscos assumidos:** chaves do Data Protection não persistidas e nenhum backup. **Não implementado:**
+  `MustChangePassword = true` no bootstrap. **Testes de integração:** a revisão pré-deploy do D-028 não foi feita; seguem
+  declinados. Gatilho para reabrir tudo: **antes de usar dados reais de moradores**.
 
 ## Pendências de negócio e restrições futuras
 

@@ -1,6 +1,6 @@
 # Arquitetura
 
-_Última atualização: 11/12/2026 — estado ao fim da Etapa 9 (Etapas 1 a 9 concluídas)._
+_Última atualização: 12/12/2026 — estado ao fim da Etapa 10 (Etapas 1 a 10 concluídas)._
 
 > Este documento descreve somente o que **existe**. O que é proposta aparece separado no fim. Em caso de dúvida entre este
 > texto e o código, vale o código; me avise para corrigir o documento.
@@ -157,6 +157,13 @@ Trocar a ordem de autenticação e autorização faz o login "funcionar" e toda 
   `LastAdministratorRuleTests` (6), `UserStatusExtensionsTests` (5), `TemporaryPasswordGeneratorTests` (2) e `RolesTests` (1) e `AuthorizationRulesTests` (3: `UsersController` e `AuditController` exigem `Admin`; conjunto exato de actions anônimas).
   Só lógica pura; sem testes de integração (D-028).
 
+## Implantação (Render, PoC)
+
+Um Web Service com Docker (`Dockerfile` e `.dockerignore` na raiz; imagens `sdk:11.0` e `aspnet:11.0`) e um PostgreSQL do
+Render. O Render encerra o TLS e repassa HTTP; `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true` recupera o esquema original.
+Porta 10000 (`ASPNETCORE_HTTP_PORTS`). Configuração só por variáveis de ambiente; migrações aplicadas da máquina local.
+As chaves do Data Protection **não** são persistidas. Procedimento em `checkpoints/STEP-10.md`.
+
 ## Pontos de atenção conhecidos
 
 - **Tipos de resultado no lugar errado:** 10 tipos (`ChangeRoleOutcome`, `UserNotFound`, `CannotActOnOwnAccount`,
@@ -164,18 +171,17 @@ Trocar a ordem de autenticação e autorização faz o login "funcionar" e toda 
   `RoleUnchanged`) estão em `Models/Users` e o resto da família em `Services/Users`, com dependência circular entre os
   namespaces. Movê-los é parte da reorganização de pastas (nove travas no `DECISIONS.md`).
 - Página de auditoria: os eventos de usuário mostram só "Usuário" como alvo (o `EntityId` não aparece); decisão do responsável.
-- Sem rate limiter por IP (só o bloqueio por conta) e sem CSP; a medição do `X-Frame-Options` não foi informada. Reavaliar na Etapa 10.
+- Sem rate limiter por IP (só o bloqueio por conta) e sem CSP; a medição do `X-Frame-Options` não foi informada. Reavaliar antes de dados reais.
 - Sem página de privacidade (a `Privacy` do template foi removida); o texto (LGPD) é do condomínio.
 - O bootstrap consulta os papéis na inicialização: sem migrações aplicadas, a aplicação não sobe.
 - Sem teste automatizado: a atomicidade da auditoria, a contagem de administradores do serviço, o `>=` do `ToUserStatus` e os
   `ToString` dos modelos com senha (riscos aceitos, D-028 e D-029).
-- O administrador do bootstrap não é obrigado a trocar a senha (procedimento na Etapa 10).
-- Em produção, o cookie exige HTTPS; atrás do proxy do Render serão necessários forwarded headers (Etapa 10), o banco de
-  fusos (`tzdata`) para o `CondominiumTime` e a confirmação do suporte ao .NET 11.
+- O administrador do bootstrap não é obrigado a trocar a senha (procedimento no `STEP-10.md`).
+- Publicação é PoC: sem persistência das chaves do Data Protection e sem backup (D-031).
 - Existem arquivos que parecem lixo e estão para conferência: `Views/Account/Login.cshtml.cs`, `Views/Users/Created.cshtml.cs`
   e `Views/Shared/_Layout.cshtml.css`.
 
 ## Ainda NÃO implementado (propostas)
 
 Relatório mensal `.xlsx` (D-027); módulo de chaves das áreas comuns; `TimeProvider` injetado e `DeliveryService` (D-026, não
-aprovados); reorganização de pastas (depois do MVP); implantação no Render (Etapa 10).
+aprovados); reorganização de pastas (depois do MVP); persistência das chaves do Data Protection.
