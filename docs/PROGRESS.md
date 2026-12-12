@@ -43,6 +43,15 @@ foi confirmada em 10/12/2026, com a ressalva do `LastFunctionalAdmin`, exercitad
 | 9.6 Cabeçalhos de segurança e roteiro manual (bloqueio, papel forjado, `LastFunctionalAdmin`, logout, `Operator`) | Roteiro fornecido | **Por relato** ("tudo ok"), sem detalhe por passo; resultado da medição dos cabeçalhos **não informado** |
 | 9.7 `STEP-09.md` (novo), `ROADMAP.md`, `HANDOFF.md`, `ARCHITECTURE.md`, `DECISIONS.md`, `PROGRESS.md` | Sim (11/12/2026) | Salvos pelo responsável; etapa **confirmada** ("Confirmo", 11/12/2026) |
 
+## Ajustes pós-Etapa 9 (11/12/2026)
+
+| Item | Estado |
+| --- | --- |
+| `MapStaticAssets().AllowAnonymous()` (login sem CSS) | Fornecido; print do problema; aplicação e `curl` **sem relato** |
+| `_Layout.cshtml` do 9.5 (o do responsável era diferente) | Fornecido de novo; **sem relato** do resultado |
+| Nova Home (busca, contagem, pendente mais antiga) | Fornecido; **por relato** ("Feito") |
+| Decisão: MVP no ar antes do módulo de chaves | Do responsável (11/12/2026) |
+
 ## Etapa 8 — situação dos itens
 
 | Item | Fornecido | Confirmado pelo responsável / evidência |
@@ -263,7 +272,7 @@ Caminhos relativos à raiz do repositório.
     resultado da medição dos cabeçalhos (9.6).
   - **Aberto:** o alvo dos eventos de usuário na auditoria mostra só "Usuário" (decisão do responsável); sem rate limiter por IP e
     sem CSP (Etapa 10); a hipótese de que a antifalsificação envia `X-Frame-Options` não foi confirmada.
-  - **Teste dos estáticos:** só em `Development` e com `/css/site.css`; repetir em produção (login estilizado sem estar logado).
+  - **Estáticos:** a conclusão do 9.3 estava errada (login sem CSS para quem não está logado); correção `MapStaticAssets().AllowAnonymous()` fornecida, **sem relato** da aplicação nem do `curl`. Repetir em produção.
   - **LGPD:** a página `Privacy` foi removida; o texto de privacidade e a retenção são do condomínio.
 - **Etapa 8 (29/11/2026):**
   - **Divergências da retomada** (D-029): a página de auditoria não mostrava o usuário, o `Login` GET sem `return`,
@@ -413,7 +422,7 @@ Caminhos relativos à raiz do repositório.
 1. Salvar os documentos do 9.7 e commitar: `checkpoints/STEP-09.md` (novo); `ROADMAP.md`, `HANDOFF.md`, `ARCHITECTURE.md`, `DECISIONS.md`
    e `PROGRESS.md` (substituídos). Mensagem sugerida: `docs: registrar o checkpoint da Etapa 9 e atualizar os documentos`.
 2. ~~Confirmar a conclusão da Etapa 9~~ **Confirmada em 11/12/2026.**
-3. **Etapa 10 — Preparação e implantação (Render)**, começando pelo 10.1 (decisões e pesquisa na documentação oficial), sem
+3. Confirmar o `AllowAnonymous` dos estáticos (login estilizado; `curl`). **Etapa 10 — Preparação e implantação (Render)**, começando pelo 10.1 (decisões e pesquisa na documentação oficial), sem
    implementar antes da aprovação. Antes do deploy: reabrir a decisão dos testes de integração (D-028).
 4. Pendências herdadas: conferir com `git diff` que a edição temporária da prova de falha do 8.4d foi desfeita; conferir
    `CondoPackages.Tests/TestResults/` no `.gitignore`; arquivos suspeitos (`Views/Account/Login.cshtml.cs`, `Views/Users/Created.cshtml.cs`,

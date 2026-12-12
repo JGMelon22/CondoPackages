@@ -16,13 +16,21 @@ fica para a Etapa 10, sem ampliar o escopo (ROADMAP, Etapa 9; D-030).
 - **9.2 Página de auditoria:** `UserName = u.UserName` no `select` do `AuditController` e `@TargetLabel(item)` na linha 123 da view
   (antes, `#@item.@TargetLabel(item)` imprimia o `ToString` do record). Os documentos do 8.2 davam isso como corrigido; o código não tinha.
 - **9.3 `Program.cs`:** `FallbackPolicy = RequireAuthenticatedUser()` e `AutoValidateAntiforgeryToken` como filtro global (os
-  atributos explícitos ficaram). Os arquivos estáticos **não** foram bloqueados pela fallback (hipótese descartada em `Development`).
+  atributos explícitos ficaram). Conclusão inicial errada (ver "Ajustes pós-etapa"): os estáticos **foram** bloqueados para quem não está logado.
 - **9.4 Teste de autorização por reflexão** (`AuthorizationRulesTests`, 3 execuções): `UsersController` e `AuditController` exigem
   `Admin`; o conjunto de actions anônimas é exatamente `Login` (GET e POST), `AccessDenied` e `Error`.
 - **9.5 Higiene:** `_Layout.cshtml` só com o `flatly.min.css` (antes do `site.css`) e sem links de Privacidade; `HomeController` sem
   `Privacy` (a view foi apagada); `GET Deactivate` recusa a própria conta.
 - **9.6 Roteiro manual:** cabeçalhos de segurança (medição) e roteiro de bloqueio, papel forjado, `LastFunctionalAdmin`, logout e
   `Operator` sem acesso, por relato.
+
+## Ajustes pós-etapa (11/12/2026)
+
+- **Correção do 9.3:** a tela de login apareceu sem CSS (print). Causa provável: o `MapStaticAssets()` não tem regra de autorização e
+  cai na fallback. Correção: `MapStaticAssets().AllowAnonymous()`. O `curl` do 9.3 testou um só arquivo e levou à conclusão errada.
+- **`_Layout.cshtml`:** o do responsável não era o entregue no 9.5 (ainda tinha o `bootstrap.min.css` e um `<a>` vazio no rodapé); trocado.
+- **Nova Home:** busca de pendentes, contagem e pendente mais antiga. Novo `Models/Home/HomeIndexViewModel.cs`; alterados
+  `HomeController.cs` (injeta o `AppDbContext`) e `Views/Home/Index.cshtml`. Relato: "Feito".
 
 ## 3. Arquivos criados e alterados
 
@@ -51,7 +59,7 @@ Apagado: `Views/Home/Privacy.cshtml`.
 
 - O alvo dos eventos de usuário na auditoria mostra só "Usuário" (decisão do responsável).
 - Sem rate limiter por IP, sem CSP; hipótese do `X-Frame-Options` sem confirmação. Reavaliar na Etapa 10.
-- Teste dos estáticos só em `Development`; repetir em produção.
+- `AllowAnonymous` dos estáticos: aplicação e `curl` sem relato; repetir em produção (login estilizado sem estar logado).
 - Teste do `ValidApartmentAttribute` dispensado. Atomicidade do `Deliver` e do `Cancel` sem teste (um só `SaveChanges`).
 - Texto de privacidade e retenção (LGPD): do condomínio.
 - Herdadas: `git diff` da edição do 8.4d; `TestResults/` no `.gitignore`; arquivos suspeitos em `Views/`; refactor de pastas pós-MVP.

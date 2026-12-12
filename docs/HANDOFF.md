@@ -46,6 +46,7 @@ encomendas.
 - Banco de desenvolvimento: PostgreSQL 18.6 em Docker (`localhost:5432`, `condopackages_dev`, usuário `postgres`, só
   desenvolvimento). 7 migrações aplicadas (até `AddMustChangePassword`); o 8.7 não criou migração. O banco foi recriado antes
   de 08/12/2026 (a auditoria recomeça no id 1). Detalhes de modelo e fluxo: `ARCHITECTURE.md`.
+- **Ajustes pós-Etapa 9 (11/12/2026, por relato):** nova Home (busca de pendentes, contagem e pendente mais antiga; `HomeController` com `AppDbContext`) e `_Layout.cshtml` sem o CSS duplicado e sem o resto do link de Privacidade.
 - **Etapa 9 (D-030):** política de *fallback* (autenticado) e `AutoValidateAntiforgeryToken` globais; página de auditoria
   corrigida (usuário e alvo); só o tema Flatly no layout; página `Privacy` removida; `GET Deactivate` recusa a própria conta;
   roteiro manual (bloqueio, papel forjado, `LastFunctionalAdmin`, logout, `Operator`) por relato.
@@ -72,7 +73,7 @@ encomendas.
   Identity não proíbe repetir a senha atual: a regra "nova ≠ atual" é nossa.
 - Filtro global, e não middleware, para a troca forçada (o middleware pegaria os arquivos estáticos). Todo controller novo
   precisa do seu `[Authorize(Roles = ...)]`: a política de *fallback* (autenticado) e o `AutoValidateAntiforgeryToken` globais (D-030)
-  cobrem o esquecimento, mas não substituem o papel. Os arquivos estáticos continuam públicos (provado com `curl` em `Development`).
+  cobrem o esquecimento, mas não substituem o papel. Os arquivos estáticos são liberados com `MapStaticAssets().AllowAnonymous()` (sem isso, a tela de login fica sem CSS).
 - A ordem do pipeline é `UseRouting`, `UseAuthentication`, `UseAuthorization` (trocar faz o login "funcionar" e toda página
   protegida redirecionar ao login).
 - Atributos de validação em record posicional vão nos parâmetros (`[param: ...]`), nunca `[property: ...]`; o rótulo
@@ -129,7 +130,9 @@ lembrar: a reorganização de pastas pelo Copilot tem **nove travas** registrada
 
 ## 8. Próxima tarefa concreta
 
-**Etapa 10 — Preparação e implantação (Render), passo 10.1 (decisões e pesquisa; nada de implementar antes da aprovação).**
+**Primeiro, na conversa nova:** confirmar o `AllowAnonymous` dos estáticos (sair, abrir `/Account/Login` e ver a tela estilizada; `curl` em `/css/flatly.min.css`, `/lib/bootstrap/dist/css/bootstrap.min.css` e `/js/site.js`, todos 200). A aplicação e o resultado **não foram relatados**.
+
+**Depois, Etapa 10 — Preparação e implantação (Render), passo 10.1 (decisões e pesquisa; nada de implementar antes da aprovação).** O responsável optou por publicar o MVP **antes** do módulo de chaves (11/12/2026) e tem uma ideia própria de publicação: perguntar qual é e comparar com o Render.
 Consultar a documentação **oficial atual** do Render (plano gratuito, suspensão e partida a frio, persistência, expiração e backups do
 PostgreSQL gratuito, suporte ao .NET 11) e diferenciar o confirmado, a limitação conhecida e o que só o painel mostra. Pontos já
 levantados: forwarded headers e HTTPS atrás do proxy; `tzdata` para o `CondominiumTime`; procedimento do administrador do bootstrap

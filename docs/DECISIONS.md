@@ -204,9 +204,7 @@ Estados: **Fixada** (aprovada pelo responsável) · **Proposta** (não aprovada,
       após 5 tentativas, logout, papel forjado no `ChangeRole` e o `Operator` sem acesso a `/Users` e `/Audit` depois da
       fallback.
   - **Resultados (11/12/2026):**
-    - **Item 1:** `curl` anônimo com print: `/Account/Login` 200, `/css/site.css` 200, `/Deliveries` 302 para o login. A hipótese dos
-      estáticos **não se confirmou**: o `MapStaticAssets` ficou **sem** `.AllowAnonymous()`. Testado só em `Development` e com um
-      arquivo; repetir em produção (Etapa 10).
+    - **Item 1:** **Correção (11/12/2026):** a conclusão do 9.3 ("hipótese não confirmada") estava errada. A tela de login apareceu **sem CSS** para quem não está logado (print): o `MapStaticAssets()` cria endpoints sem regra de autorização, que caem na fallback (o template padrão, sem fallback, não precisa de nada). Correção: `app.MapStaticAssets().AllowAnonymous();` (fornecida; a aplicação e o `curl` em seis arquivos **sem relato**). Lição: provar pela tela de quem não está logado, não por um único arquivo.
     - **Item 3:** implementado no 9.4 (`AuthorizationRulesTests`, 3 execuções); **sem relato** do `dotnet test` e da prova de mutação.
     - **Item 7:** layout aberto sem quebra depois da troca (por relato); `head` do `flatly.min.css` não colado.
     - **Item 9:** medição feita no 9.6, **resultado não informado**; nenhum cabeçalho foi adicionado. Reavaliar na Etapa 10.
@@ -228,6 +226,7 @@ Estados: **Fixada** (aprovada pelo responsável) · **Proposta** (não aprovada,
 - **Chave de idempotência do `Create`:** adiada; só se aparecer duplicidade real (Etapa 9). **Decidido no D-030 (item 6): não fazer no MVP.**
 - **Alvo dos eventos de usuário na auditoria (11/12/2026):** mostrar o nome do usuário-alvo (segundo `LEFT JOIN` por `EntityId`) é
   decisão do responsável; fora do D-030.
+- **Ordem MVP × chaves (11/12/2026):** o responsável optou por publicar o MVP primeiro; o módulo de chaves segue para depois do deploy.
 - **Módulo de chaves das áreas comuns (08/12/2026):** proposta futura, fora do escopo; exige aprovação explícita.
 - **Reorganização de pastas (intenção do responsável, 29/11/2026; ainda não decidida):** sem mudança de comportamento, em
   ramo e PR próprios. **Momento definido em 10/12/2026: num refactor depois do MVP** (o desenho continua não decidido). Nove travas que ela **não pode violar**:
