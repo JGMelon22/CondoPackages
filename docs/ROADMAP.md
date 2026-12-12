@@ -3,7 +3,7 @@
 Legenda de estado: `Pendente` · `Em andamento` · `Concluída` · `Proposta`.
 Uma etapa só vira `Concluída` depois que o responsável confirmar que os critérios foram atendidos.
 
-_Última atualização: 11/12/2026 (Etapa 9 implementada, aguardando confirmação; próxima: Etapa 10)._
+_Última atualização: 11/12/2026 (Etapa 9 concluída; próxima: Etapa 10)._
 Pilha: **.NET 11 (STS) e EF Core 11** (D-002 revisado em 23/11/2026). O estado fino de cada passo está no `PROGRESS.md`.
 
 ## Visão geral
@@ -19,7 +19,7 @@ Pilha: **.NET 11 (STS) e EF Core 11** (D-002 revisado em 23/11/2026). O estado f
 | 7 | Auditoria | **Concluída** (28/11/2026, com a ressalva do critério 2) | Eventos gravados na mesma transação; consulta só para `Admin` |
 | 8 | Gerenciamento de usuários | **Concluída** (10/12/2026, com a ressalva do `LastFunctionalAdmin`) | Administração funciona e é protegida por autorização no servidor |
 | 8B | Relatório mensal de entregas (`.xlsx`) | **Proposta**, não aprovada (D-027) | O `Admin` baixa o `.xlsx` de um mês, sem `Description`, sem fórmula injetada |
-| 9 | Revisão de segurança e testes | **Aguardando confirmação** (implementada em 11/12/2026, D-030) | Riscos e limitações identificados; testes relevantes executados |
+| 9 | Revisão de segurança e testes | **Concluída** (11/12/2026, D-030; itens sem relato no `STEP-09.md`) | Riscos e limitações identificados; testes relevantes executados |
 | 10 | Preparação e implantação (Render) | Pendente | Procedimento documentado; custos, limites, riscos e recuperação compreendidos |
 
 Os checkpoints das Etapas 1 a 9 estão em `docs/checkpoints/STEP-01.md` a `STEP-09.md`. As Etapas 5 a 8 foram
@@ -62,7 +62,7 @@ Decisões fixadas em 11/12/2026 ("Aprovo 1 a 11"). O estado fino está no `PROGR
 | 9.4 | Teste de autorização por reflexão (`AuthorizationRulesTests`) | Fornecido; **sem relato** do `dotnet test` e da prova de mutação |
 | 9.5 | CSS (só o Flatly), remoção da `Privacy`, `GET Deactivate` | Concluído (por relato) |
 | 9.6 | Cabeçalhos de segurança e roteiro manual (`LastFunctionalAdmin` incluído) | Concluído (por relato, sem detalhe por passo) |
-| 9.7 | Documentos e `STEP-09.md` | Fornecido; aguardando a confirmação da etapa |
+| 9.7 | Documentos e `STEP-09.md` | Concluído (confirmado em 11/12/2026) |
 
 A ressalva do `LastFunctionalAdmin` (Etapa 8) foi exercitada no roteiro do 9.6, por relato.
 

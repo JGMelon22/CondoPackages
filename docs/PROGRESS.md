@@ -19,10 +19,12 @@ _Última atualização: 11/12/2026_
   `checkpoints/STEP-07.md`).
 - **Etapa 8 — Gerenciamento de usuários** (confirmada em 10/12/2026, em grande parte por relato, **com a ressalva do `LastFunctionalAdmin`**;
   ver `checkpoints/STEP-08.md`).
+- **Etapa 9 — Revisão de segurança e testes** (confirmada em 11/12/2026, em grande parte por relato; o `dotnet test` do 9.4 e a prova
+  de mutação ficaram **sem relato**; ver `checkpoints/STEP-09.md`).
 
 ## Etapa atual
 
-**Etapa 9 — Revisão de segurança e testes: implementada em 11/12/2026, aguardando a confirmação do responsável** (ver
+**Etapa 9 — Revisão de segurança e testes: concluída e confirmada pelo responsável em 11/12/2026** (ver
 `checkpoints/STEP-09.md`). **A próxima é a Etapa 10** (preparação e implantação no Render), começando pelo 10.1 (decisões e pesquisa na
 documentação oficial, sem implementar antes da aprovação). Decisões no **D-030** (Fixada em 11/12/2026, "Aprovo 1 a 11"). A Etapa 8
 foi confirmada em 10/12/2026, com a ressalva do `LastFunctionalAdmin`, exercitada agora no roteiro do 9.6 (por relato).
@@ -39,7 +41,7 @@ foi confirmada em 10/12/2026, com a ressalva do `LastFunctionalAdmin`, exercitad
 | 9.4 `AuthorizationRulesTests` (3 execuções) | Sim | **Sem relato** do `dotnet test` (esperado: 34) nem da prova de mutação. Teste opcional do `ValidApartmentAttribute` **dispensado** |
 | 9.5 `_Layout.cshtml` (só Flatly, sem Privacidade), `HomeController` sem `Privacy`, `GET Deactivate` recusa a própria conta | Sim | **Por relato** ("Feito"); saídas do `grep` e dos cabeçalhos de versão **não coladas** |
 | 9.6 Cabeçalhos de segurança e roteiro manual (bloqueio, papel forjado, `LastFunctionalAdmin`, logout, `Operator`) | Roteiro fornecido | **Por relato** ("tudo ok"), sem detalhe por passo; resultado da medição dos cabeçalhos **não informado** |
-| 9.7 `STEP-09.md` (novo), `ROADMAP.md`, `HANDOFF.md`, `ARCHITECTURE.md`, `DECISIONS.md`, `PROGRESS.md` | Sim (11/12/2026) | A salvar pelo responsável; etapa **aguardando confirmação** |
+| 9.7 `STEP-09.md` (novo), `ROADMAP.md`, `HANDOFF.md`, `ARCHITECTURE.md`, `DECISIONS.md`, `PROGRESS.md` | Sim (11/12/2026) | Salvos pelo responsável; etapa **confirmada** ("Confirmo", 11/12/2026) |
 
 ## Etapa 8 — situação dos itens
 
@@ -410,7 +412,7 @@ Caminhos relativos à raiz do repositório.
 
 1. Salvar os documentos do 9.7 e commitar: `checkpoints/STEP-09.md` (novo); `ROADMAP.md`, `HANDOFF.md`, `ARCHITECTURE.md`, `DECISIONS.md`
    e `PROGRESS.md` (substituídos). Mensagem sugerida: `docs: registrar o checkpoint da Etapa 9 e atualizar os documentos`.
-2. **Confirmar a conclusão da Etapa 9** (o responsável diz "Confirmo"); até lá ela consta como aguardando confirmação.
+2. ~~Confirmar a conclusão da Etapa 9~~ **Confirmada em 11/12/2026.**
 3. **Etapa 10 — Preparação e implantação (Render)**, começando pelo 10.1 (decisões e pesquisa na documentação oficial), sem
    implementar antes da aprovação. Antes do deploy: reabrir a decisão dos testes de integração (D-028).
 4. Pendências herdadas: conferir com `git diff` que a edição temporária da prova de falha do 8.4d foi desfeita; conferir

@@ -1,7 +1,6 @@
 # Handoff — retomada em nova conversa
 
-_Última atualização: 11/12/2026._ **Etapas 1 a 8 concluídas; a Etapa 9 está implementada e aguardando a confirmação do
-responsável** (ver `checkpoints/STEP-09.md`). **A próxima é a Etapa 10** (preparação e implantação no Render), começando pelo 10.1 (decisões e
+_Última atualização: 11/12/2026._ **Etapas 1 a 9 concluídas** (a 9 em 11/12/2026, em grande parte por relato; ver `checkpoints/STEP-09.md`). **A próxima é a Etapa 10** (preparação e implantação no Render), começando pelo 10.1 (decisões e
 pesquisa na documentação oficial). Pilha **.NET 11 / EF Core 11**. Último `dotnet test` com saída colada: **31 de 31** (06/12/2026); o 9.4
 acrescentou 3 execuções (`AuthorizationRulesTests`), **sem relato** do resultado.
 
@@ -148,7 +147,7 @@ formato `dd/mm/aaaa` nos navegadores dos porteiros. Pendências menores: o **Alv
    projeto Web, 11 o `.csproj` do projeto de testes, 12 `appsettings.json`, 13 `README.md`, 14 `.gitignore`,
    15 `Models/Deliveries/CondominiumTime.cs`, 16 `Views/Shared/_Layout.cshtml`. Se o assistente pedir mais, colar como bloco de código.
 2. **Mensagem sugerida:** "Leia o PROMPT.md e o
-   HANDOFF.md. As Etapas 1 a 8 estão concluídas e a 9 foi entregue (confirmada ou não, conforme o HANDOFF). Siga a seção 8 do HANDOFF e o PROGRESS.md (Próxima ação):
+   HANDOFF.md. As Etapas 1 a 9 estão concluídas. Siga a seção 8 do HANDOFF e o PROGRESS.md (Próxima ação):
    comece pela Etapa 10, passo 10.1 (decisões e pesquisa na documentação oficial do Render), sem implementar antes da minha aprovação. Destaque as contradições entre os documentos e o
    código e avance em passos pequenos, parando ao final de cada um para minha confirmação. O D-026 (fora da parte da Etapa 8)
    e o D-027 são propostas não aprovadas: não os implemente. Sempre que precisar de arquivos meus, diga explicitamente quais

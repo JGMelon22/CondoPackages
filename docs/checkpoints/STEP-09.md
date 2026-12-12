@@ -1,6 +1,6 @@
 # Checkpoint — Etapa 9: Revisão de segurança e testes
 
-_Período: 11/12/2026 · Estado: **implementada, aguardando a confirmação do responsável**._
+_Período: 11/12/2026 · Estado: **concluída** (confirmada pelo responsável em 11/12/2026)._
 
 > Quase toda a validação foi **por relato**. Ficam indicados o que teve print (a página de auditoria antes da correção e os
 > três `curl` do 9.3) e o que **não** foi relatado.
@@ -64,7 +64,7 @@ Apagado: `Views/Home/Privacy.cshtml`.
 | Testes relevantes executados | Roteiro manual por relato; `dotnet test` do 9.4 **sem relato** |
 | Autorização validada no servidor | Atendido no código; teste por reflexão fornecido, sem relato |
 
-**Estado: aguardando a confirmação do responsável.**
+**Estado: concluída (confirmada pelo responsável em 11/12/2026), com os itens "sem relato" da seção 5.**
 
 ## 8. Próxima etapa sugerida
 

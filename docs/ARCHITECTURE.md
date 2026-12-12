@@ -1,6 +1,6 @@
 # Arquitetura
 
-_Última atualização: 11/12/2026 — estado ao fim da Etapa 9 (implementada; aguardando a confirmação do responsável)._
+_Última atualização: 11/12/2026 — estado ao fim da Etapa 9 (Etapas 1 a 9 concluídas)._
 
 > Este documento descreve somente o que **existe**. O que é proposta aparece separado no fim. Em caso de dúvida entre este
 > texto e o código, vale o código; me avise para corrigir o documento.
