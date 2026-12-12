@@ -7,8 +7,8 @@ EXPOSE 8081
 FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
-COPY ["src/CondoPackages.Web/CondoPackages.Web.csproj", "src/CondoPackages.Web/"]
-RUN dotnet restore "src/CondoPackages.Web/CondoPackages.Web.csproj"
+COPY ["CondoPackages.Web/CondoPackages.Web.csproj", "CondoPackages.Web/"]
+RUN dotnet restore "CondoPackages.Web/CondoPackages.Web.csproj"
 COPY . .
 WORKDIR "/src/CondoPackages.Web"
 RUN dotnet build "./CondoPackages.Web.csproj" -c $BUILD_CONFIGURATION -o /app/build
