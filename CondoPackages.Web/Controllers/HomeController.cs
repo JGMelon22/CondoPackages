@@ -1,22 +1,29 @@
 using System.Diagnostics;
+using CondoPackages.Web.Data;
 using CondoPackages.Web.Models;
+using CondoPackages.Web.Models.Deliveries;
+using CondoPackages.Web.Models.Home;
 using CondoPackages.Web.Models.Users;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace CondoPackages.Web.Controllers;
 
 [Authorize(Roles = Roles.OperatorOrAdmin)]
-public class HomeController : Controller
+public class HomeController(AppDbContext dbContext) : Controller
 {
-    public IActionResult Index()
+    public async Task<IActionResult> Index()
     {
-        return View();
-    }
+        var pending = dbContext.Deliveries
+            .AsNoTracking()
+            .Where(d => d.Status == DeliveryStatus.Pending);
 
-    public IActionResult Privacy()
-    {
-        return View();
+        var pendingCount = await pending.CountAsync();
+
+        var oldestReceivedAtUtc = await pending.MinAsync(d => (DateTime?)d.ReceivedAtUtc);
+
+        return View(new HomeIndexViewModel(pendingCount, oldestReceivedAtUtc));
     }
 
     [AllowAnonymous]
