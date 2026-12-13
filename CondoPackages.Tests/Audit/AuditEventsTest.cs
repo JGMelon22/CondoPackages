@@ -1,7 +1,7 @@
 using CondoPackages.Web.Models.Audit;
 using CondoPackages.Web.Models.Deliveries;
 
-namespace CondoPackages.Tests;
+namespace CondoPackages.Tests.Audit;
 
 public class AuditEventsTest
 {

@@ -1,6 +1,6 @@
 using CondoPackages.Web.Models.Users;
 
-namespace CondoPackages.Tests;
+namespace CondoPackages.Tests.Users;
 
 public class UserStatusExtensionsTests
 {
