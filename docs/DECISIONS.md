@@ -235,7 +235,7 @@ Estados: **Fixada** (aprovada pelo responsável) · **Proposta** (não aprovada,
 - **D-033 — Navbar e balcão (Fixada em 13/12/2026).** Celular primeiro; Bootstrap e Flatly, sem biblioteca nova. Nome na
   interface: "Portaria" (projeto e banco não mudam). "Usuários" e "Auditoria" em "Administração"; "Alterar senha" e "Sair" no
   menu do usuário. Início: busca, "Registrar encomenda", total e as 10 pendentes mais recentes com "Entregar"; sai o cartão
-  "Pendente há mais tempo"; "Cancelar" só na listagem. Após a entrega, voltar ao início. A listagem passa a mostrar o
+  "Pendente há mais tempo"; "Cancelar" só na listagem. Após a entrega (e no "Voltar" dela), ir ao início. A listagem passa a mostrar o
   motivo do cancelamento, visível também ao `Operator`.
 
 
