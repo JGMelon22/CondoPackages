@@ -36,7 +36,7 @@ fluxo impede transições proibidas e trata conflitos de forma compreensível.
 
 Novos: `Models/Deliveries/DeliveryViewModel.cs`, `Models/Deliveries/CancelViewModel.cs`, `Views/Deliveries/Deliver.cshtml`,
 `Views/Deliveries/Cancel.cshtml`, `Migrations/20261115131647_AddDeliveryAndCancellationFields.cs` e `.Designer.cs`,
-`CondoPackages.Tests/DeliveryTransitionsTests.cs`, `docs/checkpoints/STEP-06.md`.
+`CondoPackages.Tests/Deliveries/DeliveryTransitionsTests.cs`, `docs/checkpoints/STEP-06.md`.
 
 Alterados: `Models/Deliveries/Delivery.cs`, `Models/Deliveries/DeliveryListItem.cs`, `Data/AppDbContext.cs`,
 `Migrations/AppDbContextModelSnapshot.cs`, `Controllers/DeliveriesController.cs`, `Views/Deliveries/Index.cshtml`,

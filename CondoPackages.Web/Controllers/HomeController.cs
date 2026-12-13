@@ -13,6 +13,8 @@ namespace CondoPackages.Web.Controllers;
 [Authorize(Roles = Roles.OperatorOrAdmin)]
 public class HomeController(AppDbContext dbContext) : Controller
 {
+    private const int RecentPendingSize = 10;
+
     public async Task<IActionResult> Index()
     {
         var pending = dbContext.Deliveries
@@ -21,9 +23,23 @@ public class HomeController(AppDbContext dbContext) : Controller
 
         var pendingCount = await pending.CountAsync();
 
-        var oldestReceivedAtUtc = await pending.MinAsync(d => (DateTime?)d.ReceivedAtUtc);
+        var recentPending = await pending
+            .OrderByDescending(d => d.ReceivedAtUtc)
+            .ThenByDescending(d => d.Id)
+            .Take(RecentPendingSize)
+            .Select(d => new DeliveryListItem
+            {
+                Id = d.Id,
+                Apartment = d.Apartment,
+                RecipientName = d.RecipientName,
+                Carrier = d.Carrier,
+                TrackingCode = d.TrackingCode,
+                Status = d.Status,
+                ReceivedAtUtc = d.ReceivedAtUtc
+            })
+            .ToListAsync();
 
-        return View(new HomeIndexViewModel(pendingCount, oldestReceivedAtUtc));
+        return View(new HomeIndexViewModel(pendingCount, recentPending));
     }
 
     [AllowAnonymous]

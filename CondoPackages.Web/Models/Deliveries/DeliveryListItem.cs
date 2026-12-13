@@ -9,5 +9,6 @@ public record DeliveryListItem
     public string? TrackingCode { get; init; }
     public DeliveryStatus Status { get; init; }
     public string? CollectedByName { get; init; }
+    public string? CancellationReason { get; init; }
     public DateTime ReceivedAtUtc { get; init; }
 }

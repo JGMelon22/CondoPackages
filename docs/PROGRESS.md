@@ -3,7 +3,7 @@
 Este arquivo registra o progresso **real**. Os itens "confirmados" foram **relatados pelo responsável** (sem a saída
 completa dos comandos colada na conversa), salvo quando indicado que a saída ou o conteúdo foi colado.
 
-_Última atualização: 12/12/2026_
+_Última atualização: 13/12/2026_
 
 ## Etapas concluídas e confirmadas
 
@@ -25,11 +25,12 @@ _Última atualização: 12/12/2026_
 - **Etapa 10 — Preparação e implantação (Render)** (confirmada em 12/12/2026 como PoC, por relato; ver
   `checkpoints/STEP-10.md`).
 
+- **Etapa 11 — Reorganização de pastas** (13/12/2026, por relato; falta o merge; ver `checkpoints/STEP-11.md`).
+
 ## Etapa atual
 
-**Nenhuma em andamento.** A **Etapa 10 foi concluída como PoC e confirmada em 12/12/2026** (ver `checkpoints/STEP-10.md`).
-A próxima (Etapa 11) está **proposta, sem aprovação**. Último `dotnet test` com saída colada: **31 de 31** (06/12/2026); as 3
-execuções do 9.4 seguem **sem relato**. O projeto está em **.NET 11 / EF Core 11**.
+**Nenhuma em andamento.** **Etapa 12 (polimento visual) concluída** em 13/12/2026, por relato (12.4 e 12.5 confirmados; ver
+`checkpoints/STEP-12.md`). Merge e deploy da Etapa 12 não informados. Testes no repositório: **31**.
 
 ## Etapa 10 — situação dos itens
 
@@ -445,11 +446,9 @@ Caminhos relativos à raiz do repositório.
 
 ## Próxima ação
 
-1. Salvar os documentos do fechamento e commitar:
-   `docs: registrar o checkpoint da Etapa 10 e atualizar os documentos [skip render]`.
-2. Decidir o escopo e a ordem das próximas etapas (proposta: 11 reorganização de pastas, 12 polimento visual, 13 chaves).
-3. Conferir no painel: senha do administrador trocada, `Bootstrap__AdminPassword` removida e plano do banco.
-4. Pendências herdadas: rodar o `dotnet test` (esperado 34); conferir com `git diff` que a edição temporária da prova de falha
-   do 8.4d foi desfeita; conferir `CondoPackages.Tests/TestResults/` no `.gitignore`; arquivos suspeitos
-   (`Views/Account/Login.cshtml.cs`, `Views/Users/Created.cshtml.cs`, `Views/Shared/_Layout.cshtml.css`); conferir o
-   `_Layout.cshtml` (o anexo de 12/12 ainda era o antigo).
+1. Commit, merge na `main` e deploy da Etapa 12; conferir no celular em produção.
+2. Etapa 13 (chaves): receber as regras e aprovar o escopo antes de implementar.
+
+4. Conferir no painel: senha do administrador trocada, `Bootstrap__AdminPassword` removida e plano do banco.
+5. Pendências herdadas: `git diff` da prova de falha do 8.4d; `TestResults/` no `.gitignore`; `_Layout.cshtml` antigo;
+   limpeza de `UserNotFound.cs` e `UnexpectedFailure.cs`.

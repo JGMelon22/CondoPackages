@@ -21,7 +21,7 @@
 
             <div class="mb-3">
                 <label asp-for="Apartment" class="form-label"></label>
-                <select asp-for="Apartment" class="form-select" autofocus
+                <select asp-for="Apartment" class="form-select form-select-lg" autofocus
                         asp-items="@(ApartmentCatalog.All.Select(a => new SelectListItem(a, a)))">
                     <option value="">Selecione…</option>
                 </select>
@@ -30,25 +30,25 @@
 
             <div class="mb-3">
                 <label asp-for="RecipientName" class="form-label"></label>
-                <input asp-for="RecipientName" class="form-control" autocomplete="off"/>
+                <input asp-for="RecipientName" class="form-control form-control-lg" autocapitalize="words" autocomplete="off"/>
                 <span asp-validation-for="RecipientName" class="text-danger"></span>
             </div>
 
             <div class="mb-3">
                 <label asp-for="Carrier" class="form-label"></label>
-                <input asp-for="Carrier" class="form-control" autocomplete="off"/>
+                <input asp-for="Carrier" class="form-control form-control-lg" autocapitalize="words" autocomplete="off"/>
                 <span asp-validation-for="Carrier" class="text-danger"></span>
             </div>
 
             <div class="mb-3">
                 <label asp-for="TrackingCode" class="form-label"></label>
-                <input asp-for="TrackingCode" class="form-control" autocomplete="off"/>
+                <input asp-for="TrackingCode" class="form-control form-control-lg" autocapitalize="characters" spellcheck="false" autocomplete="off"/>
                 <span asp-validation-for="TrackingCode" class="text-danger"></span>
             </div>
 
             <div class="mb-3">
                 <label asp-for="Description" class="form-label"></label>
-                <input asp-for="Description" class="form-control" autocomplete="off"
+                <input asp-for="Description" class="form-control form-control-lg" autocomplete="off"
                        aria-describedby="descriptionHelp"/>
                 <div id="descriptionHelp" class="form-text">
                     Não registre dados pessoais ou sensíveis além do necessário.
@@ -56,8 +56,8 @@
                 <span asp-validation-for="Description" class="text-danger"></span>
             </div>
 
-            <div class="d-flex gap-2">
-                <button type="submit" class="btn btn-primary">Registrar encomenda</button>
+            <div class="d-grid gap-3 mt-4">
+                <button type="submit" class="btn btn-primary btn-lg">Registrar encomenda</button>
                 <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary">Voltar</a>
             </div>
         </form>

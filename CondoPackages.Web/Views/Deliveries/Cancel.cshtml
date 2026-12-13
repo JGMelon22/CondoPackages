@@ -12,8 +12,9 @@
         <h1 class="h3 mb-3">@ViewData["Title"]</h1>
 
         <div class="card card-body mb-3">
-            <div><strong>Apartamento:</strong> @apartment</div>
-            <div><strong>Destinatário:</strong> @recipientName</div>
+            <div class="small text-muted">Apartamento</div>
+            <div class="display-6 fw-bold">@apartment</div>
+            <div class="fs-4 text-break">@recipientName</div>
         </div>
 
         <div class="alert alert-warning" role="alert">
@@ -26,7 +27,7 @@
 
             <div class="mb-3">
                 <label asp-for="CancellationReason" class="form-label"></label>
-                <textarea asp-for="CancellationReason" class="form-control" rows="3" maxlength="500" autofocus
+                <textarea asp-for="CancellationReason" class="form-control form-control-lg" rows="3" maxlength="500" autofocus
                           aria-describedby="reasonHelp"></textarea>
                 <div id="reasonHelp" class="form-text">
                     Explique o motivo em poucas palavras. Não registre documento (CPF, RG) nem dados pessoais
@@ -35,8 +36,8 @@
                 <span asp-validation-for="CancellationReason" class="text-danger"></span>
             </div>
 
-            <div class="d-flex gap-2">
-                <button type="submit" class="btn btn-danger">Confirmar cancelamento</button>
+            <div class="d-grid gap-3 mt-4">
+                <button type="submit" class="btn btn-danger btn-lg">Confirmar cancelamento</button>
                 <a asp-action="Index" class="btn btn-outline-secondary">Voltar</a>
             </div>
         </form>

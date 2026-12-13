@@ -12,12 +12,9 @@
         <h1 class="h3 mb-3">@ViewData["Title"]</h1>
 
         <div class="card card-body mb-3">
-            <dl class="row mb-0">
-                <dt class="col-sm-4">Apartamento</dt>
-                <dd class="col-sm-8">@apartment</dd>
-                <dt class="col-sm-4">Destinatário</dt>
-                <dd class="col-sm-8 mb-0">@recipientName</dd>
-            </dl>
+            <div class="small text-muted">Apartamento</div>
+            <div class="display-6 fw-bold">@apartment</div>
+            <div class="fs-4 text-break">@recipientName</div>
         </div>
 
         <form asp-action="Deliver" asp-route-id="@deliveryId" method="post" data-prevent-double-submit>
@@ -25,7 +22,7 @@
 
             <div class="mb-3">
                 <label asp-for="CollectedByName" class="form-label"></label>
-                <input asp-for="CollectedByName" class="form-control" autocomplete="off" autofocus
+                <input asp-for="CollectedByName" class="form-control form-control-lg" autocomplete="off" autocapitalize="words" autofocus
                        aria-describedby="collectedByHelp"/>
                 <div id="collectedByHelp" class="form-text">
                     Informe apenas o nome. Não registre documento (CPF, RG) nem outros dados pessoais.
@@ -33,9 +30,9 @@
                 <span asp-validation-for="CollectedByName" class="text-danger"></span>
             </div>
 
-            <div class="d-flex gap-2">
-                <button type="submit" class="btn btn-success">Confirmar entrega</button>
-                <a asp-action="Index" class="btn btn-outline-secondary">Voltar</a>
+            <div class="d-grid gap-3 mt-4">
+                <button type="submit" class="btn btn-success btn-lg">Confirmar entrega</button>
+                <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary">Voltar</a>
             </div>
         </form>
     </div>

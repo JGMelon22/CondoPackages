@@ -1,6 +1,6 @@
 # Registro de decisões
 
-_Última atualização: 12/12/2026._ Este arquivo guarda o **resumo vigente** de cada decisão. O texto integral (contexto,
+_Última atualização: 13/12/2026._ Este arquivo guarda o **resumo vigente** de cada decisão. O texto integral (contexto,
 alternativas rejeitadas, registros por passo e lições) está em `docs/archive/DECISIONS-completo-ate-8.7b.md`; o histórico de
 mudanças continua no Git. Mudanças de decisão são acrescentadas aqui sem apagar o que valia antes.
 
@@ -224,7 +224,21 @@ Estados: **Fixada** (aprovada pelo responsável) · **Proposta** (não aprovada,
   `MustChangePassword = true` no bootstrap. **Testes de integração:** a revisão pré-deploy do D-028 não foi feita; seguem
   declinados. Gatilho para reabrir tudo: **antes de usar dados reais de moradores**.
 
-## Pendências de negócio e restrições futuras
+## Organização (Etapa 11)
+
+- **D-032 — Reorganização de pastas (13/12/2026).** Continua por camada (sem `Features/`): resultados do serviço em
+  `Services/Users/Results` e testes por área. **Revisa o D-030 (item 3):** o `AuthorizationRulesTests` não está no repositório
+  e não será criado (risco assumido pelo responsável).
+
+## Polimento visual (Etapa 12)
+
+- **D-033 — Navbar e balcão (Fixada em 13/12/2026).** Celular primeiro; Bootstrap e Flatly, sem biblioteca nova. Nome na
+  interface: "Portaria" (projeto e banco não mudam). "Usuários" e "Auditoria" em "Administração"; "Alterar senha" e "Sair" no
+  menu do usuário. Início: busca, "Registrar encomenda", total e as 10 pendentes mais recentes com "Entregar"; sai o cartão
+  "Pendente há mais tempo"; "Cancelar" só na listagem. Após a entrega (e no "Voltar" dela), ir ao início. A listagem passa a mostrar o
+  motivo do cancelamento, visível também ao `Operator`.
+
+
 
 - **Retenção e LGPD:** o prazo **não** será inventado; vale para `deliveries` e para `Reason`, `UserId` e os JSON do
   `audit_events`. Quem pode consultar os registros e por quanto tempo é do responsável pelo condomínio.
@@ -236,7 +250,7 @@ Estados: **Fixada** (aprovada pelo responsável) · **Proposta** (não aprovada,
   decisão do responsável; fora do D-030.
 - **Ordem MVP × chaves (11/12/2026):** o responsável optou por publicar o MVP primeiro; o módulo de chaves segue para depois do deploy.
 - **Módulo de chaves das áreas comuns (08/12/2026):** proposta futura, fora do escopo; exige aprovação explícita.
-- **Reorganização de pastas (intenção do responsável, 29/11/2026; ainda não decidida):** sem mudança de comportamento, em
+- **Reorganização de pastas (intenção de 29/11/2026; feita na Etapa 11, ver D-032):** sem mudança de comportamento, em
   ramo e PR próprios. **Momento definido em 10/12/2026: num refactor depois do MVP** (o desenho continua não decidido). Nove travas que ela **não pode violar**:
   1. Valores gravados como texto não podem ser renomeados: `AuditAction`, `DeliveryStatus` e as constantes de
      `AuditEntityTypes` (`"Delivery"`, `"User"`).

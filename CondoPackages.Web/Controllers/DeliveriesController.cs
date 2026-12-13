@@ -52,6 +52,7 @@ public class DeliveriesController(AppDbContext dbContext) : Controller
                 TrackingCode = d.TrackingCode,
                 Status = d.Status,
                 CollectedByName = d.CollectedByName,
+                CancellationReason = d.CancellationReason,
                 ReceivedAtUtc = d.ReceivedAtUtc
             })
             .ToListAsync();
@@ -171,7 +172,7 @@ public class DeliveriesController(AppDbContext dbContext) : Controller
         }
 
         TempData["Success"] = "Entrega registrada com sucesso.";
-        return RedirectToAction(nameof(Index));
+        return RedirectToAction(nameof(HomeController.Index), "Home");
     }
 
     [HttpGet]

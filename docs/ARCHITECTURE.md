@@ -1,6 +1,6 @@
 # Arquitetura
 
-_Última atualização: 12/12/2026 — estado ao fim da Etapa 10 (Etapas 1 a 10 concluídas)._
+_Última atualização: 13/12/2026 — estado ao fim da Etapa 12._
 
 > Este documento descreve somente o que **existe**. O que é proposta aparece separado no fim. Em caso de dúvida entre este
 > texto e o código, vale o código; me avise para corrigir o documento.
@@ -34,7 +34,7 @@ Navegador ──HTTP(S)──▶ CondoPackages.Web (ASP.NET Core MVC)
 
 ## Estrutura de pastas (`CondoPackages.Web`)
 
-- `Controllers/`: `HomeController`, `AccountController`, `DeliveriesController`, `AuditController`, `UsersController`. O `HomeController` injeta o `AppDbContext` e mostra a busca de pendentes, a contagem e a pendente mais antiga (`Models/Home/HomeIndexViewModel`).
+- `Controllers/`: `HomeController`, `AccountController`, `DeliveriesController`, `AuditController`, `UsersController`. O `HomeController` injeta o `AppDbContext` e mostra o balcão: busca, registro, total de pendentes e as 10 mais recentes com "Entregar" (`Models/Home/HomeIndexViewModel`).
 - `Filters/`: `RequirePasswordChangeFilter`.
 - `Models/Deliveries/`: `Delivery` (entidade, com `TryMarkAsDelivered` e `TryCancel`), `DeliveryStatus`,
   `DeliveryStatusExtensions` (rótulos), ViewModels de entrada (`CreateDeliveryViewModel`, `DeliveryViewModel`,
@@ -45,11 +45,10 @@ Navegador ──HTTP(S)──▶ CondoPackages.Web (ASP.NET Core MVC)
 - `Models/Paging/`: `PagedResponseOffSet<T>`.
 - `Models/Users/`: `ApplicationUser`, `Roles`, `UserStatus`, `UserStatusExtensions`, `UserLockout`, `UserListItem`, ViewModels
   (`CreateUserViewModel`, `UserCreatedViewModel`, `DeactivateUserConfirmationViewModel`, `ChangeRoleViewModel`,
-  `ResetPasswordConfirmationViewModel`, `PasswordResetViewModel`) e, por enquanto, **10 tipos de resultado do serviço** que
-  deveriam estar em `Services/Users` (ver "Pontos de atenção").
+  `ResetPasswordConfirmationViewModel`, `PasswordResetViewModel`).
 - `Models/Account/`: `LoginViewModel`, `ChangePasswordViewModel`.
-- `Services/Users/`: `UserAdministrationService`, `LastAdministratorRule`, `TemporaryPasswordGenerator` e os demais resultados
-  (unions e records, um tipo por arquivo).
+- `Services/Users/`: `UserAdministrationService`, `LastAdministratorRule`, `TemporaryPasswordGenerator`.
+  - `Results/`: os resultados do serviço (unions e records, um tipo por arquivo).
 - `Data/`: `AppDbContext`, `IdentityBootstrap`, `Configurations/` (`DeliveryConfiguration`, `AuditEventConfiguration`).
 - `Views/`: `Home`, `Account`, `Deliveries`, `Audit`, `Users`, `Shared` (`_Layout`, `_LoginPartial`,
   `_ValidationScriptsPartial`, `Error`).
@@ -113,8 +112,8 @@ Trocar a ordem de autenticação e autorização faz o login "funcionar" e toda 
 - **Encomendas (`DeliveriesController`):** `Create` (ViewModel de entrada só com os campos do formulário; servidor define
   recebimento, status e usuário; Post/Redirect/Get); `Index` (todos os status, 20 por página, ordem por `ReceivedAtUtc` e `Id`
   decrescentes, filtros por GET `search`, `status`, `from`, `to`, `page`, busca `ILIKE` em apartamento ou destinatário,
-  período em dias de Brasília, projeção sem `Description`); `Deliver` e `Cancel` (GET de confirmação, POST com `Try...`,
-  `xmin` e mensagem única de conflito). Formulários que alteram dados levam `data-prevent-double-submit` (jQuery em `site.js`).
+  período em dias de Brasília, projeção sem `Description` e com o motivo do cancelamento; cartões abaixo de 992px e tabela acima); `Deliver` e `Cancel` (GET de confirmação, POST com `Try...`,
+  `xmin` e mensagem única de conflito; a entrega bem-sucedida redireciona ao início). Formulários que alteram dados levam `data-prevent-double-submit` (jQuery em `site.js`).
 - **Auditoria:** eventos montados por fábricas estáticas em `AuditEvent` (sem interceptor). `Create` usa transação explícita
   com **dois** `SaveChanges` (o `Id` nasce no `INSERT`); `Deliver`, `Cancel` e as operações administrativas de usuário gravam a
   mudança e o evento na mesma transação. Uma variável `nowUtc` por operação. `AuditController` (só `Admin`, só `GET`) lista com
@@ -151,25 +150,22 @@ Trocar a ordem de autenticação e autorização faz o login "funcionar" e toda 
 - **Segredos:** `ConnectionStrings:Default`, `Bootstrap:AdminUserName` e `Bootstrap:AdminPassword` em User Secrets no
   desenvolvimento (só carregados em `Development`) e em variáveis de ambiente em produção; nunca em `appsettings*.json`.
 - **Banco de desenvolvimento:** PostgreSQL 18.6 em Docker, banco `condopackages_dev`, usuário `postgres` (só desenvolvimento).
-- **Interface:** tema `flatly.min.css` no lugar do `bootstrap.min.css`, carregado antes do `site.css` (D-030, item 7; layout abriu normal, por relato), com o JS do Bootstrap do template; jQuery para validação
-  e bloqueio de duplo envio. Menu por papel no `_Layout` (links "Auditoria" e "Usuários" só para `Admin`).
-- **Testes** (31 execuções + 3 do 9.4, **sem relato** do `dotnet test`): `DeliveryTransitionsTests` (7, incluindo a guarda `RequiredId`), `AuditEventsTest` (10),
-  `LastAdministratorRuleTests` (6), `UserStatusExtensionsTests` (5), `TemporaryPasswordGeneratorTests` (2) e `RolesTests` (1) e `AuthorizationRulesTests` (3: `UsersController` e `AuditController` exigem `Admin`; conjunto exato de actions anônimas).
-  Só lógica pura; sem testes de integração (D-028).
+- **Interface (D-033):** celular primeiro; `flatly.min.css` e depois `site.css` (fonte, área de toque, cores, menu), com o JS
+  do Bootstrap; jQuery para validação e bloqueio de duplo envio. Navbar "Portaria" no `_Layout` e `_LoginPartial`, com
+  "Administração" só para `Admin`; no celular os grupos aparecem abertos.
+- **Testes** (31 execuções): `Audit/AuditEventsTest` (10), `Deliveries/DeliveryTransitionsTests` (7), e em `Users/`:
+  `LastAdministratorRuleTests` (6), `UserStatusExtensionsTests` (5), `TemporaryPasswordGeneratorTests` (2) e `RolesTests` (1).
+  Só lógica pura; sem testes de integração (D-028) nem teste das regras de autorização.
 
 ## Implantação (Render, PoC)
 
-Um Web Service com Docker (`Dockerfile` e `.dockerignore` na raiz; imagens `sdk:11.0` e `aspnet:11.0`) e um PostgreSQL do
+Um Web Service com Docker (`CondoPackages.Web/Dockerfile` e `.dockerignore` na raiz; imagens `sdk:11.0` e `aspnet:11.0`) e um PostgreSQL do
 Render. O Render encerra o TLS e repassa HTTP; `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true` recupera o esquema original.
 Porta 10000 (`ASPNETCORE_HTTP_PORTS`). Configuração só por variáveis de ambiente; migrações aplicadas da máquina local.
 As chaves do Data Protection **não** são persistidas. Procedimento em `checkpoints/STEP-10.md`.
 
 ## Pontos de atenção conhecidos
 
-- **Tipos de resultado no lugar errado:** 10 tipos (`ChangeRoleOutcome`, `UserNotFound`, `CannotActOnOwnAccount`,
-  `LastFunctionalAdmin`, `AlreadyDeactivated`, `NotDeactivated`, `UserDeactivated`, `UserReactivated`, `UserRoleChanged`,
-  `RoleUnchanged`) estão em `Models/Users` e o resto da família em `Services/Users`, com dependência circular entre os
-  namespaces. Movê-los é parte da reorganização de pastas (nove travas no `DECISIONS.md`).
 - Página de auditoria: os eventos de usuário mostram só "Usuário" como alvo (o `EntityId` não aparece); decisão do responsável.
 - Sem rate limiter por IP (só o bloqueio por conta) e sem CSP; a medição do `X-Frame-Options` não foi informada. Reavaliar antes de dados reais.
 - Sem página de privacidade (a `Privacy` do template foi removida); o texto (LGPD) é do condomínio.
@@ -178,10 +174,8 @@ As chaves do Data Protection **não** são persistidas. Procedimento em `checkpo
   `ToString` dos modelos com senha (riscos aceitos, D-028 e D-029).
 - O administrador do bootstrap não é obrigado a trocar a senha (procedimento no `STEP-10.md`).
 - Publicação é PoC: sem persistência das chaves do Data Protection e sem backup (D-031).
-- Existem arquivos que parecem lixo e estão para conferência: `Views/Account/Login.cshtml.cs`, `Views/Users/Created.cshtml.cs`
-  e `Views/Shared/_Layout.cshtml.css`.
 
 ## Ainda NÃO implementado (propostas)
 
 Relatório mensal `.xlsx` (D-027); módulo de chaves das áreas comuns; `TimeProvider` injetado e `DeliveryService` (D-026, não
-aprovados); reorganização de pastas (depois do MVP); persistência das chaves do Data Protection.
+aprovados); assinatura de quem retira; persistência das chaves do Data Protection.

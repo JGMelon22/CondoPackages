@@ -3,7 +3,7 @@
 Legenda de estado: `Pendente` · `Em andamento` · `Concluída` · `Proposta`.
 Uma etapa só vira `Concluída` depois que o responsável confirmar que os critérios foram atendidos.
 
-_Última atualização: 12/12/2026 (Etapa 10 concluída como PoC; próximas etapas propostas)._
+_Última atualização: 13/12/2026 (Etapas 11 e 12 concluídas)._
 Pilha: **.NET 11 (STS) e EF Core 11** (D-002 revisado em 23/11/2026). O estado fino de cada passo está no `PROGRESS.md`.
 
 ## Visão geral
@@ -21,11 +21,11 @@ Pilha: **.NET 11 (STS) e EF Core 11** (D-002 revisado em 23/11/2026). O estado f
 | 8B | Relatório mensal de entregas (`.xlsx`) | **Proposta**, não aprovada (D-027) | O `Admin` baixa o `.xlsx` de um mês, sem `Description`, sem fórmula injetada |
 | 9 | Revisão de segurança e testes | **Concluída** (11/12/2026, D-030; itens sem relato no `STEP-09.md`) | Riscos e limitações identificados; testes relevantes executados |
 | 10 | Preparação e implantação (Render) | **Concluída** como PoC (12/12/2026, riscos assumidos no `STEP-10.md`) | Procedimento documentado; custos, limites, riscos e recuperação compreendidos |
-| 11 | Reorganização de pastas | **Proposta** | Mesmo comportamento, respeitando as nove travas do `DECISIONS.md` |
-| 12 | Polimento visual | **Proposta** | Telas consistentes no celular e no computador, a definir |
+| 11 | Reorganização de pastas | **Concluída** (13/12/2026, por relato) | Mesmo comportamento, respeitando as nove travas do `DECISIONS.md` |
+| 12 | Polimento visual | **Concluída** (13/12/2026, por relato) | Telas consistentes no celular e no computador |
 | 13 | Módulo de chaves das áreas comuns | **Proposta** (mudança de escopo) | Regras informadas e escopo aprovado antes |
 
-Os checkpoints das Etapas 1 a 10 estão em `docs/checkpoints/STEP-01.md` a `STEP-10.md`. As Etapas 5 a 8 foram
+Os checkpoints das Etapas 1 a 11 estão em `docs/checkpoints/STEP-01.md` a `STEP-12.md`. As Etapas 5 a 8 foram
 confirmadas em grande parte por relato. A ressalva da 7 é que a falha da auditoria sem gravação parcial só foi provada no
 `Create`, por relato, e não tem teste automatizado. A ressalva da 8 é que a recusa de desativar ou rebaixar o último
 administrador funcional não foi exercitada na prática (a regra pura tem teste; a contagem do serviço, não).
@@ -69,7 +69,17 @@ Decisões fixadas em 11/12/2026 ("Aprovo 1 a 11"). O estado fino está no `PROGR
 
 A ressalva do `LastFunctionalAdmin` (Etapa 8) foi exercitada no roteiro do 9.6, por relato.
 
-## Propostas futuras (nenhuma aprovada)
+## Etapa 12 — passos (D-033)
+
+| Passo | O quê | Estado |
+| --- | --- | --- |
+| 12.1 | Proposta de navbar e tela inicial | Concluído (aprovado em 13/12/2026) |
+| 12.2 | Layout, navbar e CSS base | Concluído (por relato, 13/12/2026) |
+| 12.3 | Tela inicial (balcão) e retorno a ela após a entrega | Concluído (por relato, 13/12/2026) |
+| 12.4 | Listagem em cartões, com o motivo do cancelamento | Concluído (por relato, 13/12/2026) |
+| 12.5 | Telas de entrega, cancelamento e cadastro | Concluído (por relato, 13/12/2026) |
+
+ (nenhuma aprovada)
 
 - **Ordem sugerida em 12/12/2026:** Etapas 11, 12 e 13 da tabela, um tipo de mudança por etapa.
 
@@ -79,6 +89,10 @@ A ressalva do `LastFunctionalAdmin` (Etapa 8) foi exercitada no roteiro do 9.6, 
   escopo. Só depois do deploy do MVP; o responsável passa as regras quando chegar a hora.
 - **Reorganização de pastas** (10/12/2026): refactor sem mudança de comportamento **depois do MVP**, com as nove travas
   do `DECISIONS.md`; inclui mover os 10 tipos de resultado de `Models/Users` para `Services/Users`.
+
+- **Assinatura de quem retira** (13/12/2026): coletar a assinatura na entrega, por mesa digitalizadora (Wacom) ou pela
+  tela. **Ideia futura, não implementar.** O `PROMPT.md` (seção 3) exclui assinaturas, então exige mudança de escopo
+  aprovada. A definir antes: finalidade, retenção e acesso (LGPD), onde guardar a imagem e o backup (hoje não há).
 
 ## Fora do escopo do MVP
 

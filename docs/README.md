@@ -4,19 +4,22 @@ Sistema web simples para substituir o caderno físico de encomendas da portaria 
 administradores registram as encomendas recebidas, consultam, marcam como entregues e mantêm um histórico de auditoria.
 O foco é **exclusivamente o controle de encomendas**.
 
-> **Estado atual (12/12/2026):** Etapas 1 a 10 concluídas. Publicado no Render como **prova de conceito**: não use com dados
+> **Estado atual (13/12/2026):** Etapas 1 a 12 concluídas. Publicado no Render como **prova de conceito**: não use com dados
 > reais de moradores. Detalhes em [`docs/PROGRESS.md`](docs/PROGRESS.md) e [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
 ## O que já funciona
 
 - Login individual por nome de usuário, com papéis `Operator` (porteiro) e `Admin`; sem cadastro público.
-- Cadastro de encomendas, listagem com busca (apartamento ou destinatário), filtros por status e período e paginação.
-- Entrega (com o nome de quem retirou) e cancelamento (com justificativa), com proteção contra duplo envio e concorrência.
+- Tela inicial como balcão: busca, registro de encomenda e as 10 pendentes mais recentes, com entrega direta.
+- Cadastro de encomendas e listagem com busca (apartamento ou destinatário), filtros por status e período e paginação.
+- Entrega (com o nome de quem retirou) e cancelamento (com justificativa, exibida na listagem), com proteção contra duplo
+  envio e concorrência.
+- Interface pensada primeiro para o celular. Na tela, o sistema se chama **Portaria**; o projeto e o banco continuam
+  `CondoPackages`.
 - Auditoria das ações, consultável só pelo `Admin`.
-- Gerenciamento de usuários pelo `Admin`: criar (com senha temporária), desativar, reativar e trocar o papel.
+- Gerenciamento de usuários pelo `Admin`: criar (com senha temporária), desativar, reativar, trocar o papel e redefinir a
+  senha.
 - Alterar a própria senha e troca obrigatória da senha temporária no primeiro acesso.
-
-- Redefinição de senha pelo `Admin`.
 
 Ainda não existe: relatórios. O escopo do MVP, e o que está fora dele, está no [`docs/ROADMAP.md`](docs/ROADMAP.md).
 A implantação está descrita em [`docs/checkpoints/STEP-10.md`](docs/checkpoints/STEP-10.md).
@@ -27,7 +30,7 @@ A implantação está descrita em [`docs/checkpoints/STEP-10.md`](docs/checkpoin
 | --- | --- |
 | Plataforma | C# / .NET 11 |
 | Aplicação web | ASP.NET Core MVC (Controllers + Views) |
-| Interface | Bootstrap (template padrão, tema `flatly`) |
+| Interface | Bootstrap com o tema Flatly e ajustes em `wwwroot/css/site.css` |
 | Banco de dados | PostgreSQL 18 + Entity Framework Core 11 (provedor Npgsql) |
 | Autenticação | ASP.NET Core Identity com cookies |
 | Testes | NUnit |
