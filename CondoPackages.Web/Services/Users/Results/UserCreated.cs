@@ -1,4 +1,4 @@
-namespace CondoPackages.Web.Services.Users;
+namespace CondoPackages.Web.Services.Users.Results;
 
 public sealed record UserCreated(string UserId, string TemporaryPassword)
 {
