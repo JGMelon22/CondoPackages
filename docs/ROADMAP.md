@@ -22,7 +22,7 @@ Pilha: **.NET 11 (STS) e EF Core 11** (D-002 revisado em 23/11/2026). O estado f
 | 9 | Revisão de segurança e testes | **Concluída** (11/12/2026, D-030; itens sem relato no `STEP-09.md`) | Riscos e limitações identificados; testes relevantes executados |
 | 10 | Preparação e implantação (Render) | **Concluída** como PoC (12/12/2026, riscos assumidos no `STEP-10.md`) | Procedimento documentado; custos, limites, riscos e recuperação compreendidos |
 | 11 | Reorganização de pastas | **Concluída** (13/12/2026, por relato) | Mesmo comportamento, respeitando as nove travas do `DECISIONS.md` |
-| 12 | Polimento visual | **Proposta** | Telas consistentes no celular e no computador, a definir |
+| 12 | Polimento visual | **Em andamento** | Telas consistentes no celular e no computador |
 | 13 | Módulo de chaves das áreas comuns | **Proposta** (mudança de escopo) | Regras informadas e escopo aprovado antes |
 
 Os checkpoints das Etapas 1 a 11 estão em `docs/checkpoints/STEP-01.md` a `STEP-11.md`. As Etapas 5 a 8 foram
@@ -69,7 +69,17 @@ Decisões fixadas em 11/12/2026 ("Aprovo 1 a 11"). O estado fino está no `PROGR
 
 A ressalva do `LastFunctionalAdmin` (Etapa 8) foi exercitada no roteiro do 9.6, por relato.
 
-## Propostas futuras (nenhuma aprovada)
+## Etapa 12 — passos (D-033)
+
+| Passo | O quê | Estado |
+| --- | --- | --- |
+| 12.1 | Proposta de navbar e tela inicial | Concluído (aprovado em 13/12/2026) |
+| 12.2 | Layout, navbar e CSS base | Fornecido, pendente de validação |
+| 12.3 | Tela inicial (balcão) e retorno a ela após a entrega | Pendente |
+| 12.4 | Listagem em cartões, com o motivo do cancelamento | Pendente |
+| 12.5 | Telas de entrega e cadastro | Pendente |
+
+ (nenhuma aprovada)
 
 - **Ordem sugerida em 12/12/2026:** Etapas 11, 12 e 13 da tabela, um tipo de mudança por etapa.
 

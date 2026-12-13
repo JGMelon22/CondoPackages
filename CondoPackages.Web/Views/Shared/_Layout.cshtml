@@ -1,49 +1,43 @@
-﻿@using CondoPackages.Web.Models.Users
+@using CondoPackages.Web.Models.Users
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
     <meta charset="utf-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-    <title>@ViewData["Title"] - CondoPackages.Web</title>
+    <title>@ViewData["Title"] - Portaria</title>
     <script type="importmap"></script>
-    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css"/>
     <link rel="stylesheet" href="~/css/flatly.min.css"/>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true"/>
 </head>
-<body class="d-flex flex-column min-vh-100">
+<body>
 <header>
-    <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
+    <nav class="navbar navbar-expand-md navbar-dark bg-primary mb-3 app-nav">
         <div class="container-fluid">
-            <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">CondoPackages.Web</a>
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse"
-                    aria-controls="navbarSupportedContent"
-                    aria-expanded="false" aria-label="Alternar navegação">
-                <span class="navbar-toggler-icon"></span>
+            <a class="navbar-brand fw-bold" asp-controller="Home" asp-action="Index">Portaria</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainMenu"
+                    aria-controls="mainMenu" aria-expanded="false">
+                <span class="when-closed">Menu</span>
+                <span class="when-open">Fechar</span>
             </button>
-            <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                <ul class="navbar-nav flex-grow-1">
+            <div id="mainMenu" class="collapse navbar-collapse">
+                <ul class="navbar-nav me-auto">
                     @if (User.IsInRole(Roles.Operator) || User.IsInRole(Roles.Admin))
                     {
                         <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home"
-                               asp-action="Index">Início</a>
+                            <a class="nav-link" asp-controller="Deliveries" asp-action="Index">Encomendas</a>
                         </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Deliveries" asp-action="Index">Listar
-                                encomendas</a>
+                    }
+                    @if (User.IsInRole(Roles.Admin))
+                    {
+                        <li class="nav-item dropdown">
+                            <button type="button" class="nav-link dropdown-toggle d-none d-md-block"
+                                    data-bs-toggle="dropdown" aria-expanded="false">Administração</button>
+                            <ul class="dropdown-menu">
+                                <li class="d-md-none"><h6 class="dropdown-header">Administração</h6></li>
+                                <li><a class="dropdown-item" asp-controller="Users" asp-action="Index">Usuários</a></li>
+                                <li><a class="dropdown-item" asp-controller="Audit" asp-action="Index">Auditoria</a></li>
+                            </ul>
                         </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Deliveries" asp-action="Create">Registrar
-                                encomenda</a>
-                        </li>
-                        @if (User.IsInRole(Roles.Admin))
-                        {
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="Audit" asp-action="Index">Auditoria</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="Users" asp-action="Index">Usuários</a>
-                            </li>
-                        }
                     }
                 </ul>
                 <partial name="_LoginPartial"/>
@@ -52,16 +46,10 @@
     </nav>
 </header>
 <div class="container">
-    <main role="main" class="pb-3">
+    <main role="main" class="pb-4">
         @RenderBody()
     </main>
 </div>
-
-<footer class="border-top footer mt-auto text-muted">
-    <div class="container">
-        &copy; 2026 - CondoPackages.Web - <a asp-area="" asp-controller="Home"></a>
-    </div>
-</footer>
 <script src="~/lib/jquery/dist/jquery.min.js"></script>
 <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
 <script src="~/js/site.js" asp-append-version="true"></script>

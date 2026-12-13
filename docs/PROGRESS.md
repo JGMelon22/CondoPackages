@@ -29,10 +29,9 @@ _Última atualização: 13/12/2026_
 
 ## Etapa atual
 
-**Nenhuma em andamento.** A **Etapa 11 foi concluída no ramo** em 13/12/2026 (ver `checkpoints/STEP-11.md`); falta o merge na
-`main`. A Etapa 12 (polimento visual) está **proposta**. Os testes no repositório são **31**: o `AuthorizationRulesTests`
-(9.4) **nunca entrou** e não será criado (**risco assumido pelo responsável em 13/12/2026**). Registros anteriores que citam
-34 ou o teste por reflexão ficam superados.
+**Etapa 12 (polimento visual), em andamento.** Merge e deploy da Etapa 11 feitos (por relato, 13/12/2026).
+12.1 aprovado. 12.2 (`_Layout.cshtml`, `_LoginPartial.cshtml`, `site.css`) **fornecido, pendente de validação**.
+Testes no repositório: **31**.
 
 ## Etapa 10 — situação dos itens
 
@@ -448,9 +447,9 @@ Caminhos relativos à raiz do repositório.
 
 ## Próxima ação
 
-1. Rodar `has-pending-model-changes`, commitar os documentos, fazer o merge na `main` e o push.
-2. Após o deploy, conferir o login em produção.
-3. Definir o escopo da Etapa 12 (polimento visual).
+1. Validar o 12.2 no computador e no celular.
+2. 12.3: tela inicial.
+
 4. Conferir no painel: senha do administrador trocada, `Bootstrap__AdminPassword` removida e plano do banco.
 5. Pendências herdadas: `git diff` da prova de falha do 8.4d; `TestResults/` no `.gitignore`; `_Layout.cshtml` antigo;
    limpeza de `UserNotFound.cs` e `UnexpectedFailure.cs`.

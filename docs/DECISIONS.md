@@ -230,7 +230,15 @@ Estados: **Fixada** (aprovada pelo responsável) · **Proposta** (não aprovada,
   `Services/Users/Results` e testes por área. **Revisa o D-030 (item 3):** o `AuthorizationRulesTests` não está no repositório
   e não será criado (risco assumido pelo responsável).
 
-## Pendências de negócio e restrições futuras
+## Polimento visual (Etapa 12)
+
+- **D-033 — Navbar e balcão (Fixada em 13/12/2026).** Celular primeiro; Bootstrap e Flatly, sem biblioteca nova. Nome na
+  interface: "Portaria" (projeto e banco não mudam). "Usuários" e "Auditoria" em "Administração"; "Alterar senha" e "Sair" no
+  menu do usuário. Início: busca, "Registrar encomenda", total e as 10 pendentes mais recentes com "Entregar"; sai o cartão
+  "Pendente há mais tempo"; "Cancelar" só na listagem. Após a entrega, voltar ao início. A listagem passa a mostrar o
+  motivo do cancelamento, visível também ao `Operator`.
+
+
 
 - **Retenção e LGPD:** o prazo **não** será inventado; vale para `deliveries` e para `Reason`, `UserId` e os JSON do
   `audit_events`. Quem pode consultar os registros e por quanto tempo é do responsável pelo condomínio.

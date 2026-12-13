@@ -1,24 +1,99 @@
-html {
-    font-size: 14px;
+:root {
+    --ink: #1f2d3a;
+    --muted: #55636b;
+    /* verde mais escuro: o do Flatly tem pouco contraste com texto branco */
+    --bs-success: #0f7a66;
+    --bs-success-rgb: 15, 122, 102;
 }
 
-@media (min-width: 768px) {
-    html {
-        font-size: 16px;
-    }
+/* 112.5% = 18px no padrão, respeitando o tamanho escolhido no navegador */
+html {
+    font-size: 112.5%;
+}
+
+body {
+    background: #f3f5f6;
+    color: var(--ink);
+}
+
+.text-muted {
+    color: var(--muted) !important;
+}
+
+.app-nav {
+    --bs-navbar-color: white;
+    --bs-navbar-hover-color: white;
+    --bs-navbar-active-color: white;
+    --bs-navbar-toggler-border-color: rgba(255, 255, 255, 0.7);
+}
+
+/* área de toque */
+.btn, .form-control, .form-select, .navbar-toggler {
+    min-height: 48px;
+}
+
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.btn-success {
+    --bs-btn-bg: #0f7a66;
+    --bs-btn-border-color: #0f7a66;
+    --bs-btn-hover-bg: #0c6352;
+    --bs-btn-hover-border-color: #0c6352;
+    --bs-btn-active-bg: #0c6352;
+    --bs-btn-active-border-color: #0c6352;
+    --bs-btn-disabled-bg: #0f7a66;
+    --bs-btn-disabled-border-color: #0f7a66;
 }
 
 .btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
     box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
 }
 
-html {
-    position: relative;
-    min-height: 100%;
+.navbar-toggler .when-open,
+.navbar-toggler[aria-expanded="true"] .when-closed {
+    display: none;
 }
 
-body {
-    margin-bottom: 60px;
+.navbar-toggler[aria-expanded="true"] .when-open {
+    display: inline;
+}
+
+/* Celular: painel branco, com os grupos já abertos */
+@media (max-width: 767.98px) {
+    .app-nav .navbar-collapse {
+        background: white;
+        margin: 0.5rem calc(-0.5 * var(--bs-gutter-x, 1.5rem)) calc(-1 * var(--bs-navbar-padding-y));
+        border-bottom: 1px solid #d5dbdf;
+    }
+
+    .app-nav .dropdown-menu {
+        display: block;
+        border: 0;
+        box-shadow: none;
+        margin: 0;
+        padding: 0;
+    }
+
+    .app-nav .navbar-collapse .nav-link,
+    .app-nav .navbar-collapse .dropdown-item {
+        display: flex;
+        align-items: center;
+        min-height: 52px;
+        padding: 0 1rem;
+        color: var(--ink);
+        border-bottom: 1px solid #e3e7ea;
+    }
+
+    /* o d-none do Bootstrap usa !important e continua escondendo os botões dos menus */
+
+    .app-nav .dropdown-header {
+        padding: 1.25rem 1rem 0.25rem;
+        color: var(--muted);
+    }
 }
 
 .form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
