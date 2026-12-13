@@ -80,6 +80,10 @@ A ressalva do `LastFunctionalAdmin` (Etapa 8) foi exercitada no roteiro do 9.6, 
 - **Reorganização de pastas** (10/12/2026): refactor sem mudança de comportamento **depois do MVP**, com as nove travas
   do `DECISIONS.md`; inclui mover os 10 tipos de resultado de `Models/Users` para `Services/Users`.
 
+- **Assinatura de quem retira** (13/12/2026): coletar a assinatura na entrega, por mesa digitalizadora (Wacom) ou pela
+  tela. **Ideia futura, não implementar.** O `PROMPT.md` (seção 3) exclui assinaturas, então exige mudança de escopo
+  aprovada. A definir antes: finalidade, retenção e acesso (LGPD), onde guardar a imagem e o backup (hoje não há).
+
 ## Fora do escopo do MVP
 
 Portal de moradores, notificações, app móvel, PWA e offline, visitantes e veículos, ocorrências gerais, reservas de áreas
