@@ -75,8 +75,8 @@ A ressalva do `LastFunctionalAdmin` (Etapa 8) foi exercitada no roteiro do 9.6, 
 | --- | --- | --- |
 | 12.1 | Proposta de navbar e tela inicial | Concluído (aprovado em 13/12/2026) |
 | 12.2 | Layout, navbar e CSS base | Concluído (por relato, 13/12/2026) |
-| 12.3 | Tela inicial (balcão) e retorno a ela após a entrega | Fornecido, pendente de validação |
-| 12.4 | Listagem em cartões, com o motivo do cancelamento | Pendente |
+| 12.3 | Tela inicial (balcão) e retorno a ela após a entrega | Concluído (por relato, 13/12/2026) |
+| 12.4 | Listagem em cartões, com o motivo do cancelamento | Fornecido, pendente de validação |
 | 12.5 | Telas de entrega e cadastro | Pendente |
 
  (nenhuma aprovada)

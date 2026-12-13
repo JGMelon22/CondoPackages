@@ -52,6 +52,7 @@ public class DeliveriesController(AppDbContext dbContext) : Controller
                 TrackingCode = d.TrackingCode,
                 Status = d.Status,
                 CollectedByName = d.CollectedByName,
+                CancellationReason = d.CancellationReason,
                 ReceivedAtUtc = d.ReceivedAtUtc
             })
             .ToListAsync();
