@@ -29,11 +29,8 @@ _Última atualização: 13/12/2026_
 
 ## Etapa atual
 
-**Etapa 12 (polimento visual), em andamento.** Merge e deploy da Etapa 11 feitos (por relato, 13/12/2026).
-12.1 aprovado. 12.2 confirmado (por relato, 13/12/2026). 12.3 (balcão e retorno após a entrega) confirmado (por relato). 12.4 (listagem em cartões e motivo do
-cancelamento) fornecido, **sem relato do teste**. 12.5 (entrega, cancelamento e cadastro) **fornecido, pendente
-de validação**.
-Testes no repositório: **31**.
+**Nenhuma em andamento.** **Etapa 12 (polimento visual) concluída** em 13/12/2026, por relato (12.4 e 12.5 confirmados; ver
+`checkpoints/STEP-12.md`). Merge e deploy da Etapa 12 não informados. Testes no repositório: **31**.
 
 ## Etapa 10 — situação dos itens
 
@@ -449,8 +446,8 @@ Caminhos relativos à raiz do repositório.
 
 ## Próxima ação
 
-1. Validar o 12.4 e o 12.5.
-2. Fechar a Etapa 12 (`STEP-12.md`, `HANDOFF.md`, `ARCHITECTURE.md`).
+1. Commit, merge na `main` e deploy da Etapa 12; conferir no celular em produção.
+2. Etapa 13 (chaves): receber as regras e aprovar o escopo antes de implementar.
 
 4. Conferir no painel: senha do administrador trocada, `Bootstrap__AdminPassword` removida e plano do banco.
 5. Pendências herdadas: `git diff` da prova de falha do 8.4d; `TestResults/` no `.gitignore`; `_Layout.cshtml` antigo;

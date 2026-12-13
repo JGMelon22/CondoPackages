@@ -1,6 +1,6 @@
 # Arquitetura
 
-_Última atualização: 13/12/2026 — estado ao fim da Etapa 11 (Etapas 1 a 11 concluídas)._
+_Última atualização: 13/12/2026 — estado ao fim da Etapa 12._
 
 > Este documento descreve somente o que **existe**. O que é proposta aparece separado no fim. Em caso de dúvida entre este
 > texto e o código, vale o código; me avise para corrigir o documento.
@@ -34,7 +34,7 @@ Navegador ──HTTP(S)──▶ CondoPackages.Web (ASP.NET Core MVC)
 
 ## Estrutura de pastas (`CondoPackages.Web`)
 
-- `Controllers/`: `HomeController`, `AccountController`, `DeliveriesController`, `AuditController`, `UsersController`. O `HomeController` injeta o `AppDbContext` e mostra a busca de pendentes, a contagem e a pendente mais antiga (`Models/Home/HomeIndexViewModel`).
+- `Controllers/`: `HomeController`, `AccountController`, `DeliveriesController`, `AuditController`, `UsersController`. O `HomeController` injeta o `AppDbContext` e mostra o balcão: busca, registro, total de pendentes e as 10 mais recentes com "Entregar" (`Models/Home/HomeIndexViewModel`).
 - `Filters/`: `RequirePasswordChangeFilter`.
 - `Models/Deliveries/`: `Delivery` (entidade, com `TryMarkAsDelivered` e `TryCancel`), `DeliveryStatus`,
   `DeliveryStatusExtensions` (rótulos), ViewModels de entrada (`CreateDeliveryViewModel`, `DeliveryViewModel`,
@@ -112,8 +112,8 @@ Trocar a ordem de autenticação e autorização faz o login "funcionar" e toda 
 - **Encomendas (`DeliveriesController`):** `Create` (ViewModel de entrada só com os campos do formulário; servidor define
   recebimento, status e usuário; Post/Redirect/Get); `Index` (todos os status, 20 por página, ordem por `ReceivedAtUtc` e `Id`
   decrescentes, filtros por GET `search`, `status`, `from`, `to`, `page`, busca `ILIKE` em apartamento ou destinatário,
-  período em dias de Brasília, projeção sem `Description`); `Deliver` e `Cancel` (GET de confirmação, POST com `Try...`,
-  `xmin` e mensagem única de conflito). Formulários que alteram dados levam `data-prevent-double-submit` (jQuery em `site.js`).
+  período em dias de Brasília, projeção sem `Description` e com o motivo do cancelamento; cartões abaixo de 992px e tabela acima); `Deliver` e `Cancel` (GET de confirmação, POST com `Try...`,
+  `xmin` e mensagem única de conflito; a entrega bem-sucedida redireciona ao início). Formulários que alteram dados levam `data-prevent-double-submit` (jQuery em `site.js`).
 - **Auditoria:** eventos montados por fábricas estáticas em `AuditEvent` (sem interceptor). `Create` usa transação explícita
   com **dois** `SaveChanges` (o `Id` nasce no `INSERT`); `Deliver`, `Cancel` e as operações administrativas de usuário gravam a
   mudança e o evento na mesma transação. Uma variável `nowUtc` por operação. `AuditController` (só `Admin`, só `GET`) lista com
@@ -150,8 +150,9 @@ Trocar a ordem de autenticação e autorização faz o login "funcionar" e toda 
 - **Segredos:** `ConnectionStrings:Default`, `Bootstrap:AdminUserName` e `Bootstrap:AdminPassword` em User Secrets no
   desenvolvimento (só carregados em `Development`) e em variáveis de ambiente em produção; nunca em `appsettings*.json`.
 - **Banco de desenvolvimento:** PostgreSQL 18.6 em Docker, banco `condopackages_dev`, usuário `postgres` (só desenvolvimento).
-- **Interface:** tema `flatly.min.css` no lugar do `bootstrap.min.css`, carregado antes do `site.css` (D-030, item 7; layout abriu normal, por relato), com o JS do Bootstrap do template; jQuery para validação
-  e bloqueio de duplo envio. Menu por papel no `_Layout` (links "Auditoria" e "Usuários" só para `Admin`).
+- **Interface (D-033):** celular primeiro; `flatly.min.css` e depois `site.css` (fonte, área de toque, cores, menu), com o JS
+  do Bootstrap; jQuery para validação e bloqueio de duplo envio. Navbar "Portaria" no `_Layout` e `_LoginPartial`, com
+  "Administração" só para `Admin`; no celular os grupos aparecem abertos.
 - **Testes** (31 execuções): `Audit/AuditEventsTest` (10), `Deliveries/DeliveryTransitionsTests` (7), e em `Users/`:
   `LastAdministratorRuleTests` (6), `UserStatusExtensionsTests` (5), `TemporaryPasswordGeneratorTests` (2) e `RolesTests` (1).
   Só lógica pura; sem testes de integração (D-028) nem teste das regras de autorização.
@@ -177,4 +178,4 @@ As chaves do Data Protection **não** são persistidas. Procedimento em `checkpo
 ## Ainda NÃO implementado (propostas)
 
 Relatório mensal `.xlsx` (D-027); módulo de chaves das áreas comuns; `TimeProvider` injetado e `DeliveryService` (D-026, não
-aprovados); reorganização de pastas (depois do MVP); persistência das chaves do Data Protection.
+aprovados); assinatura de quem retira; persistência das chaves do Data Protection.

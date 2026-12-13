@@ -1,7 +1,7 @@
 # Handoff — retomada em nova conversa
 
-_Última atualização: 13/12/2026._ **Etapas 1 a 11 concluídas** (a 11 no ramo, por relato; ver `checkpoints/STEP-11.md`).
-**A próxima é a Etapa 12 (polimento visual), ainda proposta.** Pilha **.NET 11 / EF Core 11**. Testes no repositório: **31**.
+_Última atualização: 13/12/2026._ **Etapas 1 a 12 concluídas** (a 12 por relato; ver `checkpoints/STEP-12.md`).
+**A próxima é a Etapa 13 (chaves das áreas comuns), ainda proposta.** Pilha **.NET 11 / EF Core 11**. Testes no repositório: **31**.
 
 > **Nomes de código (D-023):** `Package` virou `Delivery` em 09/11/2026 (tabela `deliveries`, enum `DeliveryStatus`). O
 > projeto e o banco continuam `CondoPackages`/`condopackages_dev`. Os checkpoints antigos mantêm os nomes da época.
@@ -46,7 +46,8 @@ encomendas.
 - Banco de desenvolvimento: PostgreSQL 18.6 em Docker (`localhost:5432`, `condopackages_dev`, usuário `postgres`, só
   desenvolvimento). 7 migrações aplicadas (até `AddMustChangePassword`); o 8.7 não criou migração. O banco foi recriado antes
   de 08/12/2026 (a auditoria recomeça no id 1). Detalhes de modelo e fluxo: `ARCHITECTURE.md`.
-- **Ajustes pós-Etapa 9 (11/12/2026, por relato):** nova Home (busca de pendentes, contagem e pendente mais antiga; `HomeController` com `AppDbContext`) e `_Layout.cshtml` sem o CSS duplicado e sem o resto do link de Privacidade.
+- **Etapa 12 (D-033):** navbar "Portaria", início como balcão com "Entregar", listagem em cartões no celular com o motivo do
+  cancelamento, formulários maiores. Merge e deploy da Etapa 12 não informados.
 - **Etapa 9 (D-030):** política de *fallback* (autenticado) e `AutoValidateAntiforgeryToken` globais; página de auditoria
   corrigida (usuário e alvo); só o tema Flatly no layout; página `Privacy` removida; `GET Deactivate` recusa a própria conta;
   roteiro manual (bloqueio, papel forjado, `LastFunctionalAdmin`, logout, `Operator`) por relato.
@@ -127,16 +128,15 @@ Em `PROGRESS.md`. A reorganização de pastas foi feita na Etapa 11 (D-032).
 
 ## 8. Próxima tarefa concreta
 
-Conferir o merge da Etapa 11 na `main`. Depois, **definir o escopo da Etapa 12 (polimento visual)** antes de implementar: quais
-telas incomodam, celular ou computador, e o que o porteiro mais usa. A Etapa 13 (chaves) é mudança de escopo. Antes de dados
-reais: `checkpoints/STEP-10.md`, seção 5.
+Conferir o merge e o deploy da Etapa 12. Depois, a **Etapa 13 (chaves)** é mudança de escopo: o responsável informa as
+regras e aprova o escopo antes de qualquer código. A assinatura de quem retira segue só como ideia no `ROADMAP.md`.
+Antes de dados reais: `checkpoints/STEP-10.md`, seção 5.
 
 ## 9. Como continuar em uma conversa nova
 
 1. **Anexar (limite de 20):** 1 `PROMPT.md`, 2 `HANDOFF.md`, 3 `DECISIONS.md`, 4 `PROGRESS.md`, 5 `ROADMAP.md`,
-   6 `ARCHITECTURE.md`, 7 `Views/Shared/_Layout.cshtml`, 8 `Views/Home/Index.cshtml`, 9 `Views/Deliveries/Index.cshtml`,
-   10 `Views/Deliveries/Create.cshtml`, 11 `wwwroot/css/site.css`, e prints das telas que incomodam.
+   6 `ARCHITECTURE.md`.
 2. **Colar como bloco de código:** nada.
-3. **Texto:** "Leia o PROMPT.md e o HANDOFF.md. As Etapas 1 a 11 estão concluídas. Vamos definir o escopo da Etapa 12 antes de
-   implementar, em passos pequenos."
+3. **Texto:** "Leia o PROMPT.md e o HANDOFF.md. As Etapas 1 a 12 estão concluídas. Me pergunte se o merge e o deploy da
+   Etapa 12 foram feitos. Vamos levantar as regras do módulo de chaves antes de definir o escopo da Etapa 13."
 4. Nunca enviar senhas, tokens ou strings de conexão reais.
