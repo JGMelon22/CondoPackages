@@ -4,9 +4,8 @@ Sistema web simples para substituir o caderno físico de encomendas da portaria 
 administradores registram as encomendas recebidas, consultam, marcam como entregues e mantêm um histórico de auditoria.
 O foco é **exclusivamente o controle de encomendas**.
 
-> **Estado atual (08/12/2026):** em desenvolvimento. Etapas 1 a 7 concluídas; Etapa 8 (gerenciamento de usuários) em
-> andamento. Ainda **não há implantação**: não use com dados reais de moradores. Detalhes em
-> [`docs/PROGRESS.md`](docs/PROGRESS.md) e [`docs/ROADMAP.md`](docs/ROADMAP.md).
+> **Estado atual (12/12/2026):** Etapas 1 a 10 concluídas. Publicado no Render como **prova de conceito**: não use com dados
+> reais de moradores. Detalhes em [`docs/PROGRESS.md`](docs/PROGRESS.md) e [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
 ## O que já funciona
 
@@ -17,8 +16,10 @@ O foco é **exclusivamente o controle de encomendas**.
 - Gerenciamento de usuários pelo `Admin`: criar (com senha temporária), desativar, reativar e trocar o papel.
 - Alterar a própria senha e troca obrigatória da senha temporária no primeiro acesso.
 
-Ainda não existe: redefinição de senha pelo `Admin` (em desenvolvimento), relatórios e implantação.
-O escopo completo do MVP, e o que está fora dele, está no [`docs/ROADMAP.md`](docs/ROADMAP.md).
+- Redefinição de senha pelo `Admin`.
+
+Ainda não existe: relatórios. O escopo do MVP, e o que está fora dele, está no [`docs/ROADMAP.md`](docs/ROADMAP.md).
+A implantação está descrita em [`docs/checkpoints/STEP-10.md`](docs/checkpoints/STEP-10.md).
 
 ## Tecnologias
 
@@ -30,7 +31,7 @@ O escopo completo do MVP, e o que está fora dele, está no [`docs/ROADMAP.md`](
 | Banco de dados | PostgreSQL 18 + Entity Framework Core 11 (provedor Npgsql) |
 | Autenticação | ASP.NET Core Identity com cookies |
 | Testes | NUnit |
-| Hospedagem (a avaliar, Etapa 10) | Render |
+| Hospedagem (PoC) | Render, com Docker |
 
 ## Pré-requisitos
 
