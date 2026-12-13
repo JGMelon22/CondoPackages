@@ -1,55 +1,86 @@
-﻿@model CondoPackages.Web.Models.Home.HomeIndexViewModel
+@using System.Globalization
+@using CondoPackages.Web.Models.Deliveries
+@model CondoPackages.Web.Models.Home.HomeIndexViewModel
 @{
     ViewData["Title"] = "Início";
+    var today = CondominiumTime.ToLocal(DateTime.UtcNow).Date;
+}
 
-    var oldestDays = Model.OldestPendingReceivedAtUtc is { } oldest
-    ? (int)(DateTime.UtcNow - oldest).TotalDays
-    : 0;
+@functions {
+    private static string ReceivedLabel(DateTime receivedAtUtc, DateTime today)
+    {
+        var local = CondominiumTime.ToLocal(receivedAtUtc);
+        var days = (today - local.Date).Days;
+        var time = local.ToString("HH:mm", CultureInfo.InvariantCulture);
+
+        return days switch
+        {
+            <= 0 => $"hoje, {time}",
+            1 => $"ontem, {time}",
+            _ => $"há {days} dias"
+        };
+    }
 }
 
 <div class="row justify-content-center">
     <div class="col-lg-8">
-        <p class="text-muted mb-4">Olá, @User.Identity?.Name</p>
+        @if (TempData["Success"] is string successMessage)
+        {
+            <div class="alert alert-success" role="alert">@successMessage</div>
+        }
 
-        <form asp-controller="Deliveries" asp-action="Index" method="get" class="card shadow-sm mb-4">
-            <div class="card-body p-4">
-                <label for="search" class="form-label fw-semibold">Chegou alguém para retirar? Busque a encomenda.</label>
-                <div class="input-group input-group-lg">
-                    <input id="search" name="Search" type="search" class="form-control"
-                        placeholder="Apartamento ou nome do destinatário" autocomplete="off" autofocus/>
-                    <input type="hidden" name="Status" value="Pending"/>
-                    <button type="submit" class="btn btn-primary">Buscar</button>
-                </div>
+        <form asp-controller="Deliveries" asp-action="Index" method="get" class="mb-2" role="search">
+            <label for="search" class="visually-hidden">Buscar por apartamento ou destinatário</label>
+            <input type="hidden" name="Status" value="Pending"/>
+            <div class="input-group input-group-lg">
+                <input id="search" name="Search" type="search" class="form-control" placeholder="Apto ou nome"
+                       maxlength="200" autocomplete="off" autofocus/>
+                <button type="submit" class="btn btn-primary">Buscar</button>
             </div>
         </form>
 
+        <a asp-controller="Deliveries" asp-action="Create" class="btn btn-outline-primary btn-lg w-100 mb-4">
+            Registrar encomenda
+        </a>
+
         @if (Model.PendingCount == 0)
-{
-    <div class="alert alert-success mb-0" role="status">Nenhuma encomenda aguardando retirada.</div>
-}
-else
-{
-    <div class="row g-3">
-        <div class="col-sm-6">
-            <a asp-controller="Deliveries" asp-action="Index" asp-route-Status="Pending"
-                class="card h-100 shadow-sm text-decoration-none">
-                <div class="card-body">
-                    <div class="text-muted small">Aguardando retirada</div>
-                    <div class="display-5 fw-bold text-body">@Model.PendingCount</div>
-                </div>
-            </a>
-        </div>
-        <div class="col-sm-6">
-            <div class="card h-100 shadow-sm">
-                <div class="card-body">
-                    <div class="text-muted small">Pendente há mais tempo</div>
-                    <div class="display-5 fw-bold">
-                        @(oldestDays < 1 ? "< 1 dia" : oldestDays == 1 ? "1 dia" : $"{oldestDays} dias")
+        {
+            <div class="alert alert-success" role="status">Nenhuma encomenda aguardando retirada.</div>
+        }
+        else
+        {
+            <h1 class="h5 mb-3">@Model.PendingCount aguardando retirada</h1>
+
+            <div class="row row-cols-1 row-cols-md-2 g-3">
+                @foreach (var item in Model.RecentPending)
+                {
+                    <div class="col">
+                        <article class="card h-100">
+                            <div class="card-body p-3 d-flex flex-column">
+                                <div class="d-flex justify-content-between align-items-baseline gap-2">
+                                    <h2 class="fs-3 fw-bold mb-0">
+                                        <span class="visually-hidden">Apartamento </span>@item.Apartment
+                                    </h2>
+                                    <span class="small text-muted text-nowrap">@ReceivedLabel(item.ReceivedAtUtc, today)</span>
+                                </div>
+                                <div class="fw-bold text-break">@item.RecipientName</div>
+                                <div class="small text-muted text-break mb-3">
+                                    @string.Join(", ", new[] { item.Carrier, item.TrackingCode }.Where(v => v is not null))
+                                </div>
+                                <a asp-controller="Deliveries" asp-action="Deliver" asp-route-id="@item.Id"
+                                   class="btn btn-success w-100 mt-auto"
+                                   aria-label="Entregar encomenda do apartamento @item.Apartment">Entregar</a>
+                            </div>
+                        </article>
                     </div>
-                </div>
+                }
             </div>
-        </div>
-    </div>
-}
+
+            @if (Model.PendingCount > Model.RecentPending.Count)
+            {
+                <a asp-controller="Deliveries" asp-action="Index" asp-route-Status="Pending"
+                   class="btn btn-link w-100 mt-2">Ver todas as @Model.PendingCount</a>
+            }
+        }
     </div>
 </div>

@@ -171,7 +171,7 @@ public class DeliveriesController(AppDbContext dbContext) : Controller
         }
 
         TempData["Success"] = "Entrega registrada com sucesso.";
-        return RedirectToAction(nameof(Index));
+        return RedirectToAction(nameof(HomeController.Index), "Home");
     }
 
     [HttpGet]
