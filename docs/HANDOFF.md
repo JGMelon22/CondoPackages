@@ -1,8 +1,7 @@
 # Handoff — retomada em nova conversa
 
-_Última atualização: 12/12/2026._ **Etapas 1 a 10 concluídas** (a 10 como PoC publicada no Render, por relato; ver
-`checkpoints/STEP-10.md`). **A próxima é a Etapa 11, ainda proposta.** Pilha **.NET 11 / EF Core 11**. Último `dotnet test`
-com saída colada: **31 de 31** (06/12/2026); as 3 execuções do 9.4 seguem **sem relato**.
+_Última atualização: 13/12/2026._ **Etapas 1 a 11 concluídas** (a 11 no ramo, por relato; ver `checkpoints/STEP-11.md`).
+**A próxima é a Etapa 12 (polimento visual), ainda proposta.** Pilha **.NET 11 / EF Core 11**. Testes no repositório: **31**.
 
 > **Nomes de código (D-023):** `Package` virou `Delivery` em 09/11/2026 (tabela `deliveries`, enum `DeliveryStatus`). O
 > projeto e o banco continuam `CondoPackages`/`condopackages_dev`. Os checkpoints antigos mantêm os nomes da época.
@@ -51,9 +50,8 @@ encomendas.
 - **Etapa 9 (D-030):** política de *fallback* (autenticado) e `AutoValidateAntiforgeryToken` globais; página de auditoria
   corrigida (usuário e alvo); só o tema Flatly no layout; página `Privacy` removida; `GET Deactivate` recusa a própria conta;
   roteiro manual (bloqueio, papel forjado, `LastFunctionalAdmin`, logout, `Operator`) por relato.
-- Testes (31 execuções + 3 do 9.4, sem relato): `DeliveryTransitionsTests` (7, com a guarda `RequiredId`), `AuditEventsTest` (10),
-  `LastAdministratorRuleTests` (6), `UserStatusExtensionsTests` (5), `TemporaryPasswordGeneratorTests` (2), `RolesTests` (1), `AuthorizationRulesTests` (3, reflexão sobre os controllers).
-  Só lógica pura; os `ToString` com senha não têm teste (proposto e recusado em 10/12/2026).
+- Testes (31 execuções, em `Audit/`, `Deliveries/` e `Users/`). Só lógica pura. O `AuthorizationRulesTests` não existe no
+  repositório (risco assumido, D-032).
 
 ## 4. Convenções e lições que valem no dia a dia
 
@@ -125,21 +123,20 @@ nenhuma conta real antes do 8.7 (D-029; condição cumprida em 09/12/2026); D-03
 
 ## 7. Pendências
 
-Em `PROGRESS.md` (higiene do código, documentação, testes e segurança, implantação, riscos aceitos). Mais antigo e útil
-lembrar: a reorganização de pastas pelo Copilot tem **nove travas** registradas no `DECISIONS.md` e será feita num refactor
-**depois do MVP** (inclui mover os 10 tipos de resultado de `Models/Users` para `Services/Users`).
+Em `PROGRESS.md`. A reorganização de pastas foi feita na Etapa 11 (D-032).
 
 ## 8. Próxima tarefa concreta
 
-**Decidir o escopo da próxima etapa.** Proposta de 12/12/2026, **não aprovada:** 11 reorganização de pastas (sem mudar
-comportamento, nove travas do `DECISIONS.md`, ramo próprio); 12 polimento visual; 13 módulo de chaves (mudança de escopo,
-exige aprovação explícita e as regras). Antes de dados reais: ver `checkpoints/STEP-10.md`, seção 5.
+Conferir o merge da Etapa 11 na `main`. Depois, **definir o escopo da Etapa 12 (polimento visual)** antes de implementar: quais
+telas incomodam, celular ou computador, e o que o porteiro mais usa. A Etapa 13 (chaves) é mudança de escopo. Antes de dados
+reais: `checkpoints/STEP-10.md`, seção 5.
 
 ## 9. Como continuar em uma conversa nova
 
 1. **Anexar (limite de 20):** 1 `PROMPT.md`, 2 `HANDOFF.md`, 3 `DECISIONS.md`, 4 `PROGRESS.md`, 5 `ROADMAP.md`,
-   6 `ARCHITECTURE.md`, 7 `checkpoints/STEP-10.md`, 8 `Program.cs`, 9 o `.csproj` do Web, 10 o `.csproj` de testes.
-2. **Colar como bloco de código:** a saída de `git ls-files`.
-3. **Texto:** "Leia o PROMPT.md e o HANDOFF.md. As Etapas 1 a 10 estão concluídas. Quero decidir a Etapa 11 pela seção 8 do
-   HANDOFF. Não implemente antes da minha aprovação e avance em passos pequenos."
+   6 `ARCHITECTURE.md`, 7 `Views/Shared/_Layout.cshtml`, 8 `Views/Home/Index.cshtml`, 9 `Views/Deliveries/Index.cshtml`,
+   10 `Views/Deliveries/Create.cshtml`, 11 `wwwroot/css/site.css`, e prints das telas que incomodam.
+2. **Colar como bloco de código:** nada.
+3. **Texto:** "Leia o PROMPT.md e o HANDOFF.md. As Etapas 1 a 11 estão concluídas. Vamos definir o escopo da Etapa 12 antes de
+   implementar, em passos pequenos."
 4. Nunca enviar senhas, tokens ou strings de conexão reais.

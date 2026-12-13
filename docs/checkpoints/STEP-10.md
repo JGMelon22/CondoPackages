@@ -21,7 +21,7 @@ unset RENDER_DB
 ```
 
    Migração nova: revisar o script (`dotnet ef migrations script <de> <para>`) antes de aplicar.
-2. `Dockerfile` e `.dockerignore` na raiz (o conteúdo final não foi conferido na conversa).
+2. `CondoPackages.Web/Dockerfile` e `.dockerignore` na raiz (o conteúdo final não foi conferido na conversa).
 3. Web Service com runtime Docker, na mesma região do banco.
 4. Variáveis: `ConnectionStrings__Default` (host interno), `Bootstrap__AdminUserName`, `Bootstrap__AdminPassword`,
    `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true`, `ASPNETCORE_HTTP_PORTS=10000`.

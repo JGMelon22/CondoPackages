@@ -3,7 +3,7 @@
 Este arquivo registra o progresso **real**. Os itens "confirmados" foram **relatados pelo responsável** (sem a saída
 completa dos comandos colada na conversa), salvo quando indicado que a saída ou o conteúdo foi colado.
 
-_Última atualização: 12/12/2026_
+_Última atualização: 13/12/2026_
 
 ## Etapas concluídas e confirmadas
 
@@ -25,11 +25,14 @@ _Última atualização: 12/12/2026_
 - **Etapa 10 — Preparação e implantação (Render)** (confirmada em 12/12/2026 como PoC, por relato; ver
   `checkpoints/STEP-10.md`).
 
+- **Etapa 11 — Reorganização de pastas** (13/12/2026, por relato; falta o merge; ver `checkpoints/STEP-11.md`).
+
 ## Etapa atual
 
-**Nenhuma em andamento.** A **Etapa 10 foi concluída como PoC e confirmada em 12/12/2026** (ver `checkpoints/STEP-10.md`).
-A próxima (Etapa 11) está **proposta, sem aprovação**. Último `dotnet test` com saída colada: **31 de 31** (06/12/2026); as 3
-execuções do 9.4 seguem **sem relato**. O projeto está em **.NET 11 / EF Core 11**.
+**Nenhuma em andamento.** A **Etapa 11 foi concluída no ramo** em 13/12/2026 (ver `checkpoints/STEP-11.md`); falta o merge na
+`main`. A Etapa 12 (polimento visual) está **proposta**. Os testes no repositório são **31**: o `AuthorizationRulesTests`
+(9.4) **nunca entrou** e não será criado (**risco assumido pelo responsável em 13/12/2026**). Registros anteriores que citam
+34 ou o teste por reflexão ficam superados.
 
 ## Etapa 10 — situação dos itens
 
@@ -161,7 +164,7 @@ deploy; ela não foi respondida). O `MustChangePassword = true` no bootstrap (it
 | Divergência `DeliverViewModel` × `DeliveryViewModel` | `grep` fornecido | **Resolvida em 21/11/2026:** o nome definitivo é `DeliveryViewModel` (informado pelo responsável; a saída do `grep` não foi colada). As linhas históricas do 6.3a e do adendo do D-025 mantêm o nome da época |
 | 6.5d Coluna "Retirado por": `CollectedByName` no `DeliveryListItem`, no `Select` da `Index` e na tabela do `Index.cshtml` | Sim | Relato (21/11): "tudo certo". Saída do `build` e prints **não** colados; o nome do registro 46 na coluna não foi informado individualmente |
 | 6.5d Escolha do que mostrar na listagem | Pergunta | **Decidida pelo responsável em 21/11/2026: opção (a)**, só "quem retirou" (`CollectedByName`), sem join. O funcionário fica para as Etapas 7 e 8 |
-| 6.6a Testes unitários (`CondoPackages.Tests/Deliveries/DeliveryTransitionsTests.cs`: 4 métodos, 6 execuções com `[TestCase]`) | Sim | **Sim — saída do `dotnet test` colada (22/11):** `total: 6, failed: 0, succeeded: 6`; `Web` e `Tests` compilaram. Teste de mutação opcional e commit **não informados** |
+| 6.6a Testes unitários (`CondoPackages.Tests/DeliveryTransitionsTests.cs`: 4 métodos, 6 execuções com `[TestCase]`) | Sim | **Sim — saída do `dotnet test` colada (22/11):** `total: 6, failed: 0, succeeded: 6`; `Web` e `Tests` compilaram. Teste de mutação opcional e commit **não informados** |
 | 6.6b Testes manuais (nome vazio e só espaços na entrega; justificativa vazia; `Trim`; token removido no `POST Deliver`; duas abas) | Roteiro fornecido (6 testes, com SQL de conferência) | Relato (22/11): "tudo certo" no banco. **Nenhuma saída, print ou SQL colado.** O responsável optou por não colar, para economizar mensagens |
 | 6.6c `AsNoTracking` no `GET Cancel`; mensagem da exceção e `SetDeliverySummary(id, ...)` alinhados no `POST Cancel`; `;` final no `site.js` | Sim | Relato (22/11): "feito". Saída do `build`/`test` não colada. O comentário simplificado do `site.js` é **proposital** |
 | 6.6c Duplicação `Deliver`/`Cancel` | Recomendação | **Não extraída.** Reavaliar na Etapa 7 (as cópias já tinham divergido em três detalhes, agora alinhados) |
@@ -445,11 +448,9 @@ Caminhos relativos à raiz do repositório.
 
 ## Próxima ação
 
-1. Salvar os documentos do fechamento e commitar:
-   `docs: registrar o checkpoint da Etapa 10 e atualizar os documentos [skip render]`.
-2. Decidir o escopo e a ordem das próximas etapas (proposta: 11 reorganização de pastas, 12 polimento visual, 13 chaves).
-3. Conferir no painel: senha do administrador trocada, `Bootstrap__AdminPassword` removida e plano do banco.
-4. Pendências herdadas: rodar o `dotnet test` (esperado 34); conferir com `git diff` que a edição temporária da prova de falha
-   do 8.4d foi desfeita; conferir `CondoPackages.Tests/TestResults/` no `.gitignore`; arquivos suspeitos
-   (`Views/Account/Login.cshtml.cs`, `Views/Users/Created.cshtml.cs`, `Views/Shared/_Layout.cshtml.css`); conferir o
-   `_Layout.cshtml` (o anexo de 12/12 ainda era o antigo).
+1. Rodar `has-pending-model-changes`, commitar os documentos, fazer o merge na `main` e o push.
+2. Após o deploy, conferir o login em produção.
+3. Definir o escopo da Etapa 12 (polimento visual).
+4. Conferir no painel: senha do administrador trocada, `Bootstrap__AdminPassword` removida e plano do banco.
+5. Pendências herdadas: `git diff` da prova de falha do 8.4d; `TestResults/` no `.gitignore`; `_Layout.cshtml` antigo;
+   limpeza de `UserNotFound.cs` e `UnexpectedFailure.cs`.
