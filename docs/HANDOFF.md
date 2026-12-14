@@ -1,7 +1,7 @@
 # Handoff — retomada em nova conversa
 
 _Última atualização: 13/12/2026._ **Etapas 1 a 12 concluídas** (a 12 por relato; ver `checkpoints/STEP-12.md`).
-**A próxima é a Etapa 13 (chaves das áreas comuns), ainda proposta.** Pilha **.NET 11 / EF Core 11**. Testes no repositório: **31**.
+**A próxima é a Etapa 13 (serviços com interface, D-034); as chaves passam a ser a 14.** Pilha **.NET 11 / EF Core 11**. Testes no repositório: **31**.
 
 > **Nomes de código (D-023):** `Package` virou `Delivery` em 09/11/2026 (tabela `deliveries`, enum `DeliveryStatus`). O
 > projeto e o banco continuam `CondoPackages`/`condopackages_dev`. Os checkpoints antigos mantêm os nomes da época.
@@ -63,9 +63,8 @@ encomendas.
 - **O serviço é a fronteira do Identity:** traduz os códigos de erro e registra os inesperados no log; controllers só
   conhecem o vocabulário próprio. Transação explícita onde há mais de um `SaveChanges`; **uma variável `nowUtc` por operação**.
 - **Um modelo por direção:** ViewModel de entrada (request) só com o que a pessoa digita; modelo de saída (response) separado
-  e nunca parâmetro de action. Um `record` imprime todas as propriedades no `ToString`: **sobrescrever** em todo modelo que
-  tenha senha (`UserCreated`, `UserCreatedViewModel`, `LoginViewModel`, `ChangePasswordViewModel`, `PasswordReset`,
-  `PasswordResetViewModel`).
+  e nunca parâmetro de action. **Sem override de `ToString` (D-034):** nunca logar nem interpolar modelos com senha.
+  Até a Etapa 13 os overrides continuam no código.
 - **Senha temporária:** só aparece na resposta do POST que a cria, sem redirecionar, sem `TempData` e com `[ResponseCache(NoStore
   = true, Location = ResponseCacheLocation.None)]` (que só escreve cabeçalhos). Vale também para a redefinição pelo `Admin` (8.7c); F5 nessa página reenvia o POST e gera
   outra senha (a tela avisa).
@@ -128,8 +127,8 @@ Em `PROGRESS.md`. A reorganização de pastas foi feita na Etapa 11 (D-032).
 
 ## 8. Próxima tarefa concreta
 
-Conferir o merge e o deploy da Etapa 12. Depois, a **Etapa 13 (chaves)** é mudança de escopo: o responsável informa as
-regras e aprova o escopo antes de qualquer código. A assinatura de quem retira segue só como ideia no `ROADMAP.md`.
+Conferir o PR da Etapa 12 para a `dev` (e se a `dev` e a `main` estão alinhadas). Depois, 13.1: detalhar o escopo do
+D-034 e aprovar antes de implementar. As chaves (Etapa 14) exigem mudança de escopo e regras informadas.
 Antes de dados reais: `checkpoints/STEP-10.md`, seção 5.
 
 ## 9. Como continuar em uma conversa nova
@@ -137,6 +136,5 @@ Antes de dados reais: `checkpoints/STEP-10.md`, seção 5.
 1. **Anexar (limite de 20):** 1 `PROMPT.md`, 2 `HANDOFF.md`, 3 `DECISIONS.md`, 4 `PROGRESS.md`, 5 `ROADMAP.md`,
    6 `ARCHITECTURE.md`.
 2. **Colar como bloco de código:** nada.
-3. **Texto:** "Leia o PROMPT.md e o HANDOFF.md. As Etapas 1 a 12 estão concluídas. Me pergunte se o merge e o deploy da
-   Etapa 12 foram feitos. Vamos levantar as regras do módulo de chaves antes de definir o escopo da Etapa 13."
+3. **Texto:** "Leia o PROMPT.md e o HANDOFF.md. Vamos definir o escopo da Etapa 13 (D-034) antes de implementar."
 4. Nunca enviar senhas, tokens ou strings de conexão reais.

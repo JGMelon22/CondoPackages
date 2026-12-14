@@ -23,7 +23,8 @@ Pilha: **.NET 11 (STS) e EF Core 11** (D-002 revisado em 23/11/2026). O estado f
 | 10 | Preparação e implantação (Render) | **Concluída** como PoC (12/12/2026, riscos assumidos no `STEP-10.md`) | Procedimento documentado; custos, limites, riscos e recuperação compreendidos |
 | 11 | Reorganização de pastas | **Concluída** (13/12/2026, por relato) | Mesmo comportamento, respeitando as nove travas do `DECISIONS.md` |
 | 12 | Polimento visual | **Concluída** (13/12/2026, por relato) | Telas consistentes no celular e no computador |
-| 13 | Módulo de chaves das áreas comuns | **Proposta** (mudança de escopo) | Regras informadas e escopo aprovado antes |
+| 13 | Serviços com interface (D-034) | **Proposta** | Mesmo comportamento, sem orquestração de negócio nos controllers |
+| 14 | Módulo de chaves das áreas comuns | **Proposta** (mudança de escopo) | Regras informadas e escopo aprovado antes |
 
 Os checkpoints das Etapas 1 a 11 estão em `docs/checkpoints/STEP-01.md` a `STEP-12.md`. As Etapas 5 a 8 foram
 confirmadas em grande parte por relato. A ressalva da 7 é que a falha da auditoria sem gravação parcial só foi provada no

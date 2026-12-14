@@ -238,7 +238,15 @@ Estados: **Fixada** (aprovada pelo responsável) · **Proposta** (não aprovada,
   "Pendente há mais tempo"; "Cancelar" só na listagem. Após a entrega (e no "Voltar" dela), ir ao início. A listagem passa a mostrar o
   motivo do cancelamento, visível também ao `Operator`.
 
+## Serviços e records (Etapa 13)
 
+- **D-034 — Serviços com interface e fim dos overrides de `ToString` (13/12/2026; escopo a detalhar no 13.1).** A
+  orquestração das encomendas sai dos controllers para um serviço; os serviços são consumidos por interface. As
+  transições continuam na entidade. Sem mudança de comportamento. Revisa o D-029 ("sem interface") e é exceção, pedida
+  pelo responsável, à regra do `PROMPT.md` sobre interfaces. Os `record` com senha perdem o override de `ToString`.
+  **Risco aceito:** registrar um deles em log ou interpolá-lo expõe a senha; cabe ao dev não fazer isso.
+
+## Pendências de negócio e restrições futuras
 
 - **Retenção e LGPD:** o prazo **não** será inventado; vale para `deliveries` e para `Reason`, `UserId` e os JSON do
   `audit_events`. Quem pode consultar os registros e por quanto tempo é do responsável pelo condomínio.

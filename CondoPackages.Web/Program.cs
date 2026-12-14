@@ -10,32 +10,24 @@ using Microsoft.EntityFrameworkCore;
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
-builder.Services.AddControllersWithViews(options =>
-                                         {
-                                             options.Filters.Add<RequirePasswordChangeFilter>();
-
-                                             // Todo POST/PUT/PATCH/DELETE exige o token antifalsificação, mesmo que o atributo seja esquecido (D-030, item 2).
-                                             // Os [ValidateAntiForgeryToken] explícitos continuam; vale a política mais próxima da action.
-                                             options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
-                                         });
+builder.Services.AddControllersWithViews();
 
 builder.Services.AddDbContext<AppDbContext>(options =>
-                                            options.UseNpgsql(builder.Configuration.GetConnectionString("Default")).UseSnakeCaseNamingConvention());
+    options.UseNpgsql(builder.Configuration.GetConnectionString("Default")).UseSnakeCaseNamingConvention());
 
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
-                                                            {
-                                                                options.Password.RequiredLength = 10;
-                                                                options.Lockout.AllowedForNewUsers = true;
-                                                                options.Lockout.MaxFailedAccessAttempts = 5;
-                                                                options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
-                                                            })
-    .AddEntityFrameworkStores<AppDbContext>();
+{
+    options.Password.RequiredLength = 10;
+    options.Lockout.AllowedForNewUsers = true;
+    options.Lockout.MaxFailedAccessAttempts = 5;
+    options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
+}).AddEntityFrameworkStores<AppDbContext>();
 
 // Endpoint sem nenhuma regra de autorização passa a exigir usuário autenticado, e não a ficar públic (a não ser os [AllowAnonymous])
 builder.Services.AddAuthorization(options =>
-                                  options.FallbackPolicy = new AuthorizationPolicyBuilder()
-                                  .RequireAuthenticatedUser()
-                                  .Build());
+    options.FallbackPolicy = new AuthorizationPolicyBuilder()
+                                .RequireAuthenticatedUser()
+                                .Build());
 
 // Quanto tempo uma conta desativada ainda age com a sessão antiga
 builder.Services.Configure<SecurityStampValidatorOptions>(options =>

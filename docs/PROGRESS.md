@@ -447,7 +447,7 @@ Caminhos relativos à raiz do repositório.
 ## Próxima ação
 
 1. Commit, merge na `main` e deploy da Etapa 12; conferir no celular em produção.
-2. Etapa 13 (chaves): receber as regras e aprovar o escopo antes de implementar.
+2. Etapa 13 (D-034): detalhar o escopo e aprovar antes de implementar. As chaves passam a ser a Etapa 14.
 
 4. Conferir no painel: senha do administrador trocada, `Bootstrap__AdminPassword` removida e plano do banco.
 5. Pendências herdadas: `git diff` da prova de falha do 8.4d; `TestResults/` no `.gitignore`; `_Layout.cshtml` antigo;
