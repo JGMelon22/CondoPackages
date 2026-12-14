@@ -1,6 +1,6 @@
 # Registro de decisões
 
-_Última atualização: 13/12/2026._ Este arquivo guarda o **resumo vigente** de cada decisão. O texto integral (contexto,
+_Última atualização: 14/12/2026._ Este arquivo guarda o **resumo vigente** de cada decisão. O texto integral (contexto,
 alternativas rejeitadas, registros por passo e lições) está em `docs/archive/DECISIONS-completo-ate-8.7b.md`; o histórico de
 mudanças continua no Git. Mudanças de decisão são acrescentadas aqui sem apagar o que valia antes.
 
@@ -70,6 +70,7 @@ Estados: **Fixada** (aprovada pelo responsável) · **Proposta** (não aprovada,
   unitários. Convenções: actions são verbos; GET de leitura usa `Where` + `Select` + `AsNoTracking` e o POST carrega a
   entidade com `FindAsync`; todo POST redireciona; formulários que alteram dados levam `data-prevent-double-submit`.
   **Pendência de negócio:** como corrigir uma entrega registrada por engano (hoje só por SQL, que não é auditado).
+  **Revisão (14/12/2026, D-034):** passa a existir um `DeliveryService`; as transições continuam na entidade.
 
 ## Auditoria
 
@@ -165,6 +166,8 @@ Estados: **Fixada** (aprovada pelo responsável) · **Proposta** (não aprovada,
   (`UserAdministrationService`, via D-029). Continuam **não aprovados**: o `TimeProvider` injetado, o `DeliveryService` e a
   extração da duplicação entre `Deliver` e `Cancel`. Gatilho para reabrir: a auditoria ou outra regra tornar a duplicação
   custosa de manter.
+  **Revisão (14/12/2026, D-034):** o `DeliveryService` foi aprovado. `TimeProvider` e a unificação de `Deliver` e `Cancel`
+  continuam **não aprovados**.
 - **D-027 — Relatório mensal em `.xlsx` com ClosedXML (Proposta, mudança de escopo, Etapa 8B).** Não aprovada. Em aberto: o
   critério do mês (recebidas, entregues ou com movimento), quem exporta, colunas, se inclui o funcionário. Cuidados já
   levantados: texto livre não vira fórmula, sem `Description`, `no-store`, mês calculado em horário de Brasília, licenças das
@@ -245,6 +248,23 @@ Estados: **Fixada** (aprovada pelo responsável) · **Proposta** (não aprovada,
   transições continuam na entidade. Sem mudança de comportamento. Revisa o D-029 ("sem interface") e é exceção, pedida
   pelo responsável, à regra do `PROMPT.md` sobre interfaces. Os `record` com senha perdem o override de `ToString`.
   **Risco aceito:** registrar um deles em log ou interpolá-lo expõe a senha; cabe ao dev não fazer isso.
+  - **Escopo detalhado (Fixada em 14/12/2026; "Aprovo" aos itens 1 a 7):**
+    1. Interfaces só nos serviços: `IUserAdministrationService` e `IDeliveryService`, registradas com `AddScoped`. Regras
+       puras e gerador de senha não mudam.
+    2. O `DeliveryService` recebe escritas e leituras de encomendas, inclusive o balcão do `HomeController`; esses dois
+       controllers deixam de depender do `AppDbContext`. `AuditController` e o filtro não mudam.
+    3. No controller: `ModelState`, usuário logado, redirecionamentos e mensagens. No serviço: `Trim`, transação, `nowUtc`,
+       auditoria e `DbUpdateConcurrencyException`. O id do usuário chega por parâmetro; o serviço não conhece `HttpContext`.
+    4. Resultados em union onde há mais de um desfecho (entregar, cancelar). Transições continuam na entidade.
+    5. Os seis overrides de `ToString` saem. `LoginViewModel` e `ChangePasswordViewModel` viram `class`: são argumentos de
+       action, e o MVC registra os argumentos com `Convert.ToString` no nível `Trace`. Os outros quatro seguem `record`,
+       com o risco aceito acima.
+    6. Fora: `TimeProvider`, unificação de `Deliver` e `Cancel`, testes novos e integração. O gatilho do D-028 ("mexer de
+       novo no fluxo") foi considerado, e a integração **segue declinada**.
+    7. Verificação: `dotnet build`, os 31 testes, `has-pending-model-changes` e roteiro manual (criar, entregar, cancelar,
+       duas abas, id inexistente, eventos de auditoria).
+  - **Passos:** 13.2 interface do serviço de usuários; 13.3 `DeliveryService` com o cadastro; 13.4 entrega e cancelamento;
+    13.5 listagem e balcão; 13.6 `ToString`; 13.7 roteiro manual e documentos.
 
 ## Pendências de negócio e restrições futuras
 
