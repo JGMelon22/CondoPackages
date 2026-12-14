@@ -11,10 +11,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews(options =>
-{
-    options.Filters.Add<RequirePasswordChangeFilter>();
-});
-
+    options.Filters.Add<RequirePasswordChangeFilter>());
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("Default")).UseSnakeCaseNamingConvention());
@@ -37,7 +34,7 @@ builder.Services.AddAuthorization(options =>
 builder.Services.Configure<SecurityStampValidatorOptions>(options =>
                                                           options.ValidationInterval = TimeSpan.FromMinutes(1));
 
-builder.Services.AddScoped<UserAdministrationService>();
+builder.Services.AddScoped<IUserAdministrationService, UserAdministrationService>();
 
 builder.Services.ConfigureApplicationCookie(options =>
                                             {

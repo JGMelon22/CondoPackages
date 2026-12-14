@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore;
 namespace CondoPackages.Web.Controllers;
 
 [Authorize(Roles = Roles.Admin)]
-public class UsersController(AppDbContext dbContext, UserAdministrationService userAdministration) : Controller
+public class UsersController(AppDbContext dbContext, IUserAdministrationService userAdministration) : Controller
 {
     private string ActorUserId =>
         User.FindFirstValue(ClaimTypes.NameIdentifier) ??

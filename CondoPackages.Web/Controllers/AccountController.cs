@@ -12,7 +12,7 @@ namespace CondoPackages.Web.Controllers;
 
 public class AccountController(
     SignInManager<ApplicationUser> signInManager,
-    UserAdministrationService userAdministration) : Controller
+    IUserAdministrationService userAdministration) : Controller
 {
     private string CurrentUserId =>
         User.FindFirstValue(ClaimTypes.NameIdentifier) ??
