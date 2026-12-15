@@ -35,6 +35,7 @@ _Última atualização: 15/12/2026_
 - Correção dos filtros globais (`RequirePasswordChangeFilter` e `AutoValidateAntiforgeryToken` não estavam registrados no `Program.cs`), ramo `fix/global-filters`: fornecida; **pendente de validação** (reprodução do defeito, senha temporária caindo em "Alterar senha", `curl` sem token no login com 400) e de merge na `dev`/`main`.
 - 13.2 (`IUserAdministrationService`): fornecido; **pendente de validação**.
 - 13.3 (`IDeliveryService` e `DeliveryService` com o cadastro): fornecido; confirmado **por relato**, sem detalhe do que foi conferido (registro com auditoria, build e testes).
+- 13.4 (`GetSummaryAsync`, `DeliverAsync` e `CancelAsync`, com `DeliverOutcome` e `CancelOutcome`): fornecido; confirmado **por relato** em 15/12/2026 ("deu bom": build, testes e roteiro das duas abas). O ramo do `xmin` (`DbUpdateConcurrencyException`) só foi conferido por leitura do diff, sem teste.
 
 **Etapa 12 (polimento visual) concluída** em 13/12/2026, por relato (12.4 e 12.5 confirmados; ver
 `checkpoints/STEP-12.md`). Merge e deploy da Etapa 12 não informados. Testes no repositório: **31**.
