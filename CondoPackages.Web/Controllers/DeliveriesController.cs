@@ -4,6 +4,7 @@ using CondoPackages.Web.Models.Audit;
 using CondoPackages.Web.Models.Deliveries;
 using CondoPackages.Web.Models.Paging;
 using CondoPackages.Web.Models.Users;
+using CondoPackages.Web.Services.Deliveries;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -11,7 +12,8 @@ using Microsoft.EntityFrameworkCore;
 namespace CondoPackages.Web.Controllers;
 
 [Authorize(Roles = Roles.OperatorOrAdmin)]
-public class DeliveriesController(AppDbContext dbContext) : Controller
+public class DeliveriesController(AppDbContext dbContext,
+    IDeliveryService deliveryService) : Controller
 {
     private const int PageSize = 20;
     private const string LikeEscape = "\\";
@@ -19,6 +21,10 @@ public class DeliveriesController(AppDbContext dbContext) : Controller
     private const string ConflictMessage =
         "Esta encomenda já foi alterada (por outro envio, outra aba ou outro usuário). " +
         "A lista foi atualizada; confira o status atual antes de tentar novamente.";
+
+    private string ActorUserId =>
+        User.FindFirstValue(ClaimTypes.NameIdentifier) ??
+        throw new InvalidOperationException("Usuário autenticado sem identificador.");
 
     [HttpGet]
     public async Task<IActionResult> Index(DeliveryListFilter filter)
@@ -79,32 +85,7 @@ public class DeliveriesController(AppDbContext dbContext) : Controller
         if (!ModelState.IsValid)
             return View(model);
 
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
-                     ?? throw new InvalidOperationException("Usuário autenticado sem identificador.");
-
-        var nowUtc = DateTime.UtcNow;
-
-        var delivery = new Delivery
-        {
-            Apartment = model.Apartment.Trim(),
-            RecipientName = model.RecipientName.Trim(),
-            Carrier = NullIfBlank(model.Carrier),
-            TrackingCode = NullIfBlank(model.TrackingCode),
-            Description = NullIfBlank(model.Description),
-            ReceivedAtUtc = nowUtc,
-            ReceivedByUserId = userId,
-            Status = DeliveryStatus.Pending
-        };
-
-        await using var transaction = await dbContext.Database.BeginTransactionAsync();
-
-        dbContext.Deliveries.Add(delivery);
-        await dbContext.SaveChangesAsync();
-
-        dbContext.AuditEvents.Add(AuditEvent.ForDeliveryCreated(delivery, userId, nowUtc));
-        await dbContext.SaveChangesAsync();
-
-        await transaction.CommitAsync();
+        await deliveryService.CreateAsync(ActorUserId, model);
 
         TempData["Success"] = "Encomenda registrada com sucesso.";
         return RedirectToAction(nameof(Create));
