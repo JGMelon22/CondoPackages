@@ -1,6 +1,7 @@
 using CondoPackages.Web.Data;
 using CondoPackages.Web.Filters;
 using CondoPackages.Web.Models.Users;
+using CondoPackages.Web.Services.Deliveries;
 using CondoPackages.Web.Services.Users;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -10,7 +11,8 @@ using Microsoft.EntityFrameworkCore;
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
-builder.Services.AddControllersWithViews();
+builder.Services.AddControllersWithViews(options =>
+    options.Filters.Add<RequirePasswordChangeFilter>());
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("Default")).UseSnakeCaseNamingConvention());
@@ -33,7 +35,8 @@ builder.Services.AddAuthorization(options =>
 builder.Services.Configure<SecurityStampValidatorOptions>(options =>
                                                           options.ValidationInterval = TimeSpan.FromMinutes(1));
 
-builder.Services.AddScoped<UserAdministrationService>();
+builder.Services.AddScoped<IUserAdministrationService, UserAdministrationService>();
+builder.Services.AddScoped<IDeliveryService, DeliveryService>();
 
 builder.Services.ConfigureApplicationCookie(options =>
                                             {

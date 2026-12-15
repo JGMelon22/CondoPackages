@@ -1,7 +1,7 @@
 # Handoff — retomada em nova conversa
 
-_Última atualização: 13/12/2026._ **Etapas 1 a 12 concluídas** (a 12 por relato; ver `checkpoints/STEP-12.md`).
-**A próxima é a Etapa 13 (serviços com interface, D-034); as chaves passam a ser a 14.** Pilha **.NET 11 / EF Core 11**. Testes no repositório: **31**.
+_Última atualização: 15/12/2026._ **Etapas 1 a 13 concluídas** (a 12 e a 13 por relato; ver `checkpoints/STEP-12.md` e `STEP-13.md`).
+**A próxima é a Etapa 14 (módulo de chaves): proposta que exige mudança de escopo e regras informadas por mim.** Pilha **.NET 11 / EF Core 11**. Testes no repositório: **31**.
 
 > **Nomes de código (D-023):** `Package` virou `Delivery` em 09/11/2026 (tabela `deliveries`, enum `DeliveryStatus`). O
 > projeto e o banco continuam `CondoPackages`/`condopackages_dev`. Os checkpoints antigos mantêm os nomes da época.
@@ -37,8 +37,7 @@ encomendas.
   pelo `Admin`**); alterar a própria senha (8.7a); troca forçada da senha temporária por filtro global (8.7b). O 8.7 inteiro
   foi exercitado em 09/12/2026 (por relato): redefinição, login com a temporária, troca forçada, troca, sessão derrubada e
   recusa da própria conta. A auditoria da redefinição foi confirmada por SQL.
-- **Não existe:** testes de integração (declinados, D-028), relatórios, `services` para
-  encomendas (a orquestração delas fica nos controllers).
+- **Não existe:** testes de integração (declinados, D-028), testes da orquestração dos serviços, relatórios.
 - **Contas reais:** a condição do D-029 (8.7 validado) foi cumprida; a decisão de criar contas reais é do responsável.
   Ressalvas: o administrador do `IdentityBootstrap` **não** é obrigado a trocar a senha (decisão de 09/12: manter; reavaliar
   na Etapa 10) e a senha de desenvolvimento foi compartilhada em conversa. Hoje existem o administrador do bootstrap e
@@ -48,6 +47,7 @@ encomendas.
   de 08/12/2026 (a auditoria recomeça no id 1). Detalhes de modelo e fluxo: `ARCHITECTURE.md`.
 - **Etapa 12 (D-033):** navbar "Portaria", início como balcão com "Entregar", listagem em cartões no celular com o motivo do
   cancelamento, formulários maiores. Merge e deploy da Etapa 12 não informados.
+- **Etapa 13 (D-034):** `IUserAdministrationService` e `IDeliveryService` (`AddScoped`); o `DeliveryService` concentra as escritas e as leituras de encomendas (inclusive o balcão), e `DeliveriesController` e `HomeController` não usam mais o `AppDbContext` (`UsersController` e `AuditController` ainda consultam o contexto, só leituras). Overrides de `ToString` removidos. **Achado:** o `Program.cs` não registrava os filtros globais `RequirePasswordChangeFilter` e `AutoValidateAntiforgeryToken`, apesar da documentação; restaurados no ramo `fix/global-filters` (causa e data da remoção desconhecidas; por relato, a senha temporária cai em "Alterar senha" e o `POST` sem token responde 400). Ramo `refactor/step-13-services` (já com o `fix`). PR, merge, `main` e deploy não informados.
 - **Etapa 9 (D-030):** política de *fallback* (autenticado) e `AutoValidateAntiforgeryToken` globais; página de auditoria
   corrigida (usuário e alvo); só o tema Flatly no layout; página `Privacy` removida; `GET Deactivate` recusa a própria conta;
   roteiro manual (bloqueio, papel forjado, `LastFunctionalAdmin`, logout, `Operator`) por relato.
@@ -63,8 +63,8 @@ encomendas.
 - **O serviço é a fronteira do Identity:** traduz os códigos de erro e registra os inesperados no log; controllers só
   conhecem o vocabulário próprio. Transação explícita onde há mais de um `SaveChanges`; **uma variável `nowUtc` por operação**.
 - **Um modelo por direção:** ViewModel de entrada (request) só com o que a pessoa digita; modelo de saída (response) separado
-  e nunca parâmetro de action. **Sem override de `ToString` (D-034):** nunca logar nem interpolar modelos com senha.
-  Até a Etapa 13 os overrides continuam no código.
+  e nunca parâmetro de action. **Sem override de `ToString` (D-034):** modelo de **entrada** com senha é `class` (o `ToString` de um `record` imprime tudo, e o MVC registra os argumentos de action no nível `Trace`); os `record` de saída com senha temporária não têm override: nunca logar nem interpolar.
+- **Serviços (D-034):** cada serviço fica atrás de uma interface em `Services/<Área>/`, ao lado da implementação, e é registrado com `AddScoped`; os valores padrão de parâmetros opcionais (`CancellationToken = default`) ficam na interface. O controller cuida de `ModelState`, usuário logado, view e mensagem; o serviço, de regra, transação e auditoria. Resultado com mais de um desfecho é union (`DeliveryNotFound` e `DeliveryConflict` são casos compartilhados). `ListAsync` ajusta o próprio filtro (contrato documentado na interface). **Erro de registro no DI só aparece ao abrir a tela**: build e testes não o pegam.
 - **Senha temporária:** só aparece na resposta do POST que a cria, sem redirecionar, sem `TempData` e com `[ResponseCache(NoStore
   = true, Location = ResponseCacheLocation.None)]` (que só escreve cabeçalhos). Vale também para a redefinição pelo `Admin` (8.7c); F5 nessa página reenvia o POST e gera
   outra senha (a tela avisa).
@@ -92,7 +92,7 @@ encomendas.
 
 **Método**
 
-- Documento não é estado real: **confira o código**, não só o texto. Saída vazia de comando precisa ser entendida antes de
+- Documento não é estado real: **confira o código**, não só o texto. Em 15/12/2026 o `Program.cs` não registrava os dois filtros globais que o `ARCHITECTURE.md` dizia existir: ao ler documento que afirma proteção global, confira o `Program.cs`. Saída vazia de comando precisa ser entendida antes de
   concluir. Um teste só protege uma decisão se falhar quando ela for violada. Um `[TestCase]` com dois casos conta duas
   execuções.
 - A senha de desenvolvimento foi compartilhada em conversa: não reutilizá-la fora da máquina local.
@@ -118,8 +118,8 @@ consulta os papéis ao subir).
 Estão no `DECISIONS.md`. As que mais pesam: MVC com Controllers + Views (D-001); .NET 11 (D-002); configurações do EF
 registradas uma a uma (D-010); papéis, não claims, e `Admin` sem o papel `Operator` (D-019); `Delivered` e `Cancelled` são
 finais e `xmin` só para o duplo clique (D-025); auditoria por fábricas estáticas, sem interceptor, na mesma transação
-(D-028); testes de integração declinados (D-028); `UserAdministrationService` concreto, sem interface, resultados em union,
-nenhuma conta real antes do 8.7 (D-029; condição cumprida em 09/12/2026); D-030 (Etapa 9: fallback autenticada, antifalsificação global, teste de autorização por reflexão; integração segue declinada). **D-026 (fora da Etapa 8) e D-027 são propostas não aprovadas: não implementar.**
+(D-028); testes de integração declinados (D-028); `UserAdministrationService` (concreto até o D-034, que lhe deu interface), resultados em union,
+nenhuma conta real antes do 8.7 (D-029; condição cumprida em 09/12/2026); D-030 (Etapa 9: fallback autenticada, antifalsificação global, teste de autorização por reflexão; integração segue declinada). **D-026 (só o `TimeProvider` e a unificação de `Deliver` e `Cancel`) e D-027 são propostas não aprovadas: não implementar.** O D-034 foi implementado na Etapa 13.
 
 ## 7. Pendências
 
@@ -127,8 +127,7 @@ Em `PROGRESS.md`. A reorganização de pastas foi feita na Etapa 11 (D-032).
 
 ## 8. Próxima tarefa concreta
 
-Conferir o PR da Etapa 12 para a `dev` (e se a `dev` e a `main` estão alinhadas). Depois, 13.1: detalhar o escopo do
-D-034 e aprovar antes de implementar. As chaves (Etapa 14) exigem mudança de escopo e regras informadas.
+Abrir o PR de `refactor/step-13-services` para a `dev` e conferir se a `main` (e o Render) já têm os filtros globais no `Program.cs`; se não, levar o `fix/global-filters` à `main` primeiro. As chaves (Etapa 14) exigem mudança de escopo e regras informadas por mim.
 Antes de dados reais: `checkpoints/STEP-10.md`, seção 5.
 
 ## 9. Como continuar em uma conversa nova
@@ -136,5 +135,5 @@ Antes de dados reais: `checkpoints/STEP-10.md`, seção 5.
 1. **Anexar (limite de 20):** 1 `PROMPT.md`, 2 `HANDOFF.md`, 3 `DECISIONS.md`, 4 `PROGRESS.md`, 5 `ROADMAP.md`,
    6 `ARCHITECTURE.md`.
 2. **Colar como bloco de código:** nada.
-3. **Texto:** "Leia o PROMPT.md e o HANDOFF.md. Vamos definir o escopo da Etapa 13 (D-034) antes de implementar."
+3. **Texto:** "Leia o PROMPT.md e o HANDOFF.md. Vamos definir o escopo da próxima etapa antes de implementar."
 4. Nunca enviar senhas, tokens ou strings de conexão reais.

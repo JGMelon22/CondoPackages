@@ -9,7 +9,7 @@ namespace CondoPackages.Web.Services.Users;
 public class UserAdministrationService(
     AppDbContext dbContext,
     UserManager<ApplicationUser> userManager,
-    ILogger<UserAdministrationService> logger)
+    ILogger<UserAdministrationService> logger) : IUserAdministrationService
 {
     public async Task<CreateUserOutcome> CreateAsync(
         string actorUserId, string userName, string role, CancellationToken cancellationToken = default)

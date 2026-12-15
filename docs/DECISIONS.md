@@ -1,6 +1,6 @@
 # Registro de decisões
 
-_Última atualização: 13/12/2026._ Este arquivo guarda o **resumo vigente** de cada decisão. O texto integral (contexto,
+_Última atualização: 15/12/2026._ Este arquivo guarda o **resumo vigente** de cada decisão. O texto integral (contexto,
 alternativas rejeitadas, registros por passo e lições) está em `docs/archive/DECISIONS-completo-ate-8.7b.md`; o histórico de
 mudanças continua no Git. Mudanças de decisão são acrescentadas aqui sem apagar o que valia antes.
 
@@ -70,6 +70,7 @@ Estados: **Fixada** (aprovada pelo responsável) · **Proposta** (não aprovada,
   unitários. Convenções: actions são verbos; GET de leitura usa `Where` + `Select` + `AsNoTracking` e o POST carrega a
   entidade com `FindAsync`; todo POST redireciona; formulários que alteram dados levam `data-prevent-double-submit`.
   **Pendência de negócio:** como corrigir uma entrega registrada por engano (hoje só por SQL, que não é auditado).
+  **Revisão (15/12/2026, D-034, implementada):** a orquestração (`FindAsync`, `Try...`, auditoria e `xmin`) está no `DeliveryService`; as transições continuam na entidade, e a recusa por estado e o conflito seguem com a mesma mensagem.
 
 ## Auditoria
 
@@ -109,7 +110,7 @@ Estados: **Fixada** (aprovada pelo responsável) · **Proposta** (não aprovada,
      `UserPasswordReset` sem valores; mesma transação da operação.
   7. **Orquestração (aprova só esta parte do D-026):** `Services/Users/UserAdministrationService`, classe concreta, sem
      interface, sem `TimeProvider`, resultado tipado em **union** por operação em vez de exceção, controller fino; o serviço é
-     a fronteira do Identity (traduz os códigos e registra os inesperados no log). **Convenção: um tipo por arquivo.**
+     a fronteira do Identity (traduz os códigos e registra os inesperados no log). **Convenção: um tipo por arquivo.** **Revisão (D-034, 15/12/2026):** ganhou o `IUserAdministrationService`.
   8. **Interface:** `UsersController` só `Admin`; mutações só por `POST` com antifalsificação e `data-prevent-double-submit`;
      link "Usuários" só para `Admin`; `ChangePassword` no `AccountController`.
   9. **Testes:** unitários só para lógica pura; prova manual com um `Operator` real.
@@ -165,6 +166,8 @@ Estados: **Fixada** (aprovada pelo responsável) · **Proposta** (não aprovada,
   (`UserAdministrationService`, via D-029). Continuam **não aprovados**: o `TimeProvider` injetado, o `DeliveryService` e a
   extração da duplicação entre `Deliver` e `Cancel`. Gatilho para reabrir: a auditoria ou outra regra tornar a duplicação
   custosa de manter.
+  **Revisão (15/12/2026, D-034):** o `DeliveryService` foi aprovado e implementado. `TimeProvider` e a unificação de `Deliver` e `Cancel`
+  continuam **não aprovados**.
 - **D-027 — Relatório mensal em `.xlsx` com ClosedXML (Proposta, mudança de escopo, Etapa 8B).** Não aprovada. Em aberto: o
   critério do mês (recebidas, entregues ou com movimento), quem exporta, colunas, se inclui o funcionário. Cuidados já
   levantados: texto livre não vira fórmula, sem `Description`, `no-store`, mês calculado em horário de Brasília, licenças das
@@ -240,11 +243,35 @@ Estados: **Fixada** (aprovada pelo responsável) · **Proposta** (não aprovada,
 
 ## Serviços e records (Etapa 13)
 
-- **D-034 — Serviços com interface e fim dos overrides de `ToString` (13/12/2026; escopo a detalhar no 13.1).** A
+- **D-034 — Serviços com interface e fim dos overrides de `ToString` (13/12/2026; escopo detalhado e aprovado em 15/12/2026; **implementada na Etapa 13**).** A
   orquestração das encomendas sai dos controllers para um serviço; os serviços são consumidos por interface. As
   transições continuam na entidade. Sem mudança de comportamento. Revisa o D-029 ("sem interface") e é exceção, pedida
   pelo responsável, à regra do `PROMPT.md` sobre interfaces. Os `record` com senha perdem o override de `ToString`.
   **Risco aceito:** registrar um deles em log ou interpolá-lo expõe a senha; cabe ao dev não fazer isso.
+  - **Escopo detalhado (Fixada em 15/12/2026; "Aprovo" aos itens 1 a 7):**
+    1. Interfaces só nos serviços: `IUserAdministrationService` e `IDeliveryService`, registradas com `AddScoped`. Regras
+       puras e gerador de senha não mudam.
+    2. O `DeliveryService` recebe escritas e leituras de encomendas, inclusive o balcão do `HomeController`; esses dois
+       controllers deixam de depender do `AppDbContext`. `AuditController` e o filtro não mudam.
+    3. No controller: `ModelState`, usuário logado, redirecionamentos e mensagens. No serviço: `Trim`, transação, `nowUtc`,
+       auditoria e `DbUpdateConcurrencyException`. O id do usuário chega por parâmetro; o serviço não conhece `HttpContext`.
+    4. Resultados em union onde há mais de um desfecho (entregar, cancelar). Transições continuam na entidade.
+    5. Os seis overrides de `ToString` saem. `LoginViewModel` e `ChangePasswordViewModel` viram `class`: são argumentos de
+       action, e o MVC registra os argumentos com `Convert.ToString` no nível `Trace`. Os outros quatro seguem `record`,
+       com o risco aceito acima.
+    6. Fora: `TimeProvider`, unificação de `Deliver` e `Cancel`, testes novos e integração. O gatilho do D-028 ("mexer de
+       novo no fluxo") foi considerado, e a integração **segue declinada**.
+    7. Verificação: `dotnet build`, os 31 testes, `has-pending-model-changes` e roteiro manual (criar, entregar, cancelar,
+       duas abas, id inexistente, eventos de auditoria).
+  - **Passos:** 13.2 interface do serviço de usuários; 13.3 `DeliveryService` com o cadastro; 13.4 entrega e cancelamento;
+    13.5 listagem e balcão; 13.6 `ToString`; 13.7 roteiro manual e documentos.
+  - **Resultado (Etapa 13, 15/12/2026):**
+    - `IUserAdministrationService` e `IDeliveryService`, registradas com `AddScoped`, com a interface ao lado da implementação em `Services/<Área>/`. O `DeliveryService` tem `GetSummaryAsync`, `ListAsync`, `CountPendingAsync`, `ListRecentPendingAsync`, `CreateAsync`, `DeliverAsync` e `CancelAsync`. `DeliverOutcome` e `CancelOutcome` são unions com os casos `DeliveryDelivered` ou `DeliveryCancelled`, `DeliveryNotFound` e `DeliveryConflict`; este cobre a recusa por estado e o `xmin`, com a mesma mensagem, como no D-025.
+    - `ListAsync` **ajusta o próprio filtro** (busca aparada, página dentro do intervalo) para a tela mostrar o que foi aplicado; o contrato está documentado na interface. `DeliveryListFilter.HasInvalidPeriod()` é método, e não propriedade, para não entrar nos valores de rota.
+    - `DeliveriesController` e `HomeController` não usam mais o `AppDbContext`. `UsersController` e `AuditController` ainda consultam o contexto (leituras), **fora do escopo aprovado**.
+    - **`ToString` (opção 1, escolhida pelo responsável):** `LoginViewModel` e `ChangePasswordViewModel` viraram `class`, porque o `ToString` de um `record` imprime a senha e o MVC registra os argumentos de action com `Convert.ToString` no nível `Trace` (conferido no código do `ControllerActionInvoker`). `UserCreated`, `UserCreatedViewModel`, `PasswordReset` e `PasswordResetViewModel` seguem `record` sem override, com comentário no código. A alternativa de manter `record` com override só nos dois modelos de entrada foi considerada e **não** adotada.
+    - **Achado no 13.2:** o `Program.cs` não registrava `RequirePasswordChangeFilter` nem `AutoValidateAntiforgeryToken`, que o D-030 e o `ARCHITECTURE.md` davam como existentes (causa e data da remoção desconhecidas). Restaurados no ramo `fix/global-filters`. O `AutoValidateAntiforgeryToken` foi **mantido** como rede de segurança, embora cada `POST` já tenha o atributo explícito e o .NET 11 tenha proteção por cabeçalhos; o `RequirePasswordChangeFilter` não tem substituto.
+    - **Testes:** nenhum teste novo. A integração segue declinada (D-028), mesmo com o gatilho "mexer de novo no fluxo" considerado. A orquestração dos serviços foi verificada só por roteiro manual (por relato).
 
 ## Pendências de negócio e restrições futuras
 

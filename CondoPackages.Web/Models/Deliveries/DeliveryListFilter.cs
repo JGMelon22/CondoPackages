@@ -7,4 +7,7 @@ public class DeliveryListFilter
     public DateOnly? From { get; set; }
     public DateOnly? To { get; set; }
     public int Page { get; set; }
+    public bool HasInvalidPeriod()
+        => From > To;
+
 }

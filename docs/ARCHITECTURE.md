@@ -1,6 +1,6 @@
 # Arquitetura
 
-_Última atualização: 13/12/2026 — estado ao fim da Etapa 12._
+_Última atualização: 15/12/2026 — estado ao fim da Etapa 13._
 
 > Este documento descreve somente o que **existe**. O que é proposta aparece separado no fim. Em caso de dúvida entre este
 > texto e o código, vale o código; me avise para corrigir o documento.
@@ -16,7 +16,7 @@ Navegador ──HTTP(S)──▶ CondoPackages.Web (ASP.NET Core MVC)
                          ├── Filters       → RequirePasswordChangeFilter (global)
                          ├── Views (Razor) → Bootstrap (tema flatly)
                          ├── Models        → entidades, ViewModels, tipos de listagem
-                         ├── Services      → UserAdministrationService e seus resultados
+                         ├── Services      → UserAdministrationService e DeliveryService (com interfaces) e seus resultados
                          ├── Data          → AppDbContext, Configurations, IdentityBootstrap
                          ├── Migrations    → 7 migrações + snapshot
                          └── wwwroot       → css, js (site.js), lib
@@ -34,11 +34,11 @@ Navegador ──HTTP(S)──▶ CondoPackages.Web (ASP.NET Core MVC)
 
 ## Estrutura de pastas (`CondoPackages.Web`)
 
-- `Controllers/`: `HomeController`, `AccountController`, `DeliveriesController`, `AuditController`, `UsersController`. O `HomeController` injeta o `AppDbContext` e mostra o balcão: busca, registro, total de pendentes e as 10 mais recentes com "Entregar" (`Models/Home/HomeIndexViewModel`).
+- `Controllers/`: `HomeController`, `AccountController`, `DeliveriesController`, `AuditController`, `UsersController`. O `HomeController` usa o `IDeliveryService` e mostra o balcão: busca, registro, total de pendentes e as 10 mais recentes com "Entregar" (`Models/Home/HomeIndexViewModel`). Só o `UsersController` e o `AuditController` ainda consultam o `AppDbContext`, para leituras (fora do D-034).
 - `Filters/`: `RequirePasswordChangeFilter`.
 - `Models/Deliveries/`: `Delivery` (entidade, com `TryMarkAsDelivered` e `TryCancel`), `DeliveryStatus`,
   `DeliveryStatusExtensions` (rótulos), ViewModels de entrada (`CreateDeliveryViewModel`, `DeliveryViewModel`,
-  `CancelViewModel`), listagem (`DeliveryListFilter`, `DeliveryListItem`, `DeliveryListViewModel`), `ApartmentCatalog`,
+  `CancelViewModel`), listagem (`DeliveryListFilter`, com `HasInvalidPeriod()`, `DeliveryListItem`, `DeliveryListViewModel`), `DeliverySummary` (resumo das telas de confirmação), `ApartmentCatalog`,
   `ValidApartmentAttribute`, `CondominiumTime` (fuso `America/Sao_Paulo`).
 - `Models/Audit/`: `AuditEvent` (fábricas estáticas), `AuditAction`, `AuditEntityTypes`, `AuditActionExtensions` (rótulos) e os
   tipos da consulta (`AuditListFilter`, `AuditListItem`, `AuditListViewModel`).
@@ -46,9 +46,11 @@ Navegador ──HTTP(S)──▶ CondoPackages.Web (ASP.NET Core MVC)
 - `Models/Users/`: `ApplicationUser`, `Roles`, `UserStatus`, `UserStatusExtensions`, `UserLockout`, `UserListItem`, ViewModels
   (`CreateUserViewModel`, `UserCreatedViewModel`, `DeactivateUserConfirmationViewModel`, `ChangeRoleViewModel`,
   `ResetPasswordConfirmationViewModel`, `PasswordResetViewModel`).
-- `Models/Account/`: `LoginViewModel`, `ChangePasswordViewModel`.
-- `Services/Users/`: `UserAdministrationService`, `LastAdministratorRule`, `TemporaryPasswordGenerator`.
+- `Models/Account/`: `LoginViewModel` e `ChangePasswordViewModel` (`class`, e não `record`; ver "Modelos com senha").
+- `Services/Users/`: `IUserAdministrationService`, `UserAdministrationService`, `LastAdministratorRule`, `TemporaryPasswordGenerator`.
   - `Results/`: os resultados do serviço (unions e records, um tipo por arquivo).
+- `Services/Deliveries/`: `IDeliveryService`, `DeliveryService`.
+  - `Results/`: `DeliverOutcome` e `CancelOutcome` (unions) e os casos `DeliveryDelivered`, `DeliveryCancelled`, `DeliveryNotFound` e `DeliveryConflict`.
 - `Data/`: `AppDbContext`, `IdentityBootstrap`, `Configurations/` (`DeliveryConfiguration`, `AuditEventConfiguration`).
 - `Views/`: `Home`, `Account`, `Deliveries`, `Audit`, `Users`, `Shared` (`_Layout`, `_LoginPartial`,
   `_ValidationScriptsPartial`, `Error`).
@@ -83,7 +85,7 @@ Migrações aplicadas: `InitialCreate`, `AddIdentity`, `AddPackageRegistrationFi
 
 `Program.cs`: `AddControllersWithViews` com os filtros globais `RequirePasswordChangeFilter` e `AutoValidateAntiforgeryToken`; `AddDbContext` com Npgsql e
 snake_case; `AddIdentity<ApplicationUser, IdentityRole>` sem `AddDefaultTokenProviders()`; `AddAuthorization` com `FallbackPolicy` (usuário autenticado); `SecurityStampValidatorOptions`;
-`UserAdministrationService` (`AddScoped`); cookie da aplicação. Depois de `Build()` roda o `IdentityBootstrap`. Ordem do
+`IUserAdministrationService` e `IDeliveryService` (`AddScoped`); cookie da aplicação. Depois de `Build()` roda o `IdentityBootstrap`. Ordem do
 pipeline: fora de `Development`, `UseExceptionHandler` (`/Home/Error`) e HSTS; `UseHttpsRedirection`; `UseRouting`;
 **`UseAuthentication`**; **`UseAuthorization`**; `MapStaticAssets().AllowAnonymous()`; rota padrão `{controller=Home}/{action=Index}/{id?}`.
 Trocar a ordem de autenticação e autorização faz o login "funcionar" e toda página protegida redirecionar ao login.
@@ -109,18 +111,17 @@ Trocar a ordem de autenticação e autorização faz o login "funcionar" e toda 
 
 ## Funcionalidades
 
-- **Encomendas (`DeliveriesController`):** `Create` (ViewModel de entrada só com os campos do formulário; servidor define
+- **Encomendas (`DeliveriesController` fino + `DeliveryService`, D-034):** o controller cuida de `ModelState`, usuário logado, view e mensagens; o serviço, de `Trim`, transação, `nowUtc`, auditoria e do `DbUpdateConcurrencyException`. `Create` (ViewModel de entrada só com os campos do formulário; servidor define
   recebimento, status e usuário; Post/Redirect/Get); `Index` (todos os status, 20 por página, ordem por `ReceivedAtUtc` e `Id`
   decrescentes, filtros por GET `search`, `status`, `from`, `to`, `page`, busca `ILIKE` em apartamento ou destinatário,
-  período em dias de Brasília, projeção sem `Description` e com o motivo do cancelamento; cartões abaixo de 992px e tabela acima); `Deliver` e `Cancel` (GET de confirmação, POST com `Try...`,
-  `xmin` e mensagem única de conflito; a entrega bem-sucedida redireciona ao início). Formulários que alteram dados levam `data-prevent-double-submit` (jQuery em `site.js`).
-- **Auditoria:** eventos montados por fábricas estáticas em `AuditEvent` (sem interceptor). `Create` usa transação explícita
-  com **dois** `SaveChanges` (o `Id` nasce no `INSERT`); `Deliver`, `Cancel` e as operações administrativas de usuário gravam a
+  período em dias de Brasília, projeção sem `Description` e com o motivo do cancelamento; cartões abaixo de 992px e tabela acima); `Deliver` e `Cancel` (GET de confirmação com `GetSummaryAsync`; POST que devolve `DeliverOutcome` ou `CancelOutcome`: sucesso, não encontrada ou `DeliveryConflict`, que cobre a recusa por estado e o
+  `xmin`, com mensagem única; a entrega bem-sucedida redireciona ao início). Formulários que alteram dados levam `data-prevent-double-submit` (jQuery em `site.js`). `ListAsync` ajusta o próprio filtro (busca aparada, página dentro do intervalo) para a tela mostrar o que foi aplicado; o balcão usa `CountPendingAsync` e `ListRecentPendingAsync`.
+- **Auditoria:** eventos montados por fábricas estáticas em `AuditEvent` (sem interceptor). `DeliveryService.CreateAsync` usa transação explícita
+  com **dois** `SaveChanges` (o `Id` nasce no `INSERT`); `DeliverAsync`, `CancelAsync` (um único `SaveChanges`, que já é transacional) e as operações administrativas de usuário gravam a
   mudança e o evento na mesma transação. Uma variável `nowUtc` por operação. `AuditController` (só `Admin`, só `GET`) lista com
   filtros por ação e período e mostra quem agiu e o alvo.
 - **Usuários (`UsersController`, só `Admin`; D-029):** lista (uma consulta, papel por subconsulta), criar, desativar e
-  reativar, trocar papel e **redefinir senha**. Toda a lógica está no `UserAdministrationService` (classe concreta, sem
-  interface): cada operação administrativa usa transação explícita, devolve uma **union** de resultados (`CreateUserOutcome`,
+  reativar, trocar papel e **redefinir senha**. Toda a lógica de escrita está no `UserAdministrationService`, atrás do `IUserAdministrationService` (D-034; o controller ainda consulta o `AppDbContext` para a lista e as telas de confirmação): cada operação administrativa usa transação explícita, devolve uma **union** de resultados (`CreateUserOutcome`,
   `DeactivateUserOutcome`, `ReactivateUserOutcome`, `ChangeRoleOutcome`, `ResetPasswordOutcome`, `ChangeOwnPasswordOutcome`)
   e traduz o vocabulário do Identity (a fronteira é o serviço). Os controllers consomem a union com `switch` e braço final
   `_ => throw new UnreachableException(...)`. Ninguém desativa, reativa, rebaixa ou redefine a própria conta; a regra do último
@@ -137,8 +138,7 @@ Trocar a ordem de autenticação e autorização faz o login "funcionar" e toda 
   atual; usa `ChangePasswordAsync`; só depois do sucesso apaga `MustChangePassword`; reemite o cookie com
   `RefreshSignInAsync` e redireciona ao `GET` com a mensagem no `TempData`. Sem transação (senha e flag em duas gravações) e
   sem evento de auditoria.
-- **Modelos com senha:** `LoginViewModel`, `ChangePasswordViewModel`, `UserCreated`, `UserCreatedViewModel`, `PasswordReset` e
-  `PasswordResetViewModel` sobrescrevem o `ToString` para não imprimir a senha.
+- **Modelos com senha (D-034):** nenhum sobrescreve o `ToString`. `LoginViewModel` e `ChangePasswordViewModel` são `class`: são argumentos de action, e o MVC registra os argumentos com `ToString` no nível `Trace`; o `ToString` padrão de uma classe só mostra o nome do tipo. `UserCreated`, `UserCreatedViewModel`, `PasswordReset` e `PasswordResetViewModel` são `record`, e o `ToString` deles **imprime a senha temporária**: nunca logar nem interpolar (risco aceito, com comentário no código).
 - **Mensagem de login:** única para credencial inválida, bloqueio temporário e conta desativada.
 
 ## Configuração, ambiente e dependências
@@ -170,12 +170,12 @@ As chaves do Data Protection **não** são persistidas. Procedimento em `checkpo
 - Sem rate limiter por IP (só o bloqueio por conta) e sem CSP; a medição do `X-Frame-Options` não foi informada. Reavaliar antes de dados reais.
 - Sem página de privacidade (a `Privacy` do template foi removida); o texto (LGPD) é do condomínio.
 - O bootstrap consulta os papéis na inicialização: sem migrações aplicadas, a aplicação não sobe.
-- Sem teste automatizado: a atomicidade da auditoria, a contagem de administradores do serviço, o `>=` do `ToUserStatus` e os
-  `ToString` dos modelos com senha (riscos aceitos, D-028 e D-029).
+- Sem teste automatizado: a atomicidade da auditoria, a contagem de administradores do serviço, o `>=` do `ToUserStatus`, a orquestração dos serviços (unions, `xmin`) e a ausência da senha no `ToString` dos modelos de entrada (riscos aceitos, D-028, D-029 e D-034).
+- `UsersController` e `AuditController` ainda consultam o `AppDbContext` (leituras), fora do escopo do D-034.
 - O administrador do bootstrap não é obrigado a trocar a senha (procedimento no `STEP-10.md`).
 - Publicação é PoC: sem persistência das chaves do Data Protection e sem backup (D-031).
 
 ## Ainda NÃO implementado (propostas)
 
-Relatório mensal `.xlsx` (D-027); módulo de chaves das áreas comuns; `TimeProvider` injetado e `DeliveryService` (D-026, não
+Relatório mensal `.xlsx` (D-027); módulo de chaves das áreas comuns; `TimeProvider` injetado e a unificação de `Deliver` e `Cancel` (D-026, não
 aprovados); assinatura de quem retira; persistência das chaves do Data Protection.

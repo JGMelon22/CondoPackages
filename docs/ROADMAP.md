@@ -3,7 +3,7 @@
 Legenda de estado: `Pendente` · `Em andamento` · `Concluída` · `Proposta`.
 Uma etapa só vira `Concluída` depois que o responsável confirmar que os critérios foram atendidos.
 
-_Última atualização: 13/12/2026 (Etapas 11 e 12 concluídas)._
+_Última atualização: 15/12/2026 (Etapas 11, 12 e 13 concluídas)._
 Pilha: **.NET 11 (STS) e EF Core 11** (D-002 revisado em 23/11/2026). O estado fino de cada passo está no `PROGRESS.md`.
 
 ## Visão geral
@@ -23,10 +23,10 @@ Pilha: **.NET 11 (STS) e EF Core 11** (D-002 revisado em 23/11/2026). O estado f
 | 10 | Preparação e implantação (Render) | **Concluída** como PoC (12/12/2026, riscos assumidos no `STEP-10.md`) | Procedimento documentado; custos, limites, riscos e recuperação compreendidos |
 | 11 | Reorganização de pastas | **Concluída** (13/12/2026, por relato) | Mesmo comportamento, respeitando as nove travas do `DECISIONS.md` |
 | 12 | Polimento visual | **Concluída** (13/12/2026, por relato) | Telas consistentes no celular e no computador |
-| 13 | Serviços com interface (D-034) | **Proposta** | Mesmo comportamento, sem orquestração de negócio nos controllers |
+| 13 | Serviços com interface (D-034) | **Concluída** (15/12/2026, por relato) | Mesmo comportamento, sem orquestração de negócio nos controllers |
 | 14 | Módulo de chaves das áreas comuns | **Proposta** (mudança de escopo) | Regras informadas e escopo aprovado antes |
 
-Os checkpoints das Etapas 1 a 11 estão em `docs/checkpoints/STEP-01.md` a `STEP-12.md`. As Etapas 5 a 8 foram
+Os checkpoints das Etapas 1 a 13 estão em `docs/checkpoints/STEP-01.md` a `STEP-13.md`. As Etapas 5 a 8 foram
 confirmadas em grande parte por relato. A ressalva da 7 é que a falha da auditoria sem gravação parcial só foi provada no
 `Create`, por relato, e não tem teste automatizado. A ressalva da 8 é que a recusa de desativar ou rebaixar o último
 administrador funcional não foi exercitada na prática (a regra pura tem teste; a contagem do serviço, não).
@@ -80,15 +80,33 @@ A ressalva do `LastFunctionalAdmin` (Etapa 8) foi exercitada no roteiro do 9.6, 
 | 12.4 | Listagem em cartões, com o motivo do cancelamento | Concluído (por relato, 13/12/2026) |
 | 12.5 | Telas de entrega, cancelamento e cadastro | Concluído (por relato, 13/12/2026) |
 
- (nenhuma aprovada)
+## Etapa 13 — passos (D-034)
 
-- **Ordem sugerida em 12/12/2026:** Etapas 11, 12 e 13 da tabela, um tipo de mudança por etapa.
+Escopo aprovado em 15/12/2026 ("Aprovo" aos itens 1 a 7 do D-034). Ramo `refactor/step-13-services`.
+
+| Passo | O quê | Estado |
+| --- | --- | --- |
+| 13.1 | Escopo detalhado e aprovado (D-034, itens 1 a 7) | Concluído |
+| 13.2 | `IUserAdministrationService` | Concluído (por relato, 15/12/2026) |
+| 13.3 | `IDeliveryService` e `DeliveryService` com o cadastro | Concluído (por relato) |
+| 13.4 | Entrega e cancelamento (`DeliverOutcome` e `CancelOutcome`) | Concluído (por relato) |
+| 13.5 | Listagem e balcão no serviço; `HomeController` e `DeliveriesController` sem `AppDbContext` | Concluído (por relato) |
+| 13.6 | Fim dos overrides de `ToString` (modelos de entrada com senha viram `class`) | Concluído (commit feito; verificado no roteiro final) |
+| 13.7 | Roteiro manual final e documentos | Concluído (por relato, 15/12/2026) |
+
+Fora do plano: a correção dos filtros globais que faltavam no `Program.cs` (ramo `fix/global-filters`, já integrado ao ramo da
+etapa; ver `checkpoints/STEP-13.md`). Ressalva do critério: `UsersController` e `AuditController` ainda consultam o
+`AppDbContext` (só leituras), fora do escopo aprovado.
+
+## Propostas (nenhuma aprovada)
+
+- **Ordem sugerida em 12/12/2026:** Etapas 11, 12 e 13 da tabela, um tipo de mudança por etapa (cumprida).
 
 - **Etapa 8B — relatório mensal em `.xlsx`** (D-027): posição sugerida depois da 8 e antes da 9. Em aberto: o critério do
   mês (recebidas, entregues ou com movimento), quem exporta, colunas e se incluem o funcionário.
 - **Módulo de chaves das áreas comuns** (08/12/2026): fora do escopo atual; exige aprovação explícita de mudança de
   escopo. Só depois do deploy do MVP; o responsável passa as regras quando chegar a hora.
-- **Reorganização de pastas** (10/12/2026): refactor sem mudança de comportamento **depois do MVP**, com as nove travas
+- **Reorganização de pastas** (10/12/2026; **feita na Etapa 11**): refactor sem mudança de comportamento **depois do MVP**, com as nove travas
   do `DECISIONS.md`; inclui mover os 10 tipos de resultado de `Models/Users` para `Services/Users`.
 
 - **Assinatura de quem retira** (13/12/2026): coletar a assinatura na entrega, por mesa digitalizadora (Wacom) ou pela

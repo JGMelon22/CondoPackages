@@ -1,69 +1,34 @@
+using System.Diagnostics;
 using System.Security.Claims;
-using CondoPackages.Web.Data;
-using CondoPackages.Web.Models.Audit;
 using CondoPackages.Web.Models.Deliveries;
-using CondoPackages.Web.Models.Paging;
 using CondoPackages.Web.Models.Users;
+using CondoPackages.Web.Services.Deliveries;
+using CondoPackages.Web.Services.Deliveries.Results;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace CondoPackages.Web.Controllers;
 
 [Authorize(Roles = Roles.OperatorOrAdmin)]
-public class DeliveriesController(AppDbContext dbContext) : Controller
+public class DeliveriesController(IDeliveryService deliveryService) : Controller
 {
-    private const int PageSize = 20;
-    private const string LikeEscape = "\\";
-
     private const string ConflictMessage =
         "Esta encomenda já foi alterada (por outro envio, outra aba ou outro usuário). " +
         "A lista foi atualizada; confira o status atual antes de tentar novamente.";
 
+    private string ActorUserId =>
+        User.FindFirstValue(ClaimTypes.NameIdentifier) ??
+        throw new InvalidOperationException("Usuário autenticado sem identificador.");
+
     [HttpGet]
     public async Task<IActionResult> Index(DeliveryListFilter filter)
     {
-        filter.Search = NullIfBlank(filter.Search);
-
-        var invalidPeriod = filter.From > filter.To;
-
-        if (invalidPeriod)
+        if (filter.HasInvalidPeriod())
             ModelState.AddModelError(string.Empty, "A data final não pode ser anterior à data inicial.");
 
-        var query = ApplyFilter(dbContext.Deliveries.AsNoTracking(), filter, !invalidPeriod);
+        var result = await deliveryService.ListAsync(filter);
 
-        var totalRecords = await query.CountAsync();
-
-        var totalPages = (totalRecords + PageSize - 1) / PageSize;
-        var page = Math.Clamp(filter.Page, 1, Math.Max(1, totalPages));
-        filter.Page = page;
-
-        var items = await query
-            .OrderByDescending(d => d.ReceivedAtUtc)
-            .ThenByDescending(d => d.Id)
-            .Skip((page - 1) * PageSize)
-            .Take(PageSize)
-            .Select(d => new DeliveryListItem
-            {
-                Id = d.Id,
-                Apartment = d.Apartment,
-                RecipientName = d.RecipientName,
-                Carrier = d.Carrier,
-                TrackingCode = d.TrackingCode,
-                Status = d.Status,
-                CollectedByName = d.CollectedByName,
-                CancellationReason = d.CancellationReason,
-                ReceivedAtUtc = d.ReceivedAtUtc
-            })
-            .ToListAsync();
-
-        var model = new DeliveryListViewModel
-        {
-            Filter = filter,
-            Result = new PagedResponseOffSet<DeliveryListItem>(items, page, PageSize, totalRecords)
-        };
-
-        return View(model);
+        return View(new DeliveryListViewModel { Filter = filter, Result = result });
     }
 
     [HttpGet]
@@ -79,32 +44,7 @@ public class DeliveriesController(AppDbContext dbContext) : Controller
         if (!ModelState.IsValid)
             return View(model);
 
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
-                     ?? throw new InvalidOperationException("Usuário autenticado sem identificador.");
-
-        var nowUtc = DateTime.UtcNow;
-
-        var delivery = new Delivery
-        {
-            Apartment = model.Apartment.Trim(),
-            RecipientName = model.RecipientName.Trim(),
-            Carrier = NullIfBlank(model.Carrier),
-            TrackingCode = NullIfBlank(model.TrackingCode),
-            Description = NullIfBlank(model.Description),
-            ReceivedAtUtc = nowUtc,
-            ReceivedByUserId = userId,
-            Status = DeliveryStatus.Pending
-        };
-
-        await using var transaction = await dbContext.Database.BeginTransactionAsync();
-
-        dbContext.Deliveries.Add(delivery);
-        await dbContext.SaveChangesAsync();
-
-        dbContext.AuditEvents.Add(AuditEvent.ForDeliveryCreated(delivery, userId, nowUtc));
-        await dbContext.SaveChangesAsync();
-
-        await transaction.CommitAsync();
+        await deliveryService.CreateAsync(ActorUserId, model);
 
         TempData["Success"] = "Encomenda registrada com sucesso.";
         return RedirectToAction(nameof(Create));
@@ -113,22 +53,15 @@ public class DeliveriesController(AppDbContext dbContext) : Controller
     [HttpGet]
     public async Task<IActionResult> Deliver(int id)
     {
-        var delivery = await dbContext.Deliveries
-            .AsNoTracking()
-            .Where(d => d.Id == id)
-            .Select(d => new { d.Apartment, d.RecipientName, d.Status })
-            .FirstOrDefaultAsync();
+        var summary = await deliveryService.GetSummaryAsync(id);
 
-        if (delivery is null)
+        if (summary is null)
             return NotFound();
 
-        if (delivery.Status != DeliveryStatus.Pending)
-        {
-            TempData["Error"] = ConflictMessage;
-            return RedirectToAction(nameof(Index));
-        }
+        if (summary.Status != DeliveryStatus.Pending)
+            return RedirectToIndexWithError(ConflictMessage);
 
-        SetDeliverySummary(id, delivery.Apartment, delivery.RecipientName);
+        SetDeliverySummary(summary);
 
         return View(new DeliveryViewModel());
     }
@@ -137,63 +70,41 @@ public class DeliveriesController(AppDbContext dbContext) : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Deliver(int id, DeliveryViewModel model)
     {
-        var delivery = await dbContext.Deliveries.FindAsync(id);
-
-        if (delivery is null)
-            return NotFound();
-
         if (!ModelState.IsValid)
         {
-            SetDeliverySummary(id, delivery.Apartment, delivery.RecipientName);
+            var summary = await deliveryService.GetSummaryAsync(id);
+
+            if (summary is null)
+                return NotFound();
+
+            SetDeliverySummary(summary);
             return View(model);
         }
 
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
-                     ?? throw new InvalidOperationException("Usuário autenticado sem identificador.");
+        var outcome = await deliveryService.DeliverAsync(ActorUserId, id, model.CollectedByName);
 
-        var nowUtc = DateTime.UtcNow;
-
-        if (!delivery.TryMarkAsDelivered(model.CollectedByName.Trim(), userId, nowUtc))
+        return outcome switch
         {
-            TempData["Error"] = ConflictMessage;
-            return RedirectToAction(nameof(Index));
-        }
-
-        dbContext.AuditEvents.Add(AuditEvent.ForDeliveryDelivered(delivery, userId, nowUtc));
-
-        try
-        {
-            await dbContext.SaveChangesAsync();
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            TempData["Error"] = ConflictMessage;
-            return RedirectToAction(nameof(Index));
-        }
-
-        TempData["Success"] = "Entrega registrada com sucesso.";
-        return RedirectToAction(nameof(HomeController.Index), "Home");
+            DeliveryDelivered => RedirectToHomeWithSuccess("Entrega registrada com sucesso."),
+            DeliveryNotFound => NotFound(),
+            DeliveryConflict => RedirectToIndexWithError(ConflictMessage),
+            _ => throw new UnreachableException(
+                "Resultado de DeliverOutcome sem tratamento no DeliveriesController.")
+        };
     }
 
     [HttpGet]
     public async Task<IActionResult> Cancel(int id)
     {
-        var delivery = await dbContext.Deliveries
-            .AsNoTracking()
-            .Where(d => d.Id == id)
-            .Select(d => new { d.Apartment, d.RecipientName, d.Status })
-            .FirstOrDefaultAsync();
+        var summary = await deliveryService.GetSummaryAsync(id);
 
-        if (delivery is null)
+        if (summary is null)
             return NotFound();
 
-        if (delivery.Status != DeliveryStatus.Pending)
-        {
-            TempData["Error"] = ConflictMessage;
-            return RedirectToAction(nameof(Index));
-        }
+        if (summary.Status != DeliveryStatus.Pending)
+            return RedirectToIndexWithError(ConflictMessage);
 
-        SetDeliverySummary(id, delivery.Apartment, delivery.RecipientName);
+        SetDeliverySummary(summary);
 
         return View(new CancelViewModel());
     }
@@ -202,92 +113,51 @@ public class DeliveriesController(AppDbContext dbContext) : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Cancel(int id, CancelViewModel model)
     {
-        var delivery = await dbContext.Deliveries.FindAsync(id);
-
-        if (delivery is null)
-            return NotFound();
-
         if (!ModelState.IsValid)
         {
-            SetDeliverySummary(delivery.Id, delivery.Apartment, delivery.RecipientName);
+            var summary = await deliveryService.GetSummaryAsync(id);
+
+            if (summary is null)
+                return NotFound();
+
+            SetDeliverySummary(summary);
             return View(model);
         }
 
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ??
-                     throw new InvalidOperationException("Usuário autenticado sem identificador.");
+        var outcome = await deliveryService.CancelAsync(ActorUserId, id, model.CancellationReason);
 
-        var nowUtc = DateTime.UtcNow;
-        var reason = model.CancellationReason.Trim();
-
-        if (!delivery.TryCancel(reason, userId, nowUtc))
+        return outcome switch
         {
-            TempData["Error"] = ConflictMessage;
-            return RedirectToAction(nameof(Index));
-        }
+            DeliveryCancelled => RedirectToIndexWithSuccess("Encomenda cancelada com sucesso."),
+            DeliveryNotFound => NotFound(),
+            DeliveryConflict => RedirectToIndexWithError(ConflictMessage),
+            _ => throw new UnreachableException(
+                "Resultado de CancelOutcome sem tratamento no DeliveriesController.")
+        };
+    }
 
-        dbContext.AuditEvents.Add(AuditEvent.ForDeliveryCancelled(delivery, userId, nowUtc, reason));
+    private void SetDeliverySummary(DeliverySummary summary)
+    {
+        ViewData["DeliveryId"] = summary.Id;
+        ViewData["Apartment"] = summary.Apartment;
+        ViewData["RecipientName"] = summary.RecipientName;
+    }
 
-        try
-        {
-            await dbContext.SaveChangesAsync();
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            TempData["Error"] = ConflictMessage;
-            return RedirectToAction(nameof(Index));
-        }
-
-        TempData["Success"] = "Encomenda cancelada com sucesso.";
+    private RedirectToActionResult RedirectToIndexWithSuccess(string message)
+    {
+        TempData["Success"] = message;
         return RedirectToAction(nameof(Index));
     }
 
-    private static string? NullIfBlank(string? value)
+    private RedirectToActionResult RedirectToIndexWithError(string message)
     {
-        var trimmed = value?.Trim();
-        return string.IsNullOrEmpty(trimmed) ? null : trimmed;
+        TempData["Error"] = message;
+        return RedirectToAction(nameof(Index));
     }
 
-    private void SetDeliverySummary(int id, string apartment, string recipientName)
+    private RedirectToActionResult RedirectToHomeWithSuccess(string message)
     {
-        ViewData["DeliveryId"] = id;
-        ViewData["Apartment"] = apartment;
-        ViewData["RecipientName"] = recipientName;
-    }
-
-    private static IQueryable<Delivery> ApplyFilter(IQueryable<Delivery> query, DeliveryListFilter filter,
-        bool applyPeriod)
-    {
-        if (filter.Search is { } search)
-        {
-            var pattern = $"%{EscapeLike(search)}%";
-            query = query.Where(d =>
-                EF.Functions.ILike(d.Apartment, pattern, LikeEscape) ||
-                EF.Functions.ILike(d.RecipientName, pattern, LikeEscape));
-        }
-
-        if (filter.Status is { } status)
-            query = query.Where(d => d.Status == status);
-
-        if (applyPeriod)
-        {
-            if (filter.From is { } fromDate)
-            {
-                var startUtc = CondominiumTime.StartOfDayUtc(fromDate);
-                query = query.Where(d => d.ReceivedAtUtc >= startUtc);
-            }
-
-            if (filter.To is { } toDate && toDate < DateOnly.MaxValue)
-            {
-                var endUtc = CondominiumTime.StartOfDayUtc(toDate.AddDays(1));
-                query = query.Where(d => d.ReceivedAtUtc < endUtc);
-            }
-        }
-
-        return query;
-    }
-
-    private static string EscapeLike(string value)
-    {
-        return value.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
+        TempData["Success"] = message;
+        return RedirectToAction(nameof(HomeController.Index), "Home");
     }
 }

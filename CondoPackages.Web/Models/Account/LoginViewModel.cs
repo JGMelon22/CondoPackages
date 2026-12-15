@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace CondoPackages.Web.Models.Account;
 
-public record LoginViewModel
+public class LoginViewModel
 {
     [Required(ErrorMessage = "Informe o nome de usuário.")]
     [StringLength(256)]
@@ -13,9 +13,4 @@ public record LoginViewModel
     [DataType(DataType.Password)]
     [Display(Name = "Senha")]
     public string Password { get; set; } = string.Empty;
-
-    public override string ToString()
-    {
-        return $"{nameof(LoginViewModel)} {{ UserName = {UserName} }}";
-    }
 }
