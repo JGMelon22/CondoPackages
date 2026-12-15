@@ -3,7 +3,7 @@
 Este arquivo registra o progresso **real**. Os itens "confirmados" foram **relatados pelo responsável** (sem a saída
 completa dos comandos colada na conversa), salvo quando indicado que a saída ou o conteúdo foi colado.
 
-_Última atualização: 14/12/2026_
+_Última atualização: 15/12/2026_
 
 ## Etapas concluídas e confirmadas
 
@@ -29,7 +29,12 @@ _Última atualização: 14/12/2026_
 
 ## Etapa atual
 
-**Etapa 13 (D-034) em andamento.** 13.1: escopo aprovado em 14/12/2026. 13.2: ramo `refactor/step-13-services`, comandos fornecidos, pendente de validação.
+**Etapa 13 (D-034) em andamento.** Ramo `refactor/step-13-services`.
+
+- 13.1: escopo aprovado em 15/12/2026.
+- Correção dos filtros globais (`RequirePasswordChangeFilter` e `AutoValidateAntiforgeryToken` não estavam registrados no `Program.cs`), ramo `fix/global-filters`: fornecida; **pendente de validação** (reprodução do defeito, senha temporária caindo em "Alterar senha", `curl` sem token no login com 400) e de merge na `dev`/`main`.
+- 13.2 (`IUserAdministrationService`): fornecido; **pendente de validação**.
+- 13.3 (`IDeliveryService` e `DeliveryService` com o cadastro): fornecido; confirmado **por relato**, sem detalhe do que foi conferido (registro com auditoria, build e testes).
 
 **Etapa 12 (polimento visual) concluída** em 13/12/2026, por relato (12.4 e 12.5 confirmados; ver
 `checkpoints/STEP-12.md`). Merge e deploy da Etapa 12 não informados. Testes no repositório: **31**.
