@@ -4,6 +4,7 @@ using CondoPackages.Web.Models;
 using CondoPackages.Web.Models.Deliveries;
 using CondoPackages.Web.Models.Home;
 using CondoPackages.Web.Models.Users;
+using CondoPackages.Web.Services.Deliveries;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -11,34 +12,14 @@ using Microsoft.EntityFrameworkCore;
 namespace CondoPackages.Web.Controllers;
 
 [Authorize(Roles = Roles.OperatorOrAdmin)]
-public class HomeController(AppDbContext dbContext) : Controller
+public class HomeController(IDeliveryService deliveryService) : Controller
 {
     private const int RecentPendingSize = 10;
 
     public async Task<IActionResult> Index()
     {
-        var pending = dbContext.Deliveries
-            .AsNoTracking()
-            .Where(d => d.Status == DeliveryStatus.Pending);
-
-        var pendingCount = await pending.CountAsync();
-
-        var recentPending = await pending
-            .OrderByDescending(d => d.ReceivedAtUtc)
-            .ThenByDescending(d => d.Id)
-            .Take(RecentPendingSize)
-            .Select(d => new DeliveryListItem
-            {
-                Id = d.Id,
-                Apartment = d.Apartment,
-                RecipientName = d.RecipientName,
-                Carrier = d.Carrier,
-                TrackingCode = d.TrackingCode,
-                Status = d.Status,
-                ReceivedAtUtc = d.ReceivedAtUtc
-            })
-            .ToListAsync();
-
+        var pendingCount = await deliveryService.CountPendingAsync();
+        var recentPending = await deliveryService.ListRecentPendingAsync(RecentPendingSize);
         return View(new HomeIndexViewModel(pendingCount, recentPending));
     }
 

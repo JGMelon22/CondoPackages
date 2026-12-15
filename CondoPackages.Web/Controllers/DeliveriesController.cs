@@ -1,24 +1,17 @@
 using System.Diagnostics;
 using System.Security.Claims;
-using CondoPackages.Web.Data;
 using CondoPackages.Web.Models.Deliveries;
-using CondoPackages.Web.Models.Paging;
 using CondoPackages.Web.Models.Users;
 using CondoPackages.Web.Services.Deliveries;
 using CondoPackages.Web.Services.Deliveries.Results;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace CondoPackages.Web.Controllers;
 
 [Authorize(Roles = Roles.OperatorOrAdmin)]
-public class DeliveriesController(AppDbContext dbContext,
-                                  IDeliveryService deliveryService) : Controller
+public class DeliveriesController(IDeliveryService deliveryService) : Controller
 {
-    private const int PageSize = 20;
-    private const string LikeEscape = "\\";
-
     private const string ConflictMessage =
         "Esta encomenda já foi alterada (por outro envio, outra aba ou outro usuário). " +
         "A lista foi atualizada; confira o status atual antes de tentar novamente.";
@@ -30,47 +23,12 @@ public class DeliveriesController(AppDbContext dbContext,
     [HttpGet]
     public async Task<IActionResult> Index(DeliveryListFilter filter)
     {
-        filter.Search = NullIfBlank(filter.Search);
-
-        var invalidPeriod = filter.From > filter.To;
-
-        if (invalidPeriod)
+        if (filter.HasInvalidPeriod())
             ModelState.AddModelError(string.Empty, "A data final não pode ser anterior à data inicial.");
 
-        var query = ApplyFilter(dbContext.Deliveries.AsNoTracking(), filter, !invalidPeriod);
+        var result = await deliveryService.ListAsync(filter);
 
-        var totalRecords = await query.CountAsync();
-
-        var totalPages = (totalRecords + PageSize - 1) / PageSize;
-        var page = Math.Clamp(filter.Page, 1, Math.Max(1, totalPages));
-        filter.Page = page;
-
-        var items = await query
-            .OrderByDescending(d => d.ReceivedAtUtc)
-            .ThenByDescending(d => d.Id)
-            .Skip((page - 1) * PageSize)
-            .Take(PageSize)
-            .Select(d => new DeliveryListItem
-            {
-                Id = d.Id,
-                Apartment = d.Apartment,
-                RecipientName = d.RecipientName,
-                Carrier = d.Carrier,
-                TrackingCode = d.TrackingCode,
-                Status = d.Status,
-                CollectedByName = d.CollectedByName,
-                CancellationReason = d.CancellationReason,
-                ReceivedAtUtc = d.ReceivedAtUtc
-            })
-            .ToListAsync();
-
-        var model = new DeliveryListViewModel
-        {
-            Filter = filter,
-            Result = new PagedResponseOffSet<DeliveryListItem>(items, page, PageSize, totalRecords)
-        };
-
-        return View(model);
+        return View(new DeliveryListViewModel { Filter = filter, Result = result });
     }
 
     [HttpGet]
@@ -178,12 +136,6 @@ public class DeliveriesController(AppDbContext dbContext,
         };
     }
 
-    private static string? NullIfBlank(string? value)
-    {
-        var trimmed = value?.Trim();
-        return string.IsNullOrEmpty(trimmed) ? null : trimmed;
-    }
-
     private void SetDeliverySummary(DeliverySummary summary)
     {
         ViewData["DeliveryId"] = summary.Id;
@@ -207,42 +159,5 @@ public class DeliveriesController(AppDbContext dbContext,
     {
         TempData["Success"] = message;
         return RedirectToAction(nameof(HomeController.Index), "Home");
-    }
-
-    private static IQueryable<Delivery> ApplyFilter(IQueryable<Delivery> query, DeliveryListFilter filter,
-                                                    bool applyPeriod)
-    {
-        if (filter.Search is { } search)
-        {
-            var pattern = $"%{EscapeLike(search)}%";
-            query = query.Where(d =>
-                                EF.Functions.ILike(d.Apartment, pattern, LikeEscape) ||
-                                EF.Functions.ILike(d.RecipientName, pattern, LikeEscape));
-        }
-
-        if (filter.Status is { } status)
-            query = query.Where(d => d.Status == status);
-
-        if (applyPeriod)
-        {
-            if (filter.From is { } fromDate)
-            {
-                var startUtc = CondominiumTime.StartOfDayUtc(fromDate);
-                query = query.Where(d => d.ReceivedAtUtc >= startUtc);
-            }
-
-            if (filter.To is { } toDate && toDate < DateOnly.MaxValue)
-            {
-                var endUtc = CondominiumTime.StartOfDayUtc(toDate.AddDays(1));
-                query = query.Where(d => d.ReceivedAtUtc < endUtc);
-            }
-        }
-
-        return query;
-    }
-
-    private static string EscapeLike(string value)
-    {
-        return value.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
     }
 }
