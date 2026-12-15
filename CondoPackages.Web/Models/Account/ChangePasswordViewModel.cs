@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace CondoPackages.Web.Models.Account;
 
-public record ChangePasswordViewModel
+public class ChangePasswordViewModel
 {
     [Required(ErrorMessage = "Informe a senha atual.")]
     [DataType(DataType.Password)]
@@ -19,9 +19,4 @@ public record ChangePasswordViewModel
     [Compare(nameof(NewPassword), ErrorMessage = "A confirmação não confere com a nova senha.")]
     [Display(Name = "Confirmar nova senha")]
     public string ConfirmPassword { get; set; } = string.Empty;
-
-    public override string ToString()
-    {
-        return nameof(ChangePasswordViewModel);
-    }
 }
