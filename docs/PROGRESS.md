@@ -27,16 +27,24 @@ _Última atualização: 15/12/2026_
 
 - **Etapa 11 — Reorganização de pastas** (13/12/2026, por relato; falta o merge; ver `checkpoints/STEP-11.md`).
 
+- **Etapa 12 — Polimento visual** (13/12/2026, por relato; merge e deploy não informados; ver `checkpoints/STEP-12.md`).
+
+- **Etapa 13 — Serviços com interface (D-034)** (15/12/2026, por relato, sem saídas coladas; PR, merge e deploy não informados; ver `checkpoints/STEP-13.md`).
+
 ## Etapa atual
 
-**Etapa 13 (D-034) em andamento.** Ramo `refactor/step-13-services`.
+**Nenhuma em andamento.** A Etapa 13 foi concluída em 15/12/2026. A próxima é a Etapa 14 (módulo de chaves), proposta que exige mudança de escopo e regras informadas pelo responsável.
+
+### Etapa 13 — situação dos passos (D-034; ramo `refactor/step-13-services`)
 
 - 13.1: escopo aprovado em 15/12/2026.
-- Correção dos filtros globais (`RequirePasswordChangeFilter` e `AutoValidateAntiforgeryToken` não estavam registrados no `Program.cs`), ramo `fix/global-filters`: fornecida; **pendente de validação** (reprodução do defeito, senha temporária caindo em "Alterar senha", `curl` sem token no login com 400) e de merge na `dev`/`main`.
-- 13.2 (`IUserAdministrationService`): fornecido; **pendente de validação**.
+- Correção dos filtros globais (`RequirePasswordChangeFilter` e `AutoValidateAntiforgeryToken` não estavam registrados no `Program.cs`), ramo `fix/global-filters`: fornecida; confirmada **por relato** no roteiro final de 15/12/2026 (senha temporária caindo em "Alterar senha"; `POST` sem token no login com 400). Já integrada ao ramo da etapa. **Falta:** saber se a `main` e o Render já têm os filtros (o `git log -S` sugerido não foi relatado) e levar o `fix` à `main`, se necessário.
+- 13.2 (`IUserAdministrationService`): fornecido; confirmado **por relato** no roteiro final (itens de usuários).
 - 13.3 (`IDeliveryService` e `DeliveryService` com o cadastro): fornecido; confirmado **por relato**, sem detalhe do que foi conferido (registro com auditoria, build e testes).
 - 13.4 (`GetSummaryAsync`, `DeliverAsync` e `CancelAsync`, com `DeliverOutcome` e `CancelOutcome`): fornecido; confirmado **por relato** em 15/12/2026 ("deu bom": build, testes e roteiro das duas abas). O ramo do `xmin` (`DbUpdateConcurrencyException`) só foi conferido por leitura do diff, sem teste.
 - 13.5 (`ListAsync`, `CountPendingAsync` e `ListRecentPendingAsync`; `HasInvalidPeriod()` no filtro; `DeliveriesController` e `HomeController` sem `AppDbContext`): fornecido; confirmado **por relato** em 15/12/2026 (itens 1 a 6 do roteiro; commit feito).
+- 13.6 (fim dos seis overrides de `ToString`; `LoginViewModel` e `ChangePasswordViewModel` viraram `class`): fornecido; commit feito em 15/12/2026 pela opção 1 (`class` nos dois modelos de entrada, `record` sem override nos quatro que carregam `TemporaryPassword`); confirmado **por relato** no roteiro final (build, testes, `grep` e telas de senha).
+- 13.7 (roteiro final e documentos): roteiro confirmado **por relato** em 15/12/2026 ("tudo certo"): `dotnet build`, `dotnet test`, `has-pending-model-changes`, `grep` de `AppDbContext` e de `ToString`, `curl` sem token (400), acesso por papel, troca forçada, usuários, encomendas e auditoria; sem saídas coladas. Documentos entregues: `STEP-13.md`, `ROADMAP.md`, `HANDOFF.md`, `ARCHITECTURE.md`, `DECISIONS.md` e este arquivo. Testes no repositório: **31** (nenhum teste novo na etapa).
 
 **Etapa 12 (polimento visual) concluída** em 13/12/2026, por relato (12.4 e 12.5 confirmados; ver
 `checkpoints/STEP-12.md`). Merge e deploy da Etapa 12 não informados. Testes no repositório: **31**.
@@ -455,8 +463,9 @@ Caminhos relativos à raiz do repositório.
 
 ## Próxima ação
 
-1. Commit, merge na `main` e deploy da Etapa 12; conferir no celular em produção.
-2. Etapa 13 (D-034): criar o ramo e fazer o 13.2. No 13.7, atualizar `HANDOFF.md`, `ARCHITECTURE.md` e `ROADMAP.md`. As chaves passam a ser a Etapa 14.
+1. Abrir o PR de `refactor/step-13-services` para a `dev` (a Etapa 12 e a Etapa 13 seguem sem merge informado).
+2. Conferir se a `main` e o Render têm os filtros globais no `Program.cs`; se não, levar o `fix/global-filters` à `main` antes do resto, e conferir em produção a troca forçada da senha temporária.
+3. Etapa 14 (chaves): exige mudança de escopo e regras informadas pelo responsável.
 
 4. Conferir no painel: senha do administrador trocada, `Bootstrap__AdminPassword` removida e plano do banco.
 5. Pendências herdadas: `git diff` da prova de falha do 8.4d; `TestResults/` no `.gitignore`; `_Layout.cshtml` antigo;
