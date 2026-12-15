@@ -4,22 +4,18 @@ Sistema web simples para substituir o caderno físico de encomendas da portaria 
 administradores registram as encomendas recebidas, consultam, marcam como entregues e mantêm um histórico de auditoria.
 O foco é **exclusivamente o controle de encomendas**.
 
-> **Estado atual (13/12/2026):** Etapas 1 a 12 concluídas. Publicado no Render como **prova de conceito**: não use com dados
+> **Estado atual (15/12/2026):** Etapas 1 a 13 concluídas. Publicado no Render como **prova de conceito**: não use com dados
 > reais de moradores. Detalhes em [`docs/PROGRESS.md`](docs/PROGRESS.md) e [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
 ## O que já funciona
 
 - Login individual por nome de usuário, com papéis `Operator` (porteiro) e `Admin`; sem cadastro público.
-- Tela inicial como balcão: busca, registro de encomenda e as 10 pendentes mais recentes, com entrega direta.
-- Cadastro de encomendas e listagem com busca (apartamento ou destinatário), filtros por status e período e paginação.
-- Entrega (com o nome de quem retirou) e cancelamento (com justificativa, exibida na listagem), com proteção contra duplo
-  envio e concorrência.
-- Interface pensada primeiro para o celular. Na tela, o sistema se chama **Portaria**; o projeto e o banco continuam
-  `CondoPackages`.
+- Cadastro de encomendas, listagem com busca (apartamento ou destinatário), filtros por status e período e paginação.
+- Entrega (com o nome de quem retirou) e cancelamento (com justificativa), com proteção contra duplo envio e concorrência.
 - Auditoria das ações, consultável só pelo `Admin`.
-- Gerenciamento de usuários pelo `Admin`: criar (com senha temporária), desativar, reativar, trocar o papel e redefinir a
-  senha.
+- Gerenciamento de usuários pelo `Admin`: criar (com senha temporária), desativar, reativar, trocar o papel e redefinir a senha.
 - Alterar a própria senha e troca obrigatória da senha temporária no primeiro acesso.
+- Interface pensada para o celular: a tela inicial é o balcão (pendentes e atalho para entregar) e a listagem vira cartões em telas pequenas.
 
 Ainda não existe: relatórios. O escopo do MVP, e o que está fora dele, está no [`docs/ROADMAP.md`](docs/ROADMAP.md).
 A implantação está descrita em [`docs/checkpoints/STEP-10.md`](docs/checkpoints/STEP-10.md).
@@ -30,7 +26,7 @@ A implantação está descrita em [`docs/checkpoints/STEP-10.md`](docs/checkpoin
 | --- | --- |
 | Plataforma | C# / .NET 11 |
 | Aplicação web | ASP.NET Core MVC (Controllers + Views) |
-| Interface | Bootstrap com o tema Flatly e ajustes em `wwwroot/css/site.css` |
+| Interface | Bootstrap (template padrão, tema `flatly`) |
 | Banco de dados | PostgreSQL 18 + Entity Framework Core 11 (provedor Npgsql) |
 | Autenticação | ASP.NET Core Identity com cookies |
 | Testes | NUnit |
@@ -54,6 +50,10 @@ CondoPackages/
 ├── docs/                     # documentação (ver abaixo)
 └── README.md
 ```
+
+Dentro de `CondoPackages.Web`: `Controllers/` (finos: validação do formulário, usuário logado e escolha da view), `Services/` (regras,
+transações e auditoria, atrás de interfaces), `Models/`, `Data/` (EF Core e Identity) e `Views/`. O desenho completo está em
+[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ## Configuração do ambiente local
 

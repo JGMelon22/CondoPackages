@@ -47,7 +47,7 @@ encomendas.
   de 08/12/2026 (a auditoria recomeça no id 1). Detalhes de modelo e fluxo: `ARCHITECTURE.md`.
 - **Etapa 12 (D-033):** navbar "Portaria", início como balcão com "Entregar", listagem em cartões no celular com o motivo do
   cancelamento, formulários maiores. Merge e deploy da Etapa 12 não informados.
-- **Etapa 13 (D-034):** `IUserAdministrationService` e `IDeliveryService` (`AddScoped`); o `DeliveryService` concentra as escritas e as leituras de encomendas (inclusive o balcão), e `DeliveriesController` e `HomeController` não usam mais o `AppDbContext` (`UsersController` e `AuditController` ainda consultam o contexto, só leituras). Overrides de `ToString` removidos. **Achado:** o `Program.cs` não registrava os filtros globais `RequirePasswordChangeFilter` e `AutoValidateAntiforgeryToken`, apesar da documentação; restaurados no ramo `fix/global-filters` (causa e data da remoção desconhecidas; por relato, a senha temporária cai em "Alterar senha" e o `POST` sem token responde 400). Ramo `refactor/step-13-services` (já com o `fix`). PR, merge, `main` e deploy não informados.
+- **Etapa 13 (D-034):** `IUserAdministrationService` e `IDeliveryService` (`AddScoped`); o `DeliveryService` concentra as escritas e as leituras de encomendas (inclusive o balcão), e `DeliveriesController` e `HomeController` não usam mais o `AppDbContext` (`UsersController` e `AuditController` ainda consultam o contexto, só leituras). Overrides de `ToString` removidos. **Achado:** o `Program.cs` não registrava os filtros globais `RequirePasswordChangeFilter` e `AutoValidateAntiforgeryToken`, apesar da documentação; restaurados no ramo `fix/global-filters` (causa e data da remoção desconhecidas; por relato, a senha temporária cai em "Alterar senha" e o `POST` sem token responde 400). Ramo `refactor/step-13-services` (já com o `fix`). PR mergeado na `dev` em 15/12/2026; merge na `main` e deploy não informados.
 - **Etapa 9 (D-030):** política de *fallback* (autenticado) e `AutoValidateAntiforgeryToken` globais; página de auditoria
   corrigida (usuário e alvo); só o tema Flatly no layout; página `Privacy` removida; `GET Deactivate` recusa a própria conta;
   roteiro manual (bloqueio, papel forjado, `LastFunctionalAdmin`, logout, `Operator`) por relato.
@@ -127,7 +127,7 @@ Em `PROGRESS.md`. A reorganização de pastas foi feita na Etapa 11 (D-032).
 
 ## 8. Próxima tarefa concreta
 
-Abrir o PR de `refactor/step-13-services` para a `dev` e conferir se a `main` (e o Render) já têm os filtros globais no `Program.cs`; se não, levar o `fix/global-filters` à `main` primeiro. As chaves (Etapa 14) exigem mudança de escopo e regras informadas por mim.
+O PR da Etapa 13 já foi mergeado na `dev` (15/12/2026) e leva consigo o `fix/global-filters`. Falta decidir o merge da `dev` na `main` (Etapas 11 a 13) e o deploy; depois do deploy, conferir em produção a troca forçada da senha temporária. Se quiser saber se a `main` atual tinha os filtros: `git log -S "RequirePasswordChangeFilter" -- CondoPackages.Web/Program.cs`. As chaves (Etapa 14) exigem mudança de escopo e regras informadas por mim.
 Antes de dados reais: `checkpoints/STEP-10.md`, seção 5.
 
 ## 9. Como continuar em uma conversa nova

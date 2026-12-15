@@ -44,8 +44,8 @@ temporária, operações de usuários, encomendas e auditoria.
 
 ## 5. Pendências e riscos
 
-1. PR do ramo para a `dev`; merge e deploy não informados.
-2. Descobrir se a `main` e o Render têm os filtros globais; se não, levar o `fix/global-filters` à `main` antes.
+1. PR mergeado na `dev` em 15/12/2026; merge na `main` e deploy não informados.
+2. O `fix/global-filters` já está na `dev`; depois do deploy, conferir a troca forçada em produção (saber se a `main` atual tinha os filtros é opcional).
 3. Os quatro `record` com senha temporária imprimem a senha no `ToString`: nunca logar nem interpolar.
 4. Antes de dados reais: `checkpoints/STEP-10.md`, seção 5.
 

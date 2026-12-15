@@ -29,7 +29,7 @@ _Última atualização: 15/12/2026_
 
 - **Etapa 12 — Polimento visual** (13/12/2026, por relato; merge e deploy não informados; ver `checkpoints/STEP-12.md`).
 
-- **Etapa 13 — Serviços com interface (D-034)** (15/12/2026, por relato, sem saídas coladas; PR, merge e deploy não informados; ver `checkpoints/STEP-13.md`).
+- **Etapa 13 — Serviços com interface (D-034)** (15/12/2026, por relato, sem saídas coladas; PR mergeado na `dev` em 15/12/2026; `main` e deploy não informados; ver `checkpoints/STEP-13.md`).
 
 ## Etapa atual
 
@@ -38,7 +38,7 @@ _Última atualização: 15/12/2026_
 ### Etapa 13 — situação dos passos (D-034; ramo `refactor/step-13-services`)
 
 - 13.1: escopo aprovado em 15/12/2026.
-- Correção dos filtros globais (`RequirePasswordChangeFilter` e `AutoValidateAntiforgeryToken` não estavam registrados no `Program.cs`), ramo `fix/global-filters`: fornecida; confirmada **por relato** no roteiro final de 15/12/2026 (senha temporária caindo em "Alterar senha"; `POST` sem token no login com 400). Já integrada ao ramo da etapa. **Falta:** saber se a `main` e o Render já têm os filtros (o `git log -S` sugerido não foi relatado) e levar o `fix` à `main`, se necessário.
+- Correção dos filtros globais (`RequirePasswordChangeFilter` e `AutoValidateAntiforgeryToken` não estavam registrados no `Program.cs`), ramo `fix/global-filters`: fornecida; confirmada **por relato** no roteiro final de 15/12/2026 (senha temporária caindo em "Alterar senha"; `POST` sem token no login com 400). Já integrada à `dev` pelo PR da etapa. **Falta:** saber se a `main` e o Render atuais têm os filtros (o `git log -S` sugerido não foi relatado) e conferir a troca forçada em produção depois do deploy.
 - 13.2 (`IUserAdministrationService`): fornecido; confirmado **por relato** no roteiro final (itens de usuários).
 - 13.3 (`IDeliveryService` e `DeliveryService` com o cadastro): fornecido; confirmado **por relato**, sem detalhe do que foi conferido (registro com auditoria, build e testes).
 - 13.4 (`GetSummaryAsync`, `DeliverAsync` e `CancelAsync`, com `DeliverOutcome` e `CancelOutcome`): fornecido; confirmado **por relato** em 15/12/2026 ("deu bom": build, testes e roteiro das duas abas). O ramo do `xmin` (`DbUpdateConcurrencyException`) só foi conferido por leitura do diff, sem teste.
@@ -463,8 +463,8 @@ Caminhos relativos à raiz do repositório.
 
 ## Próxima ação
 
-1. Abrir o PR de `refactor/step-13-services` para a `dev` (a Etapa 12 e a Etapa 13 seguem sem merge informado).
-2. Conferir se a `main` e o Render têm os filtros globais no `Program.cs`; se não, levar o `fix/global-filters` à `main` antes do resto, e conferir em produção a troca forçada da senha temporária.
+1. PR da Etapa 13 mergeado na `dev` (15/12/2026). Falta decidir o merge da `dev` na `main` e o deploy (Etapas 11 a 13).
+2. Depois do deploy, conferir em produção a troca forçada da senha temporária (o `fix/global-filters` já está na `dev`).
 3. Etapa 14 (chaves): exige mudança de escopo e regras informadas pelo responsável.
 
 4. Conferir no painel: senha do administrador trocada, `Bootstrap__AdminPassword` removida e plano do banco.
