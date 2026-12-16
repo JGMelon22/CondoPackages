@@ -8,6 +8,8 @@ public interface IDeliveryService
 {
     Task<DeliverySummary?> GetSummaryAsync(int id, CancellationToken cancellationToken = default);
 
+    Task<DeliveryDetails?> GetDetailsAsync(int id, CancellationToken cancellationToken = default);
+
     Task<PagedResponseOffSet<DeliveryListItem>> ListAsync(
         DeliveryListFilter filter, CancellationToken cancellationToken = default);
 

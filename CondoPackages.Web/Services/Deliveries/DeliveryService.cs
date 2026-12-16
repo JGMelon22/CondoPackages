@@ -21,6 +21,41 @@ public class DeliveryService(AppDbContext dbContext) : IDeliveryService
             .FirstOrDefaultAsync(cancellationToken);
     }
 
+    public async Task<DeliveryDetails?> GetDetailsAsync(int id, CancellationToken cancellationToken = default)
+    {
+        return await dbContext.Deliveries
+            .AsNoTracking()
+            .Where(d => d.Id == id)
+            .Select(d => new DeliveryDetails
+            {
+                Id = d.Id,
+                Apartment = d.Apartment,
+                RecipientName = d.RecipientName,
+                Carrier = d.Carrier,
+                TrackingCode = d.TrackingCode,
+                Description = d.Description,
+                Status = d.Status,
+                ReceivedAtUtc = d.ReceivedAtUtc,
+                ReceivedByName = dbContext.Users
+                            .Where(u => u.Id == d.ReceivedByUserId)
+                            .Select(u => u.UserName)
+                            .FirstOrDefault(),
+                DeliveredAtUtc = d.DeliveredAtUtc,
+                DeliveredByName = dbContext.Users
+                            .Where(u => u.Id == d.DeliveredByUserId)
+                            .Select(u => u.UserName)
+                            .FirstOrDefault(),
+                CollectedByName = d.CollectedByName,
+                CancelledAtUtc = d.CancelledAtUtc,
+                CancelledByName = dbContext.Users
+                            .Where(u => u.Id == d.CancelledByUserId)
+                            .Select(u => u.UserName)
+                            .FirstOrDefault(),
+                CancellationReason = d.CancellationReason
+            })
+            .FirstOrDefaultAsync(cancellationToken);
+    }
+
     public async Task<PagedResponseOffSet<DeliveryListItem>> ListAsync(
         DeliveryListFilter filter, CancellationToken cancellationToken = default)
     {
@@ -130,7 +165,9 @@ public class DeliveryService(AppDbContext dbContext) : IDeliveryService
         ArgumentException.ThrowIfNullOrWhiteSpace(actorUserId);
         ArgumentException.ThrowIfNullOrWhiteSpace(collectedByName);
 
-        var delivery = await dbContext.Deliveries.FindAsync(new { id }, cancellationToken);
+        var delivery = await dbContext.Deliveries
+            .FirstOrDefaultAsync(d => d.Id == id, cancellationToken);
+
         if (delivery is null)
             return new DeliveryNotFound();
 
@@ -159,7 +196,9 @@ public class DeliveryService(AppDbContext dbContext) : IDeliveryService
         ArgumentException.ThrowIfNullOrWhiteSpace(actorUserId);
         ArgumentException.ThrowIfNullOrWhiteSpace(reason);
 
-        var delivery = await dbContext.Deliveries.FindAsync(new object[] { id }, cancellationToken);
+        var delivery = await dbContext.Deliveries
+            .FirstOrDefaultAsync(d => d.Id == id, cancellationToken);
+
         if (delivery is null)
             return new DeliveryNotFound();
 
