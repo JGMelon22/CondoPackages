@@ -1,0 +1,101 @@
+@using System.Globalization
+@using CondoPackages.Web.Models.Deliveries
+@model DeliveryDetails
+
+@{
+    ViewData["Title"] = "Detalhes da encomenda";
+}
+
+@functions{
+
+    private static string BadgeClass(DeliveryStatus status)
+    {
+        return status switch
+        {
+            DeliveryStatus.Pending => "text-bg-warning",
+            DeliveryStatus.Delivered => "text-bg-success",
+            DeliveryStatus.Cancelled => "text-bg-secondary",
+            _ => "text-bg-light"
+        };
+    }
+
+    private static string Local(DateTime utc)
+    {
+        return CondominiumTime.ToLocal(utc).ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture);
+    }
+
+}
+
+<div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0">@ViewData["Title"]</h1>
+    <a asp-action="Index" class="btn btn-outline-secondary">Voltar à lista</a>
+</div>
+
+<section class="card mb-3" aria-labelledby="registration-heading">
+    <div class="card-header d-flex justify-content-between align-items-center gap-2">
+        <h2 id="registration-heading" class="h5 mb-0">Apartamento @Model.Apartment</h2>
+        <span class="badge @BadgeClass(Model.Status)">@Model.Status.ToLabel()</span>
+    </div>
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-4">Destinatário</dt>
+            <dd class="col-sm-8 text-break">@Model.RecipientName</dd>
+
+            <dt class="col-sm-4">Transportadora</dt>
+            <dd class="col-sm-8 text-break">@(Model.Carrier ?? "—")</dd>
+
+            <dt class="col-sm-4">Código de rastreio</dt>
+            <dd class="col-sm-8 text-break">@(Model.TrackingCode ?? "—")</dd>
+
+            <dt class="col-sm-4">Descrição</dt>
+            <dd class="col-sm-8 text-break">@(Model.Description ?? "—")</dd>
+
+            <dt class="col-sm-4">Recebida em (Brasília)</dt>
+            <dd class="col-sm-8">@Local(Model.ReceivedAtUtc)</dd>
+
+            <dt class="col-sm-4">Registrada por</dt>
+            <dd class="col-sm-8 text-break">@(Model.ReceivedByName ?? "—")</dd>
+        </dl>
+    </div>
+</section>
+
+@if (Model.Status == DeliveryStatus.Delivered)
+{
+    <section class="card mb-3" aria-labelledby="delivery-heading">
+        <div class="card-header">
+            <h2 id="delivery-heading" class="h5 mb-0">Entrega</h2>
+        </div>
+        <div class="card-body">
+            <dl class="row mb-0">
+                <dt class="col-sm-4">Retirada por</dt>
+                <dd class="col-sm-8 text-break">@(Model.CollectedByName ?? "—")</dd>
+
+                <dt class="col-sm-4">Entregue em (Brasília)</dt>
+                <dd class="col-sm-8">@(Model.DeliveredAtUtc is { } deliveredAt ? Local(deliveredAt) : "—")</dd>
+
+                <dt class="col-sm-4">Entregue por</dt>
+                <dd class="col-sm-8 text-break">@(Model.DeliveredByName ?? "—")</dd>
+            </dl>
+        </div>
+    </section>
+}
+else if (Model.Status == DeliveryStatus.Cancelled)
+{
+    <section class="card mb-3" aria-labelledby="cancellation-heading">
+        <div class="card-header">
+            <h2 id="cancellation-heading" class="h5 mb-0">Cancelamento</h2>
+        </div>
+        <div class="card-body">
+            <dl class="row mb-0">
+                <dt class="col-sm-4">Motivo</dt>
+                <dd class="col-sm-8 text-break">@(Model.CancellationReason ?? "—")</dd>
+
+                <dt class="col-sm-4">Cancelada em (Brasília)</dt>
+                <dd class="col-sm-8">@(Model.CancelledAtUtc is { } cancelledAt ? Local(cancelledAt) : "—")</dd>
+
+                <dt class="col-sm-4">Cancelada por</dt>
+                <dd class="col-sm-8 text-break">@(Model.CancelledByName ?? "—")</dd>
+            </dl>
+        </div>
+    </section>
+}

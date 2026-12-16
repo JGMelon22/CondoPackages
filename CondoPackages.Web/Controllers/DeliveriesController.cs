@@ -32,6 +32,17 @@ public class DeliveriesController(IDeliveryService deliveryService) : Controller
     }
 
     [HttpGet]
+    public async Task<IActionResult> Details(int id)
+    {
+        var details = await deliveryService.GetDetailsAsync(id);
+
+        if (details is null)
+            return NotFound();
+
+        return View(details);
+    }
+
+    [HttpGet]
     public IActionResult Create()
     {
         return View(new CreateDeliveryViewModel());
