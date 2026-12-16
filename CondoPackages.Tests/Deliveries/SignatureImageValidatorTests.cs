@@ -86,4 +86,57 @@ public class SignatureImageValidatorTests
         // Assert
         Assert.That(result, Is.False);
     }
+
+    [Test]
+    public async Task Should_ReturnContent_When_StreamIsSmallerThanLimit()
+    {
+        // Arrange
+        byte[] data = [0xFF, 0xD8, 0xFF, 0xE0, 0x01, 0x02];
+        using var stream = new MemoryStream(data);
+
+        // Act
+        var result = await SignatureImageValidator.ReadWithinLimitAsync(stream);
+
+        // Assert
+        Assert.That(result, Is.EqualTo(data));
+    }
+
+    [Test]
+    public async Task Should_ReturnContent_When_StreamHasExactlyTheLimit()
+    {
+        // Arrange
+        using var stream = new MemoryStream(new byte[SignatureImageValidator.MaxSizeBytes]);
+
+        // Act
+        var result = await SignatureImageValidator.ReadWithinLimitAsync(stream);
+
+        // Assert
+        Assert.That(result, Has.Length.EqualTo(SignatureImageValidator.MaxSizeBytes));
+    }
+
+    [Test]
+    public async Task Should_ReturnNull_When_StreamExceedsLimit()
+    {
+        // Arrange
+        using var stream = new MemoryStream(new byte[SignatureImageValidator.MaxSizeBytes + 1]);
+
+        // Act
+        var result = await SignatureImageValidator.ReadWithinLimitAsync(stream);
+
+        // Assert
+        Assert.That(result, Is.Null);
+    }
+
+    [Test]
+    public async Task Should_ReturnEmptyArray_When_StreamIsEmpty()
+    {
+        // Arrange
+        using var stream = new MemoryStream();
+
+        // Act
+        var result = await SignatureImageValidator.ReadWithinLimitAsync(stream);
+
+        // Assert
+        Assert.That(result, Is.Empty);
+    }
 }

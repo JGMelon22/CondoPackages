@@ -25,4 +25,24 @@ public static class SignatureImageValidator
 
         return null;
     }
+
+    public static async Task<byte[]?> ReadWithinLimitAsync(
+        Stream stream, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(stream);
+
+        using var memory = new MemoryStream();
+        var buffer = new byte[16 * 1024];
+
+        int read;
+        while ((read = await stream.ReadAsync(buffer, cancellationToken)) > 0)
+        {
+            memory.Write(buffer, 0, read);
+
+            if (memory.Length > MaxSizeBytes)
+                return null;
+        }
+
+        return memory.ToArray();
+    }
 }
