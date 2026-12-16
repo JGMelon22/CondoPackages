@@ -33,7 +33,7 @@ _Última atualização: 15/12/2026_
 
 ## Etapa atual
 
-**Nenhuma em andamento.** A Etapa 13 foi concluída em 15/12/2026. A próxima é a Etapa 14 (módulo de chaves), proposta que exige mudança de escopo e regras informadas pelo responsável.
+**Etapa 14 (D-035) em andamento:** escopo aprovado em 15/12/2026 (14.1); nenhum passo implementado ainda. A Etapa 13 foi concluída em 15/12/2026. A 14 tem duas partes: 14.A (detalhes da encomenda) e 14.B (foto da assinatura de retirada). As chaves passam a ser a Etapa 15.
 
 ### Etapa 13 — situação dos passos (D-034; ramo `refactor/step-13-services`)
 
@@ -465,7 +465,7 @@ Caminhos relativos à raiz do repositório.
 
 1. PR da Etapa 13 mergeado na `dev` (15/12/2026). Falta decidir o merge da `dev` na `main` e o deploy (Etapas 11 a 13).
 2. Depois do deploy, conferir em produção a troca forçada da senha temporária (o `fix/global-filters` já está na `dev`).
-3. Etapa 14 (chaves): exige mudança de escopo e regras informadas pelo responsável.
+3. Etapa 14 (D-035): 14.A (detalhes) primeiro, depois 14.B (assinatura), com migração revisada; a retenção das imagens depende do responsável pelo condomínio. As chaves passam a ser a Etapa 15 (`regra_chaves.md`, v0).
 
 4. Conferir no painel: senha do administrador trocada, `Bootstrap__AdminPassword` removida e plano do banco.
 5. Pendências herdadas: `git diff` da prova de falha do 8.4d; `TestResults/` no `.gitignore`; `_Layout.cshtml` antigo;

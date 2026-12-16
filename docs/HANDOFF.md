@@ -1,7 +1,7 @@
 # Handoff — retomada em nova conversa
 
 _Última atualização: 15/12/2026._ **Etapas 1 a 13 concluídas** (a 12 e a 13 por relato; ver `checkpoints/STEP-12.md` e `STEP-13.md`).
-**A próxima é a Etapa 14 (módulo de chaves): proposta que exige mudança de escopo e regras informadas por mim.** Pilha **.NET 11 / EF Core 11**. Testes no repositório: **31**.
+**A próxima é a Etapa 14 (ajustes em Encomendas, D-035): 14.A detalhes da encomenda e depois 14.B foto da assinatura de retirada. As chaves passam a ser a Etapa 15.** Pilha **.NET 11 / EF Core 11**. Testes no repositório: **31**.
 
 > **Nomes de código (D-023):** `Package` virou `Delivery` em 09/11/2026 (tabela `deliveries`, enum `DeliveryStatus`). O
 > projeto e o banco continuam `CondoPackages`/`condopackages_dev`. Os checkpoints antigos mantêm os nomes da época.
@@ -48,6 +48,7 @@ encomendas.
 - **Etapa 12 (D-033):** navbar "Portaria", início como balcão com "Entregar", listagem em cartões no celular com o motivo do
   cancelamento, formulários maiores. Merge e deploy da Etapa 12 não informados.
 - **Etapa 13 (D-034):** `IUserAdministrationService` e `IDeliveryService` (`AddScoped`); o `DeliveryService` concentra as escritas e as leituras de encomendas (inclusive o balcão), e `DeliveriesController` e `HomeController` não usam mais o `AppDbContext` (`UsersController` e `AuditController` ainda consultam o contexto, só leituras). Overrides de `ToString` removidos. **Achado:** o `Program.cs` não registrava os filtros globais `RequirePasswordChangeFilter` e `AutoValidateAntiforgeryToken`, apesar da documentação; restaurados no ramo `fix/global-filters` (causa e data da remoção desconhecidas; por relato, a senha temporária cai em "Alterar senha" e o `POST` sem token responde 400). Ramo `refactor/step-13-services` (já com o `fix`). PR mergeado na `dev` em 15/12/2026; merge na `main` e deploy não informados.
+- **Etapa 14 (D-035), escopo aprovado em 15/12/2026, nada implementado:** 14.A tela de detalhes somente leitura (`GetDetailsAsync`, link na listagem); 14.B foto da assinatura **obrigatória** nas novas entregas (`IFormFile` no controller, `Stream` no serviço), guardada numa tabela do PostgreSQL (`bytea`) porque o disco do Render gratuito é efêmero; limite de 5 MB, só JPEG e PNG validados pelos primeiros bytes; **só o `Admin` vê a imagem**; retenção **pendente** com o responsável pelo condomínio. Mudança de escopo registrada (o `PROMPT.md` seção 3 excluía assinaturas).
 - **Etapa 9 (D-030):** política de *fallback* (autenticado) e `AutoValidateAntiforgeryToken` globais; página de auditoria
   corrigida (usuário e alvo); só o tema Flatly no layout; página `Privacy` removida; `GET Deactivate` recusa a própria conta;
   roteiro manual (bloqueio, papel forjado, `LastFunctionalAdmin`, logout, `Operator`) por relato.
@@ -119,7 +120,7 @@ Estão no `DECISIONS.md`. As que mais pesam: MVC com Controllers + Views (D-001)
 registradas uma a uma (D-010); papéis, não claims, e `Admin` sem o papel `Operator` (D-019); `Delivered` e `Cancelled` são
 finais e `xmin` só para o duplo clique (D-025); auditoria por fábricas estáticas, sem interceptor, na mesma transação
 (D-028); testes de integração declinados (D-028); `UserAdministrationService` (concreto até o D-034, que lhe deu interface), resultados em union,
-nenhuma conta real antes do 8.7 (D-029; condição cumprida em 09/12/2026); D-030 (Etapa 9: fallback autenticada, antifalsificação global, teste de autorização por reflexão; integração segue declinada). **D-026 (só o `TimeProvider` e a unificação de `Deliver` e `Cancel`) e D-027 são propostas não aprovadas: não implementar.** O D-034 foi implementado na Etapa 13.
+nenhuma conta real antes do 8.7 (D-029; condição cumprida em 09/12/2026); D-030 (Etapa 9: fallback autenticada, antifalsificação global, teste de autorização por reflexão; integração segue declinada). **D-026 (só o `TimeProvider` e a unificação de `Deliver` e `Cancel`) e D-027 são propostas não aprovadas: não implementar.** O D-034 foi implementado na Etapa 13. **D-035** (Etapa 14: detalhes e assinatura) está aprovado e ainda não implementado.
 
 ## 7. Pendências
 
@@ -127,13 +128,19 @@ Em `PROGRESS.md`. A reorganização de pastas foi feita na Etapa 11 (D-032).
 
 ## 8. Próxima tarefa concreta
 
-O PR da Etapa 13 já foi mergeado na `dev` (15/12/2026) e leva consigo o `fix/global-filters`. Falta decidir o merge da `dev` na `main` (Etapas 11 a 13) e o deploy; depois do deploy, conferir em produção a troca forçada da senha temporária. Se quiser saber se a `main` atual tinha os filtros: `git log -S "RequirePasswordChangeFilter" -- CondoPackages.Web/Program.cs`. As chaves (Etapa 14) exigem mudança de escopo e regras informadas por mim.
-Antes de dados reais: `checkpoints/STEP-10.md`, seção 5.
+1. **Etapa 14.A (detalhes):** criar o ramo `feat/step-14-delivery-details` a partir da `dev` e implementar `GetDetailsAsync`, a ação
+   `Details` e o link na listagem (D-035). Depois, 14.B (assinatura), com migração revisada antes de aplicar.
+2. Decisão do responsável, fora do código: merge da `dev` na `main` e deploy (Etapas 11 a 13); depois do deploy, conferir em produção a
+   troca forçada da senha temporária. Para saber se a `main` antiga tinha os filtros globais:
+   `git log -S "RequirePasswordChangeFilter" -- CondoPackages.Web/Program.cs`.
+3. Chaves (Etapa 15): regras iniciais em `regra_chaves.md` (v0, não é decisão); exigem mudança de escopo aprovada antes.
+4. Antes de dados reais: `checkpoints/STEP-10.md`, seção 5, e a retenção das assinaturas (D-035).
 
 ## 9. Como continuar em uma conversa nova
 
 1. **Anexar (limite de 20):** 1 `PROMPT.md`, 2 `HANDOFF.md`, 3 `DECISIONS.md`, 4 `PROGRESS.md`, 5 `ROADMAP.md`,
-   6 `ARCHITECTURE.md`.
+   6 `ARCHITECTURE.md`; para o 14.A, também 7 `Views/Deliveries/Index.cshtml` (e as partials que ele usar), `Views/Deliveries/Deliver.cshtml`,
+   `CondominiumTime.cs` e `ApplicationUser.cs`. Para as chaves, o `regra_chaves.md`.
 2. **Colar como bloco de código:** nada.
-3. **Texto:** "Leia o PROMPT.md e o HANDOFF.md. Vamos definir o escopo da próxima etapa antes de implementar."
+3. **Texto:** "Leia o PROMPT.md e o HANDOFF.md. Vamos começar a Etapa 14.A (detalhes da encomenda, D-035). Seguem os arquivos de código."
 4. Nunca enviar senhas, tokens ou strings de conexão reais.

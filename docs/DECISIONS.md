@@ -273,9 +273,22 @@ Estados: **Fixada** (aprovada pelo responsável) · **Proposta** (não aprovada,
     - **Achado no 13.2:** o `Program.cs` não registrava `RequirePasswordChangeFilter` nem `AutoValidateAntiforgeryToken`, que o D-030 e o `ARCHITECTURE.md` davam como existentes (causa e data da remoção desconhecidas). Restaurados no ramo `fix/global-filters`. O `AutoValidateAntiforgeryToken` foi **mantido** como rede de segurança, embora cada `POST` já tenha o atributo explícito e o .NET 11 tenha proteção por cabeçalhos; o `RequirePasswordChangeFilter` não tem substituto.
     - **Testes:** nenhum teste novo. A integração segue declinada (D-028), mesmo com o gatilho "mexer de novo no fluxo" considerado. A orquestração dos serviços foi verificada só por roteiro manual (por relato).
 
+## Ajustes em Encomendas (Etapa 14)
+
+- **D-035 — Detalhes da encomenda e assinatura de quem retira (15/12/2026; mudança de escopo aprovada pelo responsável: "Aprovo todas as decisões").** Etapa 14, em duas partes: 14.A (detalhes) e 14.B (assinatura). **Revisa** a exclusão de "fotos e assinaturas" do `PROMPT.md` (seção 3) e a ideia futura do `ROADMAP.md` de 13/12/2026 (mesa digitalizadora ou tela): vale a **foto** da assinatura.
+  - **14.A — Detalhes (sem mudança de escopo):** `GET Deliveries/Details/{id}`, só leitura, `Operator` e `Admin` (`Roles.OperatorOrAdmin`), 404 se a encomenda não existir. `IDeliveryService.GetDetailsAsync(id)` devolve `DeliveryDetails?` (modelo de saída novo, com os **nomes** de quem registrou, entregou e cancelou, por `LEFT JOIN` com os usuários). A tela mostra os dados da encomenda, com as datas no fuso do condomínio, e o bloco de entrega ou de cancelamento conforme o status. Link "Detalhes" na listagem (tabela e cartões). Fora: edição e histórico de auditoria da encomenda.
+  - **14.B — Assinatura:** campo **obrigatório** "Assinatura do condômino / responsável pela retirada" na tela de entrega (foto: `<input type="file" accept="image/*" capture>`, formulário `multipart/form-data`), **sem alternativa** se a foto falhar. Vale só para as **novas** entregas: as anteriores ficam sem assinatura, e a obrigatoriedade é validação do serviço, não do banco. O controller recebe o `IFormFile` e passa `OpenReadStream()` ao serviço (`DeliverAsync` ganha o `Stream`); as demais saídas seguem como no D-034.
+  - **Armazenamento (opção A):** tabela separada `delivery_signatures` no PostgreSQL (`bytea`, 1:1 com `deliveries`, nunca carregada na listagem), gravada no mesmo `SaveChanges` da entrega e da auditoria. Motivo: segundo a documentação do Render, o serviço gratuito tem sistema de arquivos efêmero (arquivos enviados se perdem a cada redeploy, reinício ou suspensão) e o disco persistente existe só em serviço pago. Descartados: disco local (só desenvolvimento ou plano pago com disco) e armazenamento externo. Mudança de esquema só por migração, com o script revisado antes de aplicar.
+  - **Segurança do upload:** tipo validado pelos primeiros bytes (JPEG ou PNG), nunca por extensão ou `Content-Type`; limite de **5 MB**, também no limite de formulário da action; o nome do arquivo enviado nunca é usado nem gravado; a imagem **nunca** fica em pasta pública: é servida por ação autorizada, com `Cache-Control` que impeça cache; o conteúdo não vai para log. O validador é lógica pura.
+  - **Acesso:** `Operator` e `Admin` veem os detalhes; **só o `Admin` vê a imagem** (o `Operator` vê apenas que há assinatura anexada).
+  - **Finalidade e retenção:** finalidade: comprovar quem retirou a encomenda. O **prazo de retenção está pendente de confirmação** com o responsável pelo condomínio (não inventar prazo legal). Sem rotina de exclusão por ora; o tratamento de pedido do titular (LGPD) também fica a definir.
+  - **Riscos assumidos:** as imagens herdam os riscos do banco já assumidos no D-031 (sem persistência garantida nem backup no plano gratuito); o banco cresce com fotos de até 5 MB por entrega. Antes de dados reais, rever o plano do banco (`checkpoints/STEP-10.md`, seção 5).
+  - **Testes:** testes unitários do validador de imagem (lógica pura). A integração segue declinada (D-028).
+  - **Passos:** 14.1 decisões (este registro); 14.A.1 serviço e modelo; 14.A.2 ação e tela; 14.A.3 links na listagem; 14.B.1 migração (`delivery_signatures`, script revisado); 14.B.2 validador e testes; 14.B.3 serviço (`DeliverAsync` com `Stream`); 14.B.4 controller e tela (multipart); 14.B.5 exibição nos detalhes (só o `Admin` vê a imagem); 14.B.6 roteiro manual e documentos.
+
 ## Pendências de negócio e restrições futuras
 
-- **Retenção e LGPD:** o prazo **não** será inventado; vale para `deliveries` e para `Reason`, `UserId` e os JSON do
+- **Retenção e LGPD:** o prazo **não** será inventado; vale para `deliveries`, para as imagens de assinatura (D-035) e para `Reason`, `UserId` e os JSON do
   `audit_events`. Quem pode consultar os registros e por quanto tempo é do responsável pelo condomínio.
 - **Backup e plano de hospedagem:** Etapa 10. **Recuperação sem `Admin` funcional:** procedimento SQL documentado na Etapa 10
   (esse SQL não passa pela auditoria da aplicação).
@@ -284,7 +297,7 @@ Estados: **Fixada** (aprovada pelo responsável) · **Proposta** (não aprovada,
 - **Alvo dos eventos de usuário na auditoria (11/12/2026):** mostrar o nome do usuário-alvo (segundo `LEFT JOIN` por `EntityId`) é
   decisão do responsável; fora do D-030.
 - **Ordem MVP × chaves (11/12/2026):** o responsável optou por publicar o MVP primeiro; o módulo de chaves segue para depois do deploy.
-- **Módulo de chaves das áreas comuns (08/12/2026):** proposta futura, fora do escopo; exige aprovação explícita.
+- **Módulo de chaves das áreas comuns (08/12/2026; agora a Etapa 15):** proposta futura, fora do escopo; exige aprovação explícita. Regras iniciais em `regra_chaves.md` (v0, não é decisão).
 - **Reorganização de pastas (intenção de 29/11/2026; feita na Etapa 11, ver D-032):** sem mudança de comportamento, em
   ramo e PR próprios. **Momento definido em 10/12/2026: num refactor depois do MVP** (o desenho continua não decidido). Nove travas que ela **não pode violar**:
   1. Valores gravados como texto não podem ser renomeados: `AuditAction`, `DeliveryStatus` e as constantes de

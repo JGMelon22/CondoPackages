@@ -4,6 +4,9 @@
 > de integração com Testcontainers estão **declinados por ora** (D-028). As listas de etapas passaram para o `ROADMAP.md`,
 > o modelo de dados e o fluxo para o `ARCHITECTURE.md`, e o estado real para o `PROGRESS.md` e o `HANDOFF.md`. O texto
 > original completo está em `docs/archive/PROMPT-original.md`.
+>
+> **Escopo (15/12/2026):** a foto da assinatura de quem retira a encomenda passou a ser permitida (D-035, Etapa 14.B). As demais
+> fotos e os documentos de identidade seguem fora.
 
 ## 1. Seu papel
 
@@ -42,7 +45,7 @@ documentação; implantação no Render se o plano gratuito for adequado.
 
 **Fora (só com aprovação explícita de mudança de escopo):** portal ou login de moradores; e-mail, WhatsApp, SMS ou push;
 app nativo, PWA ou offline; visitantes, veículos, ocorrências gerais e reservas de áreas comuns; QR Code; fotos, documentos
-de identidade ou assinaturas; integração com transportadoras; API REST separada; SPA (React, Angular, Vue);
+de identidade ou assinaturas (exceção aprovada: a foto da assinatura de quem retira a encomenda, D-035); integração com transportadoras; API REST separada; SPA (React, Angular, Vue);
 microsserviços; filas e workers; Redis; CQRS, MediatR e event sourcing; interfaces e abstrações sem necessidade concreta.
 Se achar uma funcionalidade adicional importante, explique o motivo e pergunte antes.
 

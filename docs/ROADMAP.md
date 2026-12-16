@@ -3,7 +3,7 @@
 Legenda de estado: `Pendente` · `Em andamento` · `Concluída` · `Proposta`.
 Uma etapa só vira `Concluída` depois que o responsável confirmar que os critérios foram atendidos.
 
-_Última atualização: 15/12/2026 (Etapas 11, 12 e 13 concluídas)._
+_Última atualização: 15/12/2026 (Etapas 11, 12 e 13 concluídas; Etapa 14 aprovada)._
 Pilha: **.NET 11 (STS) e EF Core 11** (D-002 revisado em 23/11/2026). O estado fino de cada passo está no `PROGRESS.md`.
 
 ## Visão geral
@@ -24,7 +24,8 @@ Pilha: **.NET 11 (STS) e EF Core 11** (D-002 revisado em 23/11/2026). O estado f
 | 11 | Reorganização de pastas | **Concluída** (13/12/2026, por relato) | Mesmo comportamento, respeitando as nove travas do `DECISIONS.md` |
 | 12 | Polimento visual | **Concluída** (13/12/2026, por relato) | Telas consistentes no celular e no computador |
 | 13 | Serviços com interface (D-034) | **Concluída** (15/12/2026, por relato) | Mesmo comportamento, sem orquestração de negócio nos controllers |
-| 14 | Módulo de chaves das áreas comuns | **Proposta** (mudança de escopo) | Regras informadas e escopo aprovado antes |
+| 14 | Ajustes em Encomendas: detalhes e assinatura de retirada (D-035) | **Em andamento** (escopo aprovado em 15/12/2026) | 14.A: tela de detalhes somente leitura; 14.B: foto da assinatura obrigatória na entrega, com armazenamento e acesso conforme o D-035 |
+| 15 | Módulo de chaves das áreas comuns | **Proposta** (mudança de escopo) | Regras informadas (`regra_chaves.md`, v0) e escopo aprovado antes |
 
 Os checkpoints das Etapas 1 a 13 estão em `docs/checkpoints/STEP-01.md` a `STEP-13.md`. As Etapas 5 a 8 foram
 confirmadas em grande parte por relato. A ressalva da 7 é que a falha da auditoria sem gravação parcial só foi provada no
@@ -98,20 +99,36 @@ Fora do plano: a correção dos filtros globais que faltavam no `Program.cs` (ra
 etapa; ver `checkpoints/STEP-13.md`). Ressalva do critério: `UsersController` e `AuditController` ainda consultam o
 `AppDbContext` (só leituras), fora do escopo aprovado.
 
+## Etapa 14 — passos (D-035)
+
+Escopo aprovado em 15/12/2026 ("Aprovo todas as decisões"). Mudança de escopo: a foto da assinatura de quem retira.
+Retenção das imagens pendente de confirmação com o responsável pelo condomínio.
+
+| Passo | O quê | Estado |
+| --- | --- | --- |
+| 14.1 | Decisões (D-035) | Concluído (aprovado em 15/12/2026) |
+| 14.A.1 | `GetDetailsAsync` e `DeliveryDetails` | Pendente |
+| 14.A.2 | Ação `Details` e a tela somente leitura | Pendente |
+| 14.A.3 | Link "Detalhes" na listagem (tabela e cartões) | Pendente |
+| 14.B.1 | Migração da tabela `delivery_signatures` (script revisado antes de aplicar) | Pendente |
+| 14.B.2 | Validador da imagem (lógica pura) e testes unitários | Pendente |
+| 14.B.3 | `DeliverAsync` com `Stream` | Pendente |
+| 14.B.4 | Controller (`IFormFile`) e tela de entrega (multipart, campo obrigatório) | Pendente |
+| 14.B.5 | Exibição nos detalhes (só o `Admin` vê a imagem) | Pendente |
+| 14.B.6 | Roteiro manual e documentos | Pendente |
+
 ## Propostas (nenhuma aprovada)
 
 - **Ordem sugerida em 12/12/2026:** Etapas 11, 12 e 13 da tabela, um tipo de mudança por etapa (cumprida).
 
 - **Etapa 8B — relatório mensal em `.xlsx`** (D-027): posição sugerida depois da 8 e antes da 9. Em aberto: o critério do
   mês (recebidas, entregues ou com movimento), quem exporta, colunas e se incluem o funcionário.
-- **Módulo de chaves das áreas comuns** (08/12/2026): fora do escopo atual; exige aprovação explícita de mudança de
+- **Módulo de chaves das áreas comuns** (08/12/2026; agora a Etapa 15): fora do escopo atual; exige aprovação explícita de mudança de
   escopo. Só depois do deploy do MVP; o responsável passa as regras quando chegar a hora.
 - **Reorganização de pastas** (10/12/2026; **feita na Etapa 11**): refactor sem mudança de comportamento **depois do MVP**, com as nove travas
   do `DECISIONS.md`; inclui mover os 10 tipos de resultado de `Models/Users` para `Services/Users`.
 
-- **Assinatura de quem retira** (13/12/2026): coletar a assinatura na entrega, por mesa digitalizadora (Wacom) ou pela
-  tela. **Ideia futura, não implementar.** O `PROMPT.md` (seção 3) exclui assinaturas, então exige mudança de escopo
-  aprovada. A definir antes: finalidade, retenção e acesso (LGPD), onde guardar a imagem e o backup (hoje não há).
+- **Assinatura de quem retira** (13/12/2026): **aprovada em 15/12/2026 como a Etapa 14.B** (D-035), na forma de foto da assinatura anexada na entrega (não mesa digitalizadora nem desenho na tela). A retenção segue pendente de confirmação com o responsável.
 
 ## Fora do escopo do MVP
 
