@@ -49,6 +49,20 @@ public class DeliveriesController(IDeliveryService deliveryService) : Controller
     }
 
     [HttpGet]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> Signature(int id)
+    {
+        var image = await deliveryService.GetSignatureAsync(id);
+
+        if (image is null)
+            return NotFound();
+
+        Response.Headers["X-Content-Type-Options"] = "nosniff";
+
+        return File(image.Content, image.ContentType);
+    }
+
+    [HttpGet]
     public IActionResult Create()
     {
         return View(new CreateDeliveryViewModel());

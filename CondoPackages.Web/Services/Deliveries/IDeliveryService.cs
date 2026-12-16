@@ -10,6 +10,8 @@ public interface IDeliveryService
 
     Task<DeliveryDetails?> GetDetailsAsync(int id, CancellationToken cancellationToken = default);
 
+    Task<SignatureImage?> GetSignatureAsync(int id, CancellationToken cancellationToken = default);
+
     Task<PagedResponseOffSet<DeliveryListItem>> ListAsync(
         DeliveryListFilter filter, CancellationToken cancellationToken = default);
 

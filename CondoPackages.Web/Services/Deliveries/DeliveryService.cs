@@ -46,6 +46,7 @@ public class DeliveryService(AppDbContext dbContext) : IDeliveryService
                             .Select(u => u.UserName)
                             .FirstOrDefault(),
                 CollectedByName = d.CollectedByName,
+                HasSignature = dbContext.DeliverySignatures.Any(s => s.DeliveryId == d.Id),
                 CancelledAtUtc = d.CancelledAtUtc,
                 CancelledByName = dbContext.Users
                             .Where(u => u.Id == d.CancelledByUserId)
@@ -53,6 +54,15 @@ public class DeliveryService(AppDbContext dbContext) : IDeliveryService
                             .FirstOrDefault(),
                 CancellationReason = d.CancellationReason
             })
+            .FirstOrDefaultAsync(cancellationToken);
+    }
+
+    public async Task<SignatureImage?> GetSignatureAsync(int id, CancellationToken cancellationToken = default)
+    {
+        return await dbContext.DeliverySignatures
+            .AsNoTracking()
+            .Where(s => s.DeliveryId == id)
+            .Select(s => new SignatureImage(s.Content, s.ContentType))
             .FirstOrDefaultAsync(cancellationToken);
     }
 
