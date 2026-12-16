@@ -18,6 +18,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) :
         base.OnModelCreating(modelBuilder);
 
         modelBuilder.ApplyConfiguration(new DeliveryConfiguration());
+        modelBuilder.ApplyConfiguration(new DeliverySignatureConfiguration());
         modelBuilder.ApplyConfiguration(new AuditEventConfiguration());
     }
 }
