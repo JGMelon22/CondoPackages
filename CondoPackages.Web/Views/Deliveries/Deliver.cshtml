@@ -1,3 +1,4 @@
+@using CondoPackages.Web.Services.Deliveries
 @model CondoPackages.Web.Models.Deliveries.DeliveryViewModel
 
 @{
@@ -17,17 +18,29 @@
             <div class="fs-4 text-break">@recipientName</div>
         </div>
 
-        <form asp-action="Deliver" asp-route-id="@deliveryId" method="post" data-prevent-double-submit>
+        <form asp-action="Deliver" asp-route-id="@deliveryId" method="post" enctype="multipart/form-data"
+            data-prevent-double-submit>
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
 
             <div class="mb-3">
                 <label asp-for="CollectedByName" class="form-label"></label>
                 <input asp-for="CollectedByName" class="form-control form-control-lg" autocomplete="off" autocapitalize="words" autofocus
-                       aria-describedby="collectedByHelp"/>
+                    aria-describedby="collectedByHelp"/>
                 <div id="collectedByHelp" class="form-text">
                     Informe apenas o nome. Não registre documento (CPF, RG) nem outros dados pessoais.
                 </div>
                 <span asp-validation-for="CollectedByName" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Signature" class="form-label"></label>
+                <input asp-for="Signature" type="file" class="form-control form-control-lg"
+                    accept="image/jpeg,image/png" capture aria-describedby="signatureHelp"/>
+                <div id="signatureHelp" class="form-text">
+                    Tire uma foto só da assinatura, sem documento. JPEG ou PNG, até 5 MB.
+                </div>
+                <div id="signatureClientError" class="text-danger" role="alert"></div>
+                <span asp-validation-for="Signature" class="text-danger"></span>
             </div>
 
             <div class="d-grid gap-3 mt-4">
@@ -40,4 +53,25 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial"/>
+
+    <script>
+        (function () {
+            var input = document.getElementById('Signature');
+            var error = document.getElementById('signatureClientError');
+            var maxBytes = @SignatureImageValidator.MaxSizeBytes;
+
+            if (!input || !error) return;
+
+            input.addEventListener('change', function () {
+                error.textContent = '';
+                var file = input.files && input.files[0];
+
+                if (file && file.size > maxBytes) {
+                    error.textContent = 'A foto tem ' + (file.size / 1048576).toFixed(1) +
+                        ' MB e o limite é 5 MB. Tire outra foto com resolução menor.';
+                    input.value = '';
+                }
+            });
+        })();
+    </script>
 }

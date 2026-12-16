@@ -16,6 +16,12 @@ public class DeliveriesController(IDeliveryService deliveryService) : Controller
         "Esta encomenda já foi alterada (por outro envio, outra aba ou outro usuário). " +
         "A lista foi atualizada; confira o status atual antes de tentar novamente.";
 
+    private const string InvalidSignatureMessage =
+        "Envie uma foto da assinatura em JPEG ou PNG, de até 5 MB.";
+
+    // 5 MiB da foto, mais folga para o nome e para o restante do formulário multipart.
+    private const long MaxDeliverRequestBytes = SignatureImageValidator.MaxSizeBytes + 64 * 1024;
+
     private string ActorUserId =>
         User.FindFirstValue(ClaimTypes.NameIdentifier) ??
         throw new InvalidOperationException("Usuário autenticado sem identificador.");
@@ -79,26 +85,23 @@ public class DeliveriesController(IDeliveryService deliveryService) : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [RequestSizeLimit(MaxDeliverRequestBytes)]
+    [RequestFormLimits(MultipartBodyLengthLimit = MaxDeliverRequestBytes)]
     public async Task<IActionResult> Deliver(int id, DeliveryViewModel model)
     {
         if (!ModelState.IsValid)
-        {
-            var summary = await deliveryService.GetSummaryAsync(id);
+            return await DeliverFormWithErrorsAsync(id, model);
 
-            if (summary is null)
-                return NotFound();
+        await using var signature = model.Signature!.OpenReadStream();
 
-            SetDeliverySummary(summary);
-            return View(model);
-        }
-
-        var outcome = await deliveryService.DeliverAsync(ActorUserId, id, model.CollectedByName);
+        var outcome = await deliveryService.DeliverAsync(ActorUserId, id, model.CollectedByName, signature);
 
         return outcome switch
         {
             DeliveryDelivered => RedirectToHomeWithSuccess("Entrega registrada com sucesso."),
             DeliveryNotFound => NotFound(),
             DeliveryConflict => RedirectToIndexWithError(ConflictMessage),
+            DeliveryInvalidSignature => await DeliverFormWithErrorsAsync(id, model, InvalidSignatureMessage),
             _ => throw new UnreachableException(
                 "Resultado de DeliverOutcome sem tratamento no DeliveriesController.")
         };
@@ -170,5 +173,20 @@ public class DeliveriesController(IDeliveryService deliveryService) : Controller
     {
         TempData["Success"] = message;
         return RedirectToAction(nameof(HomeController.Index), "Home");
+    }
+
+    private async Task<IActionResult> DeliverFormWithErrorsAsync(
+        int id, DeliveryViewModel model, string? signatureError = null)
+    {
+        var summary = await deliveryService.GetSummaryAsync(id);
+
+        if (summary is null)
+            return NotFound();
+
+        if (signatureError is not null)
+            ModelState.AddModelError(nameof(DeliveryViewModel.Signature), signatureError);
+
+        SetDeliverySummary(summary);
+        return View(model);
     }
 }
