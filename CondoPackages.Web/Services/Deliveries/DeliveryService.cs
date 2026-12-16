@@ -165,7 +165,9 @@ public class DeliveryService(AppDbContext dbContext) : IDeliveryService
         ArgumentException.ThrowIfNullOrWhiteSpace(actorUserId);
         ArgumentException.ThrowIfNullOrWhiteSpace(collectedByName);
 
-        var delivery = await dbContext.Deliveries.FindAsync(new { id }, cancellationToken);
+        var delivery = await dbContext.Deliveries
+            .FirstOrDefaultAsync(d => d.Id == id, cancellationToken);
+
         if (delivery is null)
             return new DeliveryNotFound();
 
@@ -194,7 +196,9 @@ public class DeliveryService(AppDbContext dbContext) : IDeliveryService
         ArgumentException.ThrowIfNullOrWhiteSpace(actorUserId);
         ArgumentException.ThrowIfNullOrWhiteSpace(reason);
 
-        var delivery = await dbContext.Deliveries.FindAsync(new[] { id }, cancellationToken);
+        var delivery = await dbContext.Deliveries
+            .FirstOrDefaultAsync(d => d.Id == id, cancellationToken);
+
         if (delivery is null)
             return new DeliveryNotFound();
 
