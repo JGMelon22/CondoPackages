@@ -3,7 +3,7 @@
 Este arquivo registra o progresso **real**. Os itens "confirmados" foram **relatados pelo responsável** (sem a saída
 completa dos comandos colada na conversa), salvo quando indicado que a saída ou o conteúdo foi colado.
 
-_Última atualização: 15/12/2026_
+_Última atualização: 16/12/2026_
 
 ## Etapas concluídas e confirmadas
 
@@ -33,7 +33,16 @@ _Última atualização: 15/12/2026_
 
 ## Etapa atual
 
-**Etapa 14 (D-035) em andamento:** escopo aprovado em 15/12/2026 (14.1); nenhum passo implementado ainda. A Etapa 13 foi concluída em 15/12/2026. A 14 tem duas partes: 14.A (detalhes da encomenda) e 14.B (foto da assinatura de retirada). As chaves passam a ser a Etapa 15.
+**Etapa 14 (D-035) em andamento:** escopo aprovado em 15/12/2026 (14.1). Em 16/12/2026 o 14.A.1 (serviço) e o 14.A.2 (ação e tela de detalhes) foram fornecidos e confirmados **por relato**; faltam o 14.A.3 (link "Detalhes" na listagem) e toda a 14.B. A Etapa 13 foi concluída em 15/12/2026. A 14 tem duas partes: 14.A (detalhes da encomenda) e 14.B (foto da assinatura de retirada). As chaves passam a ser a Etapa 15.
+
+### Etapa 14 — situação dos passos (D-035; ramo `feat/step-14-delivery-details`)
+
+- 14.1: escopo aprovado em 15/12/2026 ("Aprovo todas as decisões"). A retenção das imagens de assinatura segue **pendente** com o responsável pelo condomínio.
+- 14.A.1 (`DeliveryDetails` e `GetDetailsAsync`; nomes de quem registrou, entregou e cancelou por subconsulta em `dbContext.Users`, só `UserName`): fornecido em 16/12/2026; confirmado **por relato** no mesmo dia ("tudo verde"), junto com o 14.A.2. A consulta só rodou de verdade com a tela; o SQL gerado não foi colado.
+- 14.A.2 (ação `Details`, que herda o `[Authorize(Roles = Roles.OperatorOrAdmin)]` do controller, e `Details.cshtml` somente leitura): fornecido em 16/12/2026; confirmado **por relato** ("tela funcionando"). Não foi informado quais status, o 404 e o acesso com `Operator` foram exercitados.
+- `FindAsync(new { id }, cancellationToken)` no `DeliverAsync` (forma do arquivo enviado em 16/12/2026; o `CancelAsync` já usava `new object[] { id }`): recomendado `new object[] { id }`. O responsável relatou "feito", **sem informar** se o arquivo local tinha a forma antiga nem se o commit `fix:` separado foi feito. Se a entrega funcionava antes com `new { id }`, o arquivo enviado diferia do local ou a leitura do código estava errada.
+- 14.A.3 (link "Detalhes" na tabela e nos cartões do `Index.cshtml`): pendente.
+- Testes no repositório: **31** esperados (nenhum teste novo até aqui; "tudo verde" por relato, contagem não informada).
 
 ### Etapa 13 — situação dos passos (D-034; ramo `refactor/step-13-services`)
 
@@ -465,7 +474,7 @@ Caminhos relativos à raiz do repositório.
 
 1. PR da Etapa 13 mergeado na `dev` (15/12/2026). Falta decidir o merge da `dev` na `main` e o deploy (Etapas 11 a 13).
 2. Depois do deploy, conferir em produção a troca forçada da senha temporária (o `fix/global-filters` já está na `dev`).
-3. Etapa 14 (D-035): 14.A (detalhes) primeiro, depois 14.B (assinatura), com migração revisada; a retenção das imagens depende do responsável pelo condomínio. As chaves passam a ser a Etapa 15 (`regra_chaves.md`, v0).
+3. Etapa 14 (D-035): 14.A.3 (link "Detalhes" na listagem) e depois a 14.B (assinatura), com migração revisada; a retenção das imagens depende do responsável pelo condomínio. As chaves passam a ser a Etapa 15 (`regra_chaves.md`, v0).
 
 4. Conferir no painel: senha do administrador trocada, `Bootstrap__AdminPassword` removida e plano do banco.
 5. Pendências herdadas: `git diff` da prova de falha do 8.4d; `TestResults/` no `.gitignore`; `_Layout.cshtml` antigo;

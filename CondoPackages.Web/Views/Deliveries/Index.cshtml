@@ -12,7 +12,7 @@
     var toText = filter.To?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
     var hasFilter = filter.Search is not null || filter.Status is not null
-                                              || filter.From is not null || filter.To is not null;
+    || filter.From is not null || filter.To is not null;
 
     var activeFilters = new object?[] { filter.Status, filter.From, filter.To }.Count(v => v is not null);
 
@@ -56,11 +56,11 @@
         <div class="col-12 col-lg-3">
             <label for="search" class="form-label">Buscar</label>
             <input id="search" name="search" class="form-control" maxlength="200"
-                   autocomplete="off" placeholder="Apto ou nome" value="@filter.Search"/>
+                autocomplete="off" placeholder="Apto ou nome" value="@filter.Search"/>
         </div>
         <div class="col-12 d-lg-none">
             <button type="button" class="btn btn-link p-0" data-bs-toggle="collapse" data-bs-target="#moreFilters"
-                    aria-controls="moreFilters" aria-expanded="false">
+                aria-controls="moreFilters" aria-expanded="false">
                 Status e período @(activeFilters > 0 ? $"({activeFilters} em uso)" : "")
             </button>
         </div>
@@ -71,9 +71,9 @@
                     <select id="status" name="status" class="form-select">
                         <option value="">Todos os status</option>
                         @foreach (var status in Enum.GetValues<DeliveryStatus>())
-                        {
-                            <option value="@status" selected="@(filter.Status == status)">@status.ToLabel()</option>
-                        }
+{
+    <option value="@status" selected="@(filter.Status == status)">@status.ToLabel()</option>
+}
                     </select>
                 </div>
                 <div class="col-6 col-lg-4">
@@ -121,88 +121,92 @@ else
 {
     <div class="vstack gap-2 mb-3 d-lg-none">
         @foreach (var item in result.Data)
-        {
-            <article class="card">
-                <div class="card-body p-3">
-                    <div class="d-flex justify-content-between align-items-center gap-2">
-                        <h2 class="fs-3 fw-bold mb-0">
-                            <span class="visually-hidden">Apartamento </span>@item.Apartment
-                        </h2>
-                        <span class="badge @BadgeClass(item.Status)">@item.Status.ToLabel()</span>
-                    </div>
-                    <div class="fw-bold text-break">@item.RecipientName</div>
-                    <div class="small text-muted text-break">
-                        @string.Join(", ", new[] { item.Carrier, item.TrackingCode }.Where(v => v is not null))
-                    </div>
-                    <div class="small text-muted">
-                        Recebida em @CondominiumTime.ToLocal(item.ReceivedAtUtc).ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)
-                    </div>
-                    @if (item.CollectedByName is not null)
-                    {
-                        <div class="text-break mt-2">Retirado por @item.CollectedByName</div>
-                    }
-                    @if (item.CancellationReason is not null)
-                    {
-                        <div class="text-break mt-2"><strong>Motivo:</strong> @item.CancellationReason</div>
-                    }
-                    @if (item.Status == DeliveryStatus.Pending)
-                    {
-                        <div class="d-flex gap-2 mt-3">
-                            <a asp-action="Deliver" asp-route-id="@item.Id" class="btn btn-success flex-fill"
-                               aria-label="Entregar encomenda do apartamento @item.Apartment">Entregar</a>
-                            <a asp-action="Cancel" asp-route-id="@item.Id" class="btn btn-outline-danger"
-                               aria-label="Cancelar encomenda do apartamento @item.Apartment">Cancelar</a>
-                        </div>
-                    }
-                </div>
-            </article>
-        }
+{
+    <article class="card">
+        <div class="card-body p-3">
+            <div class="d-flex justify-content-between align-items-center gap-2">
+                <h2 class="fs-3 fw-bold mb-0">
+                    <span class="visually-hidden">Apartamento </span>@item.Apartment
+                </h2>
+                <span class="badge @BadgeClass(item.Status)">@item.Status.ToLabel()</span>
+            </div>
+            <div class="fw-bold text-break">@item.RecipientName</div>
+            <div class="small text-muted text-break">
+                @string.Join(", ", new[] { item.Carrier, item.TrackingCode }.Where(v => v is not null))
+            </div>
+            <div class="small text-muted">
+                Recebida em @CondominiumTime.ToLocal(item.ReceivedAtUtc).ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)
+            </div>
+            @if (item.CollectedByName is not null)
+{
+    <div class="text-break mt-2">Retirado por @item.CollectedByName</div>
+}
+            @if (item.CancellationReason is not null)
+{
+    <div class="text-break mt-2"><strong>Motivo:</strong> @item.CancellationReason</div>
+}
+            <div class="d-flex flex-wrap gap-2 mt-3">
+                @if (item.Status == DeliveryStatus.Pending)
+{
+    <a asp-action="Deliver" asp-route-id="@item.Id" class="btn btn-success flex-fill"
+        aria-label="Entregar encomenda do apartamento @item.Apartment">Entregar</a>
+    <a asp-action="Cancel" asp-route-id="@item.Id" class="btn btn-outline-danger"
+        aria-label="Cancelar encomenda do apartamento @item.Apartment">Cancelar</a>
+}
+                <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-outline-secondary flex-fill"
+                    aria-label="Detalhes da encomenda do apartamento @item.Apartment">Detalhes</a>
+            </div>
+        </div>
+    </article>
+}
     </div>
 
     <div class="table-responsive d-none d-lg-block">
         <table class="table table-striped table-hover align-middle">
             <thead>
-            <tr>
-                <th scope="col">Apartamento</th>
-                <th scope="col">Destinatário</th>
-                <th scope="col">Transportadora</th>
-                <th scope="col">Código de rastreio</th>
-                <th scope="col">Status</th>
-                <th scope="col">Retirado por</th>
-                <th scope="col">Recebida em (Brasília)</th>
-                <th scope="col" class="text-end">Ações</th>
-            </tr>
+                <tr>
+                    <th scope="col">Apartamento</th>
+                    <th scope="col">Destinatário</th>
+                    <th scope="col">Transportadora</th>
+                    <th scope="col">Código de rastreio</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Retirado por</th>
+                    <th scope="col">Recebida em (Brasília)</th>
+                    <th scope="col" class="text-end">Ações</th>
+                </tr>
             </thead>
             <tbody>
-            @foreach (var item in result.Data)
-            {
-                <tr>
-                    <td>@item.Apartment</td>
-                    <td>@item.RecipientName</td>
-                    <td>@item.Carrier</td>
-                    <td>@item.TrackingCode</td>
-                    <td>
-                        <span class="badge @BadgeClass(item.Status)">@item.Status.ToLabel()</span>
-                        @if (item.CancellationReason is not null)
-                        {
-                            <div class="small text-muted text-break mt-1">Motivo: @item.CancellationReason</div>
-                        }
-                    </td>
-                    <td>@item.CollectedByName</td>
-                    <td>@CondominiumTime.ToLocal(item.ReceivedAtUtc).ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)</td>
+                @foreach (var item in result.Data)
+{
+    <tr>
+        <td>@item.Apartment</td>
+        <td>@item.RecipientName</td>
+        <td>@item.Carrier</td>
+        <td>@item.TrackingCode</td>
+        <td>
+            <span class="badge @BadgeClass(item.Status)">@item.Status.ToLabel()</span>
+            @if (item.CancellationReason is not null)
+{
+    <div class="small text-muted text-break mt-1">Motivo: @item.CancellationReason</div>
+}
+        </td>
+        <td>@item.CollectedByName</td>
+        <td>@CondominiumTime.ToLocal(item.ReceivedAtUtc).ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)</td>
 
-                    <td class="text-end text-nowrap">
-                        @if (item.Status == DeliveryStatus.Pending)
-                        {
-                            <a asp-action="Deliver" asp-route-id="@item.Id" class="btn btn-sm btn-success"
-                               aria-label="Entregar encomenda do apartamento @item.Apartment">Entregar</a>
-                            <a asp-action="Cancel" asp-route-id="@item.Id" class="btn btn-sm btn-outline-danger"
-                               aria-label="Cancelar encomenda do apartamento @item.Apartment">Cancelar</a>
-                        }
-                    </td>
+        <td class="text-end text-nowrap">
+            @if (item.Status == DeliveryStatus.Pending)
+{
+    <a asp-action="Deliver" asp-route-id="@item.Id" class="btn btn-sm btn-success"
+        aria-label="Entregar encomenda do apartamento @item.Apartment">Entregar</a>
+    <a asp-action="Cancel" asp-route-id="@item.Id" class="btn btn-sm btn-outline-danger"
+        aria-label="Cancelar encomenda do apartamento @item.Apartment">Cancelar</a>
+}
+            <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-secondary"
+                aria-label="Detalhes da encomenda do apartamento @item.Apartment">Detalhes</a>
+        </td>
 
-                </tr>
-            }
+    </tr>
+}
             </tbody>
         </table>
     </div>
@@ -213,17 +217,17 @@ else
         <ul class="pagination mb-0">
             <li class="page-item @(result.HasPreviousPage ? "" : "disabled")">
                 <a class="page-link" asp-action="Index"
-                   asp-route-search="@filter.Search" asp-route-status="@statusText"
-                   asp-route-from="@fromText" asp-route-to="@toText"
-                   asp-route-page="@(result.PageNumber - 1)"
-                   aria-disabled="@(result.HasPreviousPage ? null : "true")">Anterior</a>
+                    asp-route-search="@filter.Search" asp-route-status="@statusText"
+                    asp-route-from="@fromText" asp-route-to="@toText"
+                    asp-route-page="@(result.PageNumber - 1)"
+                    aria-disabled="@(result.HasPreviousPage ? null : "true")">Anterior</a>
             </li>
             <li class="page-item @(result.HasNextPage ? "" : "disabled")">
                 <a class="page-link" asp-action="Index"
-                   asp-route-search="@filter.Search" asp-route-status="@statusText"
-                   asp-route-from="@fromText" asp-route-to="@toText"
-                   asp-route-page="@(result.PageNumber + 1)"
-                   aria-disabled="@(result.HasNextPage ? null : "true")">Próxima</a>
+                    asp-route-search="@filter.Search" asp-route-status="@statusText"
+                    asp-route-from="@fromText" asp-route-to="@toText"
+                    asp-route-page="@(result.PageNumber + 1)"
+                    aria-disabled="@(result.HasNextPage ? null : "true")">Próxima</a>
             </li>
         </ul>
     </nav>
