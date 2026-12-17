@@ -309,6 +309,24 @@ public class DeliveryService(AppDbContext dbContext) : IDeliveryService
         return new DeliveryCancelled();
     }
 
+    public async Task<DeliveryReportFile> ExportReportAsync(
+        string actorUserId, DeliveryStatus? status, DateOnly periodFrom, DateOnly periodTo,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(actorUserId);
+
+        var rows = await ListForReportAsync(status, periodFrom, periodTo, cancellationToken);
+        var content = DeliveryReportWorkbook.Build(rows);
+
+        dbContext.AuditEvents.Add(AuditEvent.ForDeliveryReportExported(
+            actorUserId, DateTime.UtcNow, status, periodFrom, periodTo, rows.Count));
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        return new DeliveryReportFile(content, ReportFileName(periodFrom, periodTo));
+    }
+
+
     private static IQueryable<Delivery> ApplyFilter(
         IQueryable<Delivery> query, DeliveryListFilter filter, bool applyPeriod)
     {

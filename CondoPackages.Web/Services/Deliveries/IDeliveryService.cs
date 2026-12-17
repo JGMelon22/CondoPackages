@@ -28,4 +28,8 @@ public interface IDeliveryService
 
     Task<DeliverOutcome> DeliverAsync(
         string actorUserId, int id, string collectedByName, Stream signature, CancellationToken cancellationToken = default);
+
+    Task<DeliveryReportFile> ExportReportAsync(
+        string actorUserId, DeliveryStatus? status, DateOnly periodFrom, DateOnly periodTo,
+        CancellationToken cancellationToken = default);
 }
