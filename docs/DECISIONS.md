@@ -1,6 +1,6 @@
 # Registro de decisões
 
-_Última atualização: 15/12/2026._ Este arquivo guarda o **resumo vigente** de cada decisão. O texto integral (contexto,
+_Última atualização: 16/12/2026._ Este arquivo guarda o **resumo vigente** de cada decisão. O texto integral (contexto,
 alternativas rejeitadas, registros por passo e lições) está em `docs/archive/DECISIONS-completo-ate-8.7b.md`; o histórico de
 mudanças continua no Git. Mudanças de decisão são acrescentadas aqui sem apagar o que valia antes.
 
@@ -170,8 +170,8 @@ Estados: **Fixada** (aprovada pelo responsável) · **Proposta** (não aprovada,
   continuam **não aprovados**.
 - **D-027 — Relatório mensal em `.xlsx` com ClosedXML (Proposta, mudança de escopo, Etapa 8B).** Não aprovada. Em aberto: o
   critério do mês (recebidas, entregues ou com movimento), quem exporta, colunas, se inclui o funcionário. Cuidados já
-  levantados: texto livre não vira fórmula, sem `Description`, `no-store`, mês calculado em horário de Brasília, licenças das
-  dependências conferidas antes de adotar.
+  levantados: texto livre não vira fórmula, sem `Description`, `no-store`, mês calculado em horário de Brasília, licenças das dependências conferidas antes de adotar.
+  **Revisão (16/12/2026, ideia do responsável; continua não aprovada):** tela nova com o filtro de status e um intervalo de datas de no máximo 1 ano; arquivo gerado na hora, para download, **sem guardar no servidor e sem histórico**; as chaves das áreas comuns também terão relatório. Biblioteca recomendada: **ClosedXML** (0.105.1 no NuGet em 16/12/2026; **licença a confirmar**; API ainda instável, então fixar a versão; no Linux pode faltar fonte, então evitar `AdjustToContents` ou testar no contêiner). Descartadas: EPPlus (Polyform Noncommercial), MiniExcel (exagero para o volume), OpenXML SDK direto (verboso) e CSV (armadilhas no Excel em português). Decisões a fechar antes de codar: qual data filtra (recomendado: recebimento, como a listagem), quem baixa (`Operator` e `Admin` ou só `Admin`), auditar a exportação (recomendado), colunas e o que significa "até 1 ano". Tratar num chat novo; detalhes em `PROGRESS.md` (Próxima ação, item 6).
 
 ## Revisão de segurança e testes (Etapa 9)
 
@@ -182,7 +182,7 @@ Estados: **Fixada** (aprovada pelo responsável) · **Proposta** (não aprovada,
      `MapStaticAssets` registra os arquivos como *endpoints* e talvez a fallback os alcance; prova: `curl` anônimo no CSS da
      tela de login; correção provável: `MapStaticAssets().AllowAnonymous()`.
   2. **`AutoValidateAntiforgeryToken` global**, mantendo os `[ValidateAntiForgeryToken]` explícitos (a política mais próxima da
-     action é a efetiva; não valida duas vezes). Só vale para métodos que alteram dados.
+     action é a efetiva; não valida duas vezes). Só vale para métodos que alteram dados. **Revisão (16/12/2026):** o filtro global foi **retirado de propósito** pelo responsável; o `Program.cs` só registra o `RequirePasswordChangeFilter`. Cada ação que altera dados (POST, PUT, PATCH, DELETE) leva `[ValidateAntiForgeryToken]` explícito. O risco é o esquecimento numa ação nova; um teste por reflexão que falhe quando faltar o atributo é opcional e não foi feito.
   3. **Integração segue declinada (D-028).** Um teste de autorização por reflexão, sem host nem banco: `UsersController` e
      `AuditController` exigem `Admin`; o conjunto de actions anônimas é exatamente `Login` (GET e POST), `AccessDenied` e
      `Error`. Atomicidade do `Deliver` e do `Cancel` sem teste: um só `SaveChanges`, que o EF já envolve numa transação.
@@ -280,16 +280,28 @@ Estados: **Fixada** (aprovada pelo responsável) · **Proposta** (não aprovada,
   - **14.B — Assinatura:** campo **obrigatório** "Assinatura do condômino / responsável pela retirada" na tela de entrega (foto: `<input type="file" accept="image/*" capture>`, formulário `multipart/form-data`), **sem alternativa** se a foto falhar. Vale só para as **novas** entregas: as anteriores ficam sem assinatura, e a obrigatoriedade é validação do serviço, não do banco. O controller recebe o `IFormFile` e passa `OpenReadStream()` ao serviço (`DeliverAsync` ganha o `Stream`); as demais saídas seguem como no D-034.
   - **Armazenamento (opção A):** tabela separada `delivery_signatures` no PostgreSQL (`bytea`, 1:1 com `deliveries`, nunca carregada na listagem), gravada no mesmo `SaveChanges` da entrega e da auditoria. Motivo: segundo a documentação do Render, o serviço gratuito tem sistema de arquivos efêmero (arquivos enviados se perdem a cada redeploy, reinício ou suspensão) e o disco persistente existe só em serviço pago. Descartados: disco local (só desenvolvimento ou plano pago com disco) e armazenamento externo. Mudança de esquema só por migração, com o script revisado antes de aplicar.
   - **Segurança do upload:** tipo validado pelos primeiros bytes (JPEG ou PNG), nunca por extensão ou `Content-Type`; limite de **5 MB**, também no limite de formulário da action; o nome do arquivo enviado nunca é usado nem gravado; a imagem **nunca** fica em pasta pública: é servida por ação autorizada, com `Cache-Control` que impeça cache; o conteúdo não vai para log. O validador é lógica pura.
-  - **Acesso:** `Operator` e `Admin` veem os detalhes; **só o `Admin` vê a imagem** (o `Operator` vê apenas que há assinatura anexada).
+  - **Acesso:** `Operator` e `Admin` veem os detalhes; **só o `Admin` vê a imagem** (o `Operator` vê apenas que há assinatura anexada). **Revisto em 16/12/2026:** `Operator` e `Admin` veem a imagem (ver "Revisões" no fim deste registro).
   - **Finalidade e retenção:** finalidade: comprovar quem retirou a encomenda. O **prazo de retenção está pendente de confirmação** com o responsável pelo condomínio (não inventar prazo legal). Sem rotina de exclusão por ora; o tratamento de pedido do titular (LGPD) também fica a definir.
   - **Riscos assumidos:** as imagens herdam os riscos do banco já assumidos no D-031 (sem persistência garantida nem backup no plano gratuito); o banco cresce com fotos de até 5 MB por entrega. Antes de dados reais, rever o plano do banco (`checkpoints/STEP-10.md`, seção 5).
   - **Testes:** testes unitários do validador de imagem (lógica pura). A integração segue declinada (D-028).
   - **Passos:** 14.1 decisões (este registro); 14.A.1 serviço e modelo; 14.A.2 ação e tela; 14.A.3 links na listagem; 14.B.1 migração (`delivery_signatures`, script revisado); 14.B.2 validador e testes; 14.B.3 serviço (`DeliverAsync` com `Stream`); 14.B.4 controller e tela (multipart); 14.B.5 exibição nos detalhes (só o `Admin` vê a imagem); 14.B.6 roteiro manual e documentos.
+  - **Revisões (16/12/2026, na implementação; Etapa 14 concluída por relato nesse dia):**
+    1. **Acesso à imagem:** `Operator` e `Admin` veem a foto (decisão do responsável: os porteiros precisam vê-la). A ação `GET Deliveries/Signature/{id}` herda o `[Authorize(Roles = Roles.OperatorOrAdmin)]` do controller. Substitui "só o `Admin` vê a imagem".
+    2. **Gravação:** a entrega e a auditoria usam um `SaveChanges` e a assinatura outro, **na mesma transação** (e não no mesmo `SaveChanges`). Motivo: o conflito do duplo clique tem de sair do `UPDATE` com o `xmin` (`DeliveryConflict`), e não de uma violação de chave primária no `INSERT` da assinatura. O tudo ou nada continua valendo.
+    3. **Campo da foto:** `accept="image/jpeg,image/png"` no lugar de `image/*` (só oferece o que o servidor aceita) e `capture` sem valor. Um script curto na tela recusa, no navegador, a foto acima do limite (cortesia; quem decide é o servidor).
+    4. **Limite:** "5 MB" são **5 MiB** (5 * 1024 * 1024 bytes), mantidos. A média das fotos da câmera do responsável é de ~3,5 MB (medição dele). O limite do pedido é 5 MiB mais 64 KiB (`RequestSizeLimit` e `RequestFormLimits` na ação); `SignatureImageValidator.ReadWithinLimitAsync` lê em blocos e para ao passar do limite, sem confiar no `Length`.
+    5. **Detalhes:** os nomes de quem registrou, entregou e cancelou vêm de subconsultas escalares em `AspNetUsers` (só `UserName`), com o mesmo efeito do `LEFT JOIN` do plano; `HasSignature` vem de um `EXISTS`, e os bytes nunca são carregados nos detalhes.
+    6. **Cabeçalhos:** a ação da imagem define o `X-Content-Type-Options: nosniff` e usa `[ResponseCache(NoStore = true, ...)]`, porque o `Program.cs` não configura cabeçalhos de segurança.
+    7. **Resultado do serviço:** `DeliverOutcome` ganhou `DeliveryInvalidSignature` (foto vazia, grande demais ou de tipo não aceito, com uma só mensagem). O `DeliverAsync` sem `Stream` existiu apenas como ponte entre o 14.B.3 e o 14.B.4 e foi removido.
+    8. **Testes:** `SignatureImageValidatorTests` (21 execuções); total esperado: 52 ("verdes" por relato).
+
+- **D-036 — Otimização das imagens de assinatura com Magick.NET (Proposta, 16/12/2026; não aprovada; por último).** Ideia do responsável: processar a imagem no servidor (redimensionar, remover metadados e converter, de preferência para WebP) antes de gravar em `delivery_signatures`. Ordem combinada: depois do relatório `.xlsx` e do módulo de chaves. Especificação e notas de adaptação em `ImageMagick.md` (sugestão de caminho: `docs/proposals/ImageMagick.md`). Pontos já levantados: aplicar a orientação EXIF antes de remover os metadados; limites de recursos contra imagem maliciosa; versões antigas do pacote com avisos de segurança de severidade alta (manter atualizado); suporte ao sistema da imagem Docker e ao .NET 11; **licença não confirmada**; a entrada segue validada pelo `SignatureImageValidator`. Alternativa de reserva: reduzir a foto no navegador (`<canvas>`).
 
 ## Pendências de negócio e restrições futuras
 
 - **Retenção e LGPD:** o prazo **não** será inventado; vale para `deliveries`, para as imagens de assinatura (D-035) e para `Reason`, `UserId` e os JSON do
   `audit_events`. Quem pode consultar os registros e por quanto tempo é do responsável pelo condomínio.
+- **Espaço das imagens de assinatura (16/12/2026):** a média das fotos da câmera, medida pelo responsável, é de ~3,5 MB por entrega, e o limite de 5 MiB foi mantido. Com poucos GB livres no banco, o espaço acaba em meses (por exemplo, com 5 GB livres e 20 entregas por dia, em ~73 dias; contas do assistente, números ilustrativos). **Antes de dados reais:** a otimização (D-036), uma retenção que apague fotos antigas ou mais espaço. Acompanhar com `SELECT count(*), pg_size_pretty(sum(length(content))) FROM delivery_signatures;`.
 - **Backup e plano de hospedagem:** Etapa 10. **Recuperação sem `Admin` funcional:** procedimento SQL documentado na Etapa 10
   (esse SQL não passa pela auditoria da aplicação).
 - **Fuso:** `America/Sao_Paulo` fixo em `CondominiumTime`; tornar configurável e garantir o `tzdata` em produção.

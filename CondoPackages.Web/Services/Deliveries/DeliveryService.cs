@@ -46,6 +46,7 @@ public class DeliveryService(AppDbContext dbContext) : IDeliveryService
                             .Select(u => u.UserName)
                             .FirstOrDefault(),
                 CollectedByName = d.CollectedByName,
+                HasSignature = dbContext.DeliverySignatures.Any(s => s.DeliveryId == d.Id),
                 CancelledAtUtc = d.CancelledAtUtc,
                 CancelledByName = dbContext.Users
                             .Where(u => u.Id == d.CancelledByUserId)
@@ -53,6 +54,15 @@ public class DeliveryService(AppDbContext dbContext) : IDeliveryService
                             .FirstOrDefault(),
                 CancellationReason = d.CancellationReason
             })
+            .FirstOrDefaultAsync(cancellationToken);
+    }
+
+    public async Task<SignatureImage?> GetSignatureAsync(int id, CancellationToken cancellationToken = default)
+    {
+        return await dbContext.DeliverySignatures
+            .AsNoTracking()
+            .Where(s => s.DeliveryId == id)
+            .Select(s => new SignatureImage(s.Content, s.ContentType))
             .FirstOrDefaultAsync(cancellationToken);
     }
 
@@ -127,7 +137,6 @@ public class DeliveryService(AppDbContext dbContext) : IDeliveryService
     }
 
 
-
     public async Task CreateAsync(
         string actorUserId, CreateDeliveryViewModel model, CancellationToken cancellationToken = default)
     {
@@ -186,6 +195,57 @@ public class DeliveryService(AppDbContext dbContext) : IDeliveryService
         {
             return new DeliveryConflict();
         }
+
+        return new DeliveryDelivered();
+    }
+
+    public async Task<DeliverOutcome> DeliverAsync(
+        string actorUserId, int id, string collectedByName, Stream signature,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(actorUserId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(collectedByName);
+        ArgumentNullException.ThrowIfNull(signature);
+
+        var content = await SignatureImageValidator.ReadWithinLimitAsync(signature, cancellationToken);
+        if (content is null || !SignatureImageValidator.IsSizeAllowed(content.Length))
+            return new DeliveryInvalidSignature();
+
+        var contentType = SignatureImageValidator.GetContentType(content);
+        if (contentType is null)
+            return new DeliveryInvalidSignature();
+
+        var delivery = await dbContext.Deliveries.FindAsync(new object[] { id }, cancellationToken);
+        if (delivery is null)
+            return new DeliveryNotFound();
+
+        var nowUtc = DateTime.UtcNow;
+
+        if (!delivery.TryMarkAsDelivered(collectedByName.Trim(), actorUserId, nowUtc))
+            return new DeliveryConflict();
+
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+
+        dbContext.AuditEvents.Add(AuditEvent.ForDeliveryDelivered(delivery, actorUserId, nowUtc));
+
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return new DeliveryConflict();
+        }
+
+        dbContext.DeliverySignatures.Add(new DeliverySignature
+        {
+            DeliveryId = delivery.Id,
+            Content = content,
+            ContentType = contentType
+        });
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        await transaction.CommitAsync(cancellationToken);
 
         return new DeliveryDelivered();
     }

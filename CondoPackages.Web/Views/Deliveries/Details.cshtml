@@ -1,13 +1,14 @@
+
 @using System.Globalization
 @using CondoPackages.Web.Models.Deliveries
+
 @model DeliveryDetails
 
 @{
     ViewData["Title"] = "Detalhes da encomenda";
 }
 
-@functions{
-
+@functions {
     private static string BadgeClass(DeliveryStatus status)
     {
         return status switch
@@ -21,21 +22,30 @@
 
     private static string Local(DateTime utc)
     {
-        return CondominiumTime.ToLocal(utc).ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture);
+        return CondominiumTime
+        .ToLocal(utc)
+        .ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture);
     }
-
 }
 
 <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
     <h1 class="h3 mb-0">@ViewData["Title"]</h1>
-    <a asp-action="Index" class="btn btn-outline-secondary">Voltar à lista</a>
+    <a asp-action="Index" class="btn btn-outline-secondary">
+        Voltar à lista
+    </a>
 </div>
 
 <section class="card mb-3" aria-labelledby="registration-heading">
     <div class="card-header d-flex justify-content-between align-items-center gap-2">
-        <h2 id="registration-heading" class="h5 mb-0">Apartamento @Model.Apartment</h2>
-        <span class="badge @BadgeClass(Model.Status)">@Model.Status.ToLabel()</span>
+        <h2 id="registration-heading" class="h5 mb-0">
+            Apartamento @Model.Apartment
+        </h2>
+
+        <span class="badge @BadgeClass(Model.Status)">
+            @Model.Status.ToLabel()
+        </span>
     </div>
+
     <div class="card-body">
         <dl class="row mb-0">
             <dt class="col-sm-4">Destinatário</dt>
@@ -65,16 +75,43 @@
         <div class="card-header">
             <h2 id="delivery-heading" class="h5 mb-0">Entrega</h2>
         </div>
+
         <div class="card-body">
             <dl class="row mb-0">
                 <dt class="col-sm-4">Retirada por</dt>
-                <dd class="col-sm-8 text-break">@(Model.CollectedByName ?? "—")</dd>
+                <dd class="col-sm-8 text-break">
+                    @(Model.CollectedByName ?? "—")
+                </dd>
 
                 <dt class="col-sm-4">Entregue em (Brasília)</dt>
-                <dd class="col-sm-8">@(Model.DeliveredAtUtc is { } deliveredAt ? Local(deliveredAt) : "—")</dd>
+                <dd class="col-sm-8">
+                    @(Model.DeliveredAtUtc is { } deliveredAt
+                        ? Local(deliveredAt)
+                      : "—")
+                </dd>
 
                 <dt class="col-sm-4">Entregue por</dt>
-                <dd class="col-sm-8 text-break">@(Model.DeliveredByName ?? "—")</dd>
+                <dd class="col-sm-8 text-break">
+                    @(Model.DeliveredByName ?? "—")
+                </dd>
+
+                <dt class="col-sm-4">Assinatura</dt>
+                <dd class="col-sm-8">
+                    @if (Model.HasSignature)
+{
+    <img
+        src="@Url.Action("Signature", "Deliveries", new { id = Model.Id })"
+        alt="Foto da assinatura de @Model.CollectedByName"
+        class="img-fluid border rounded"
+        loading="lazy" />
+}
+else
+{
+    <span class="text-muted">
+        Sem assinatura (entrega anterior a esta função)
+    </span>
+}
+                </dd>
             </dl>
         </div>
     </section>
@@ -85,16 +122,25 @@ else if (Model.Status == DeliveryStatus.Cancelled)
         <div class="card-header">
             <h2 id="cancellation-heading" class="h5 mb-0">Cancelamento</h2>
         </div>
+
         <div class="card-body">
             <dl class="row mb-0">
                 <dt class="col-sm-4">Motivo</dt>
-                <dd class="col-sm-8 text-break">@(Model.CancellationReason ?? "—")</dd>
+                <dd class="col-sm-8 text-break">
+                    @(Model.CancellationReason ?? "—")
+                </dd>
 
                 <dt class="col-sm-4">Cancelada em (Brasília)</dt>
-                <dd class="col-sm-8">@(Model.CancelledAtUtc is { } cancelledAt ? Local(cancelledAt) : "—")</dd>
+                <dd class="col-sm-8">
+                    @(Model.CancelledAtUtc is { } cancelledAt
+                        ? Local(cancelledAt)
+                      : "—")
+                </dd>
 
                 <dt class="col-sm-4">Cancelada por</dt>
-                <dd class="col-sm-8 text-break">@(Model.CancelledByName ?? "—")</dd>
+                <dd class="col-sm-8 text-break">
+                    @(Model.CancelledByName ?? "—")
+                </dd>
             </dl>
         </div>
     </section>

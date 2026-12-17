@@ -16,13 +16,13 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261129205045_AddMustChangePassword";
+    public override string LastMigrationId => "20261216165949_AddDeliverySignatures";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
 #pragma warning disable 612, 618
         modelBuilder
-            .HasAnnotation("ProductVersion", "11.0.0")
+            .HasAnnotation("ProductVersion", "11.0.1")
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -180,6 +180,29 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_deliveries_received_by_user_id");
 
                 b.ToTable("deliveries");
+            });
+
+        modelBuilder.Entity("CondoPackages.Web.Models.Deliveries.DeliverySignature", b =>
+            {
+                b.Property<int>("DeliveryId")
+                    .HasColumnType("integer")
+                    .HasColumnName("delivery_id");
+
+                b.Property<byte[]>("Content")
+                    .IsRequired()
+                    .HasColumnType("bytea")
+                    .HasColumnName("content");
+
+                b.Property<string>("ContentType")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("content_type");
+
+                b.HasKey("DeliveryId")
+                    .HasName("pk_delivery_signatures");
+
+                b.ToTable("delivery_signatures");
             });
 
         modelBuilder.Entity("CondoPackages.Web.Models.Users.ApplicationUser", b =>
@@ -459,6 +482,16 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired()
                     .HasConstraintName("fk_deliveries_asp_net_users_received_by_user_id");
+            });
+
+        modelBuilder.Entity("CondoPackages.Web.Models.Deliveries.DeliverySignature", b =>
+            {
+                b.HasOne("CondoPackages.Web.Models.Deliveries.Delivery", null)
+                    .WithOne()
+                    .HasForeignKey("CondoPackages.Web.Models.Deliveries.DeliverySignature", "DeliveryId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_delivery_signatures_deliveries_delivery_id");
             });
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>

@@ -11,6 +11,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) :
     IdentityDbContext<ApplicationUser>(options)
 {
     public DbSet<Delivery> Deliveries => Set<Delivery>();
+    public DbSet<DeliverySignature> DeliverySignatures => Set<DeliverySignature>();
     public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -18,6 +19,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) :
         base.OnModelCreating(modelBuilder);
 
         modelBuilder.ApplyConfiguration(new DeliveryConfiguration());
+        modelBuilder.ApplyConfiguration(new DeliverySignatureConfiguration());
         modelBuilder.ApplyConfiguration(new AuditEventConfiguration());
     }
 }

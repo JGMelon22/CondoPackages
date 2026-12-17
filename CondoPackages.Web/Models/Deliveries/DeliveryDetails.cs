@@ -17,6 +17,8 @@ public sealed record DeliveryDetails
     public string? DeliveredByName { get; init; }
     public string? CollectedByName { get; init; }
 
+    public bool HasSignature { get; init; }
+
     public DateTime? CancelledAtUtc { get; init; }
     public string? CancelledByName { get; init; }
     public string? CancellationReason { get; init; }

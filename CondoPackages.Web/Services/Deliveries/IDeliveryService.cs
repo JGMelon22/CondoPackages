@@ -10,6 +10,8 @@ public interface IDeliveryService
 
     Task<DeliveryDetails?> GetDetailsAsync(int id, CancellationToken cancellationToken = default);
 
+    Task<SignatureImage?> GetSignatureAsync(int id, CancellationToken cancellationToken = default);
+
     Task<PagedResponseOffSet<DeliveryListItem>> ListAsync(
         DeliveryListFilter filter, CancellationToken cancellationToken = default);
 
@@ -19,7 +21,8 @@ public interface IDeliveryService
 
     Task CreateAsync(string actorUserId, CreateDeliveryViewModel model, CancellationToken cancellationToken = default);
 
-    Task<DeliverOutcome> DeliverAsync(string actorUserId, int id, string collectedByName, CancellationToken cancellationToken = default);
-
     Task<CancelOutcome> CancelAsync(string actorUserId, int id, string reason, CancellationToken cancellationToken = default);
+
+    Task<DeliverOutcome> DeliverAsync(
+        string actorUserId, int id, string collectedByName, Stream signature, CancellationToken cancellationToken = default);
 }
