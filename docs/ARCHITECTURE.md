@@ -1,6 +1,6 @@
 # Arquitetura
 
-_Última atualização: 16/12/2026 — estado ao fim da Etapa 14._
+_Última atualização: 17/12/2026 — estado ao fim da Etapa 8B (feita depois da 14)._
 
 > Este documento descreve somente o que **existe**. O que é proposta aparece separado no fim. Em caso de dúvida entre este
 > texto e o código, vale o código; me avise para corrigir o documento.
@@ -12,11 +12,11 @@ autenticação, das regras e do acesso ao banco.
 
 ```text
 Navegador ──HTTP(S)──▶ CondoPackages.Web (ASP.NET Core MVC)
-                         ├── Controllers   → Home, Account, Deliveries, Audit, Users
+                         ├── Controllers   → Home, Account, Deliveries, Audit, Users, Reports
                          ├── Filters       → RequirePasswordChangeFilter (global)
                          ├── Views (Razor) → Bootstrap (tema flatly)
                          ├── Models        → entidades, ViewModels, tipos de listagem
-                         ├── Services      → UserAdministrationService e DeliveryService (com interfaces) e seus resultados
+                         ├── Services      → UserAdministrationService e DeliveryService (com interfaces), DeliveryReportWorkbook e os resultados
                          ├── Data          → AppDbContext, Configurations, IdentityBootstrap
                          ├── Migrations    → 8 migrações + snapshot
                          └── wwwroot       → css, js (site.js), lib
@@ -34,11 +34,11 @@ Navegador ──HTTP(S)──▶ CondoPackages.Web (ASP.NET Core MVC)
 
 ## Estrutura de pastas (`CondoPackages.Web`)
 
-- `Controllers/`: `HomeController`, `AccountController`, `DeliveriesController`, `AuditController`, `UsersController`. O `HomeController` usa o `IDeliveryService` e mostra o balcão: busca, registro, total de pendentes e as 10 mais recentes com "Entregar" (`Models/Home/HomeIndexViewModel`). Só o `UsersController` e o `AuditController` ainda consultam o `AppDbContext`, para leituras (fora do D-034).
+- `Controllers/`: `HomeController`, `AccountController`, `DeliveriesController`, `AuditController`, `UsersController`, `ReportsController` (só `Admin`; usa o `IDeliveryService`). O `HomeController` usa o `IDeliveryService` e mostra o balcão: busca, registro, total de pendentes e as 10 mais recentes com "Entregar" (`Models/Home/HomeIndexViewModel`). Só o `UsersController` e o `AuditController` ainda consultam o `AppDbContext`, para leituras (fora do D-034).
 - `Filters/`: `RequirePasswordChangeFilter`.
 - `Models/Deliveries/`: `Delivery` (entidade, com `TryMarkAsDelivered` e `TryCancel`), `DeliveryStatus`,
   `DeliveryStatusExtensions` (rótulos), ViewModels de entrada (`CreateDeliveryViewModel`, `DeliveryViewModel`,
-  `CancelViewModel`), listagem (`DeliveryListFilter`, com `HasInvalidPeriod()`, `DeliveryListItem`, `DeliveryListViewModel`), `DeliverySummary` (resumo das telas de confirmação), `DeliveryDetails` (tela de detalhes, só leitura), `DeliverySignature` (entidade da foto da assinatura), `SignatureImage` (saída: bytes e tipo da imagem), `ApartmentCatalog`,
+  `CancelViewModel`), listagem (`DeliveryListFilter`, com `HasInvalidPeriod()`, `DeliveryListItem`, `DeliveryListViewModel`), `DeliverySummary` (resumo das telas de confirmação), `DeliveryDetails` (tela de detalhes, só leitura), `DeliverySignature` (entidade da foto da assinatura), `SignatureImage` (saída: bytes e tipo da imagem), `DeliveryReportRow` (linha do relatório), `DeliveryReportPeriod` (regra do período), `DeliveryReportViewModel` (entrada: status e datas), `DeliveryReportFile` (saída: bytes e nome do arquivo), `ApartmentCatalog`,
   `ValidApartmentAttribute`, `CondominiumTime` (fuso `America/Sao_Paulo`).
 - `Models/Audit/`: `AuditEvent` (fábricas estáticas), `AuditAction`, `AuditEntityTypes`, `AuditActionExtensions` (rótulos) e os
   tipos da consulta (`AuditListFilter`, `AuditListItem`, `AuditListViewModel`).
@@ -49,10 +49,10 @@ Navegador ──HTTP(S)──▶ CondoPackages.Web (ASP.NET Core MVC)
 - `Models/Account/`: `LoginViewModel` e `ChangePasswordViewModel` (`class`, e não `record`; ver "Modelos com senha").
 - `Services/Users/`: `IUserAdministrationService`, `UserAdministrationService`, `LastAdministratorRule`, `TemporaryPasswordGenerator`.
   - `Results/`: os resultados do serviço (unions e records, um tipo por arquivo).
-- `Services/Deliveries/`: `IDeliveryService`, `DeliveryService`, `SignatureImageValidator` (lógica pura: tamanho e tipo da foto).
+- `Services/Deliveries/`: `IDeliveryService`, `DeliveryService`, `SignatureImageValidator` (lógica pura: tamanho e tipo da foto) e `DeliveryReportWorkbook` (lógica pura: monta o `.xlsx` com o ClosedXML).
   - `Results/`: `DeliverOutcome` e `CancelOutcome` (unions) e os casos `DeliveryDelivered`, `DeliveryCancelled`, `DeliveryNotFound`, `DeliveryConflict` e `DeliveryInvalidSignature` (este só no `DeliverOutcome`).
 - `Data/`: `AppDbContext`, `IdentityBootstrap`, `Configurations/` (`DeliveryConfiguration`, `DeliverySignatureConfiguration`, `AuditEventConfiguration`).
-- `Views/`: `Home`, `Account`, `Deliveries`, `Audit`, `Users`, `Shared` (`_Layout`, `_LoginPartial`,
+- `Views/`: `Home`, `Account`, `Deliveries`, `Audit`, `Users`, `Reports`, `Shared` (`_Layout`, `_LoginPartial`,
   `_ValidationScriptsPartial`, `Error`).
 
 ## Modelo de dados
@@ -69,8 +69,8 @@ própria entidade; só `Pending` muda de estado (`Delivered` e `Cancelled` são 
 
 **`audit_events`:** `id` (`long`), `occurred_at_utc`, `user_id` (FK `Restrict`, anulável), `action` (texto: `DeliveryCreated`,
 `DeliveryDelivered`, `DeliveryCancelled`, `UserCreated`, `UserDeactivated`, `UserReactivated`, `UserRoleChanged`,
-`UserPasswordReset`), `entity_type` (50: `Delivery` ou `User`), `entity_id` (texto, 50, sem FK), `old_values` e `new_values`
-(`jsonb`, só o essencial; nunca dados pessoais, senha, hash ou stamp; `UserPasswordReset` sem valores), `reason` (500). Só
+`UserPasswordReset`, `DeliveryReportExported`), `entity_type` (50: `Delivery`, `User` ou `DeliveryReport`), `entity_id` (texto, 50, sem FK), `old_values` e `new_values`
+(`jsonb`, só o essencial; nunca dados pessoais, senha, hash ou stamp; `UserPasswordReset` sem valores; `DeliveryReportExported` guarda só `status`, `periodFrom`, `periodTo` e `rows`, com `entity_id` fixo `xlsx`), `reason` (500). Só
 recebe `INSERT` pela aplicação.
 
 **`delivery_signatures`** (Etapa 14, D-035): `delivery_id` (`integer`, chave primária **e** chave estrangeira para `deliveries.id`, `Restrict`; 1:1, sem identidade), `content` (`bytea`, a foto da assinatura, até 5 MiB) e `content_type` (`varchar(20)`: `image/jpeg` ou `image/png`, definido pelo servidor a partir dos primeiros bytes). `Delivery` não tem propriedade de navegação para ela: a listagem e os detalhes nunca carregam os bytes (`HasSignature` vem de um `EXISTS`). Só as entregas feitas depois da 14.B têm linha aqui.
@@ -98,7 +98,7 @@ Trocar a ordem de autenticação e autorização faz o login "funcionar" e toda 
 - **Cookie:** `/Account/Login`, `/Account/AccessDenied`, 12 horas com renovação deslizante, `SecurePolicy = Always` fora de
   `Development`. O `SecurityStampValidator` revalida o cookie a cada **1 minuto**: desativar, trocar o papel, redefinir ou
   trocar a senha atualiza o `security_stamp`, e a sessão antiga cai na primeira requisição depois do intervalo.
-- **Autorização por papéis** (`Admin`, `Operator`); `Admin` **não** recebe também `Operator`. Há uma política de *fallback* (D-030): endpoint sem regra de autorização exige usuário autenticado; os arquivos estáticos são liberados com `MapStaticAssets().AllowAnonymous()` (sem isso a tela de login ficava sem CSS; 11/12/2026). Cada controller tem o seu `[Authorize]` (`Home` e `Deliveries`: `Operator` ou `Admin`; `Audit` e `Users`: só `Admin`). O
+- **Autorização por papéis** (`Admin`, `Operator`); `Admin` **não** recebe também `Operator`. Há uma política de *fallback* (D-030): endpoint sem regra de autorização exige usuário autenticado; os arquivos estáticos são liberados com `MapStaticAssets().AllowAnonymous()` (sem isso a tela de login ficava sem CSS; 11/12/2026). Cada controller tem o seu `[Authorize]` (`Home` e `Deliveries`: `Operator` ou `Admin`; `Audit`, `Users` e `Reports`: só `Admin`). O
   `AccountController` autoriza por action (`Login` e `AccessDenied` anônimos; `ChangePassword` para qualquer autenticado;
   `Logout` só por `POST` com antifalsificação).
 - **Troca forçada (`RequirePasswordChangeFilter`):** filtro de ação global (`IAsyncActionFilter`, criado por requisição com o
@@ -123,6 +123,7 @@ Trocar a ordem de autenticação e autorização faz o login "funcionar" e toda 
   com **dois** `SaveChanges` (o `Id` nasce no `INSERT`); `CancelAsync` (um único `SaveChanges`, que já é transacional), `DeliverAsync` (transação explícita com **dois** `SaveChanges`: entrega e auditoria, depois a assinatura) e as operações administrativas de usuário gravam a
   mudança e o evento na mesma transação. Uma variável `nowUtc` por operação. `AuditController` (só `Admin`, só `GET`) lista com
   filtros por ação e período e mostra quem agiu e o alvo.
+- **Relatório de encomendas (Etapa 8B, D-027):** `ReportsController` (só `Admin`; link em "Administração"). `GET Reports/Deliveries` mostra o formulário (status, De e Até; sugere o mês anterior). O `POST` (com `[ValidateAntiForgeryToken]` e `no-store`, porque grava na auditoria) exige as duas datas e valida o período (De ≤ Até, no máximo 366 dias contando as duas pontas, em `DeliveryReportPeriod`, checado no controller e de novo no serviço) e chama `DeliveryService.ExportReportAsync`: a consulta privada `ListForReportAsync` (reaproveita o `ApplyFilter`; encomendas **recebidas** no período, datas inclusive em dias de Brasília, do mais antigo ao mais recente, sem paginação e sem `Description`), `DeliveryReportWorkbook.Build` (aba "Encomendas"; nove colunas; datas como data do Excel em horário de Brasília; todo texto como célula de texto; larguras fixas, cabeçalho em negrito, linha congelada e autofiltro), o evento `DeliveryReportExported` (um único `SaveChanges`) e só então devolve o `.xlsx` (`encomendas_AAAA-MM-DD_a_AAAA-MM-DD.xlsx`, com `nosniff`). Se a auditoria falhar, não há download. O arquivo é gerado na hora e **não é guardado** no servidor. Ficam de fora a descrição, o motivo do cancelamento, quem registrou, quem entregou e a imagem da assinatura. Sem migração.
 - **Usuários (`UsersController`, só `Admin`; D-029):** lista (uma consulta, papel por subconsulta), criar, desativar e
   reativar, trocar papel e **redefinir senha**. Toda a lógica de escrita está no `UserAdministrationService`, atrás do `IUserAdministrationService` (D-034; o controller ainda consulta o `AppDbContext` para a lista e as telas de confirmação): cada operação administrativa usa transação explícita, devolve uma **union** de resultados (`CreateUserOutcome`,
   `DeactivateUserOutcome`, `ReactivateUserOutcome`, `ChangeRoleOutcome`, `ResetPasswordOutcome`, `ChangeOwnPasswordOutcome`)
@@ -147,7 +148,7 @@ Trocar a ordem de autenticação e autorização faz o login "funcionar" e toda 
 ## Configuração, ambiente e dependências
 
 - **.NET 11 SDK**; pacotes em `11.0.0` (`Npgsql.EntityFrameworkCore.PostgreSQL`, `Microsoft.EntityFrameworkCore.Design`,
-  `Microsoft.AspNetCore.Identity.EntityFrameworkCore`, `EFCore.NamingConventions`); `dotnet-ef` 11.0.0 global (D-013).
+  `Microsoft.AspNetCore.Identity.EntityFrameworkCore`, `EFCore.NamingConventions`); `dotnet-ef` 11.0.0 global (D-013). O relatório usa o **ClosedXML 0.105.1** (MIT; versão fixa; a versão no `.csproj` não foi conferida pelo assistente); `SixLabors.Fonts` entra só como dependência transitiva.
   Testes: NUnit 5.0.0, NUnit3TestAdapter 6.3.1, `Microsoft.NET.Test.Sdk` 18.12.0, `NUnit.Analyzers` 4.15.0 e
   `coverlet.collector` 10.1.1 (os dois últimos vieram do template).
 - **Segredos:** `ConnectionStrings:Default`, `Bootstrap:AdminUserName` e `Bootstrap:AdminPassword` em User Secrets no
@@ -158,14 +159,14 @@ Trocar a ordem de autenticação e autorização faz o login "funcionar" e toda 
   "Administração" só para `Admin`; no celular os grupos aparecem abertos.
 - **Testes** (52 execuções esperadas; "verdes" por relato, sem a contagem colada): `Audit/AuditEventsTest` (10), `Deliveries/DeliveryTransitionsTests` (7), `Deliveries/SignatureImageValidatorTests` (21), e em `Users/`:
   `LastAdministratorRuleTests` (6), `UserStatusExtensionsTests` (5), `TemporaryPasswordGeneratorTests` (2) e `RolesTests` (1).
-  Só lógica pura; sem testes de integração (D-028) nem teste das regras de autorização.
+  Só lógica pura; sem testes de integração (D-028) nem teste das regras de autorização. O relatório não tem teste automatizado da orquestração nem da auditoria; o teste opcional `DeliveryReportWorkbookTests` (`=1+1` como texto) foi entregue, mas não se sabe se está no repositório.
 
 ## Implantação (Render, PoC)
 
 Um Web Service com Docker (`CondoPackages.Web/Dockerfile` e `.dockerignore` na raiz; imagens `sdk:11.0` e `aspnet:11.0`) e um PostgreSQL do
 Render. O Render encerra o TLS e repassa HTTP; `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true` recupera o esquema original.
 Porta 10000 (`ASPNETCORE_HTTP_PORTS`). Configuração só por variáveis de ambiente; migrações aplicadas da máquina local.
-As chaves do Data Protection **não** são persistidas. Procedimento em `checkpoints/STEP-10.md`. A migração `AddDeliverySignatures` precisa ser aplicada no banco do Render **antes** de publicar o código da Etapa 14.
+As chaves do Data Protection **não** são persistidas. Procedimento em `checkpoints/STEP-10.md`. A migração `AddDeliverySignatures` precisa ser aplicada no banco do Render **antes** de publicar o código da Etapa 14. O relatório `.xlsx` ainda não foi gerado no contêiner (imagem sem fontes instaladas; as larguras de coluna são fixas por esse motivo).
 
 ## Pontos de atenção conhecidos
 
@@ -182,6 +183,9 @@ As chaves do Data Protection **não** são persistidas. Procedimento em `checkpo
 - **Espaço:** as fotos têm ~3,5 MB em média (medição do responsável) e ficam no PostgreSQL; resolver antes de dados reais (D-036, retenção ou mais espaço). A retenção das imagens está pendente com o responsável.
 - Sem teste automatizado: a atomicidade do `DeliverAsync` com duas gravações e o comportamento do limite do pedido.
 
+- **Relatório:** o `.xlsx` sai do sistema com nomes e apartamentos de até 366 dias; a retenção e o descarte do arquivo baixado são do condomínio (a confirmar com o responsável). Sem teste automatizado: o `ExportReportAsync` (lista, arquivo e auditoria) e o conteúdo do `new_values` (nada impede dado pessoal ali). As licenças das dependências transitivas, exceto `SixLabors.Fonts`, não foram conferidas.
+- **Achado:** o `DeliveryService` ainda tem a sobrecarga pública `DeliverAsync(actor, id, name)` sem assinatura, que não está na interface (inalcançável pelo DI, mas contorna a assinatura obrigatória); decisão pendente.
+
 ## Ainda NÃO implementado (propostas)
 
-Relatório mensal `.xlsx` (D-027, revisado em 16/12/2026: intervalo de até 1 ano e filtro de status); módulo de chaves das áreas comuns; `TimeProvider` injetado e a unificação de `Deliver` e `Cancel` (D-026, não aprovados); otimização das imagens com Magick.NET (D-036); persistência das chaves do Data Protection.
+Módulo de chaves das áreas comuns (Etapa 15, com relatório próprio); `TimeProvider` injetado e a unificação de `Deliver` e `Cancel` (D-026, não aprovados); otimização das imagens com Magick.NET (D-036); persistência das chaves do Data Protection.

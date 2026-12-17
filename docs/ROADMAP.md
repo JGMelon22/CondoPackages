@@ -3,7 +3,7 @@
 Legenda de estado: `Pendente` · `Em andamento` · `Concluída` · `Proposta`.
 Uma etapa só vira `Concluída` depois que o responsável confirmar que os critérios foram atendidos.
 
-_Última atualização: 17/12/2026 (Etapas 11 a 14 concluídas; Etapa 8B em andamento)._
+_Última atualização: 17/12/2026 (Etapas 11 a 14 e 8B concluídas)._
 Pilha: **.NET 11 (STS) e EF Core 11** (D-002 revisado em 23/11/2026). O estado fino de cada passo está no `PROGRESS.md`.
 
 ## Visão geral
@@ -18,7 +18,7 @@ Pilha: **.NET 11 (STS) e EF Core 11** (D-002 revisado em 23/11/2026). O estado f
 | 6 | Entrega e cancelamento | **Concluída** (23/11/2026) | Transições válidas, retirada identificada, justificativa no cancelamento, proteção contra duplo envio |
 | 7 | Auditoria | **Concluída** (28/11/2026, com a ressalva do critério 2) | Eventos gravados na mesma transação; consulta só para `Admin` |
 | 8 | Gerenciamento de usuários | **Concluída** (10/12/2026, com a ressalva do `LastFunctionalAdmin`) | Administração funciona e é protegida por autorização no servidor |
-| 8B | Relatório mensal de entregas (`.xlsx`) | **Em andamento** (decisões aprovadas em 17/12/2026, D-027) | Quem for `Admin` baixa o `.xlsx` de um intervalo de até 366 dias (filtro de status), sem `Description`, sem fórmula injetada, com a exportação auditada e sem guardar o arquivo no servidor |
+| 8B | Relatório mensal de entregas (`.xlsx`) | **Concluída** (17/12/2026, por relato, com ressalvas; D-027) | Quem for `Admin` baixa o `.xlsx` de um intervalo de até 366 dias (filtro de status), sem `Description`, sem fórmula injetada, com a exportação auditada e sem guardar o arquivo no servidor |
 | 9 | Revisão de segurança e testes | **Concluída** (11/12/2026, D-030; itens sem relato no `STEP-09.md`) | Riscos e limitações identificados; testes relevantes executados |
 | 10 | Preparação e implantação (Render) | **Concluída** como PoC (12/12/2026, riscos assumidos no `STEP-10.md`) | Procedimento documentado; custos, limites, riscos e recuperação compreendidos |
 | 11 | Reorganização de pastas | **Concluída** (13/12/2026, por relato) | Mesmo comportamento, respeitando as nove travas do `DECISIONS.md` |
@@ -27,7 +27,7 @@ Pilha: **.NET 11 (STS) e EF Core 11** (D-002 revisado em 23/11/2026). O estado f
 | 14 | Ajustes em Encomendas: detalhes e assinatura de retirada (D-035) | **Concluída** (16/12/2026, por relato; D-035 revisto) | 14.A: tela de detalhes somente leitura; 14.B: foto da assinatura obrigatória na entrega, com armazenamento conforme o D-035; `Operator` e `Admin` veem a imagem (revisão de 16/12/2026) |
 | 15 | Módulo de chaves das áreas comuns | **Proposta** (mudança de escopo) | Regras informadas (`regra_chaves.md`, v0) e escopo aprovado antes |
 
-Os checkpoints das Etapas 1 a 14 estão em `docs/checkpoints/STEP-01.md` a `STEP-14.md`. As Etapas 5 a 8 foram
+Os checkpoints das Etapas 1 a 14 estão em `docs/checkpoints/STEP-01.md` a `STEP-14.md`; o da 8B, em `STEP-08B.md`. As Etapas 5 a 8 foram
 confirmadas em grande parte por relato. A ressalva da 7 é que a falha da auditoria sem gravação parcial só foi provada no
 `Create`, por relato, e não tem teste automatizado. A ressalva da 8 é que a recusa de desativar ou rebaixar o último
 administrador funcional não foi exercitada na prática (a regra pura tem teste; a contagem do serviço, não).
@@ -57,16 +57,22 @@ contas reais é decisão do responsável. Ressalva: o administrador do bootstrap
 
 ## Etapa 8B — passos (D-027)
 
-Decisões 1 a 6 aprovadas em 17/12/2026 ("Aprovo"). Plano **sugerido** (a ordem pode mudar); o estado fino está no `PROGRESS.md`.
+Decisões 1 a 6 aprovadas em 17/12/2026 ("Aprovo"). Etapa fechada no mesmo dia, **por relato e com ressalvas**: o que não foi exercitado
+está como "sem relato" no `PROGRESS.md` e no `checkpoints/STEP-08B.md`. Ramo `feat/deliveries-relatory-xlsx` (PR, merge e deploy não informados).
 
 | Passo | O quê | Estado |
 | --- | --- | --- |
 | 8B.1 | Decisões (D-027, itens 1 a 6) | Concluído (aprovado em 17/12/2026) |
-| 8B.2 | Auditoria da exportação: `AuditAction` nova, tipo de entidade novo e exibição na tela de auditoria | Pendente |
-| 8B.3 | `ListForReportAsync` no `IDeliveryService`, reutilizando o `ApplyFilter` | Pendente |
-| 8B.4 | ClosedXML 0.105.1 (versão fixa), classe pura do arquivo e testes (inclusive `=1+1` como texto) | Pendente |
-| 8B.5 | `ReportsController` (`Admin`), tela de filtros, POST do download e link no menu "Administração" | Pendente |
-| 8B.6 | Roteiro manual (inclusive no contêiner do Render), licenças das dependências transitivas e documentos | Pendente |
+| 8B.2 | Auditoria da exportação: `AuditAction` nova, tipo de entidade novo e exibição na tela de auditoria | Concluído (por relato indireto: o download só sai depois de gravar o evento) |
+| 8B.3 | `DeliveryReportRow`, `DeliveryReportPeriod` e a consulta do relatório (depois privada) | Concluído (por relato indireto: compila e a consulta rodou no 8B.5) |
+| 8B.4 | ClosedXML 0.105.1 e a classe pura `DeliveryReportWorkbook` | Concluído (por relato indireto); teste opcional do `=1+1` sem relato |
+| 8B.5 | `ReportsController` (`Admin`), `ExportReportAsync`, tela de filtros, POST do download e link no menu | Concluído (por relato: o relatório foi gerado) |
+| 8B.6 | Documentos; roteiro completo, licenças das dependências transitivas e teste no contêiner | Documentos fornecidos; o restante **sem relato** |
+
+Ressalvas da 8B: o roteiro manual completo (arquivo aberto no Excel, `=1+1`, períodos inválidos, acesso negado ao `Operator`, evento na tela de
+Auditoria), o `dotnet test` com a contagem, a conferência das licenças e vulnerabilidades transitivas (`dotnet list package`) e o teste no contêiner sem
+fontes ficaram **sem relato**. Os testes da fábrica de auditoria e do rótulo foram descartados a pedido do responsável (risco assumido).
+
 
 ## Etapa 9 — passos (D-030)
 
@@ -132,11 +138,11 @@ Retenção das imagens pendente de confirmação com o responsável pelo condom�
 
 Revisões do D-035 na implementação (16/12/2026): o `Operator` também vê a imagem; entrega e assinatura em dois `SaveChanges` na mesma transação; limite de 5 MiB mantido. Detalhes no `DECISIONS.md` e no `checkpoints/STEP-14.md`.
 
-## Propostas (nenhuma aprovada; a 8B foi aprovada em 17/12/2026 e está em andamento)
+## Propostas (nenhuma aprovada; a 8B foi aprovada e concluída em 17/12/2026)
 
 - **Ordem sugerida em 12/12/2026:** Etapas 11, 12 e 13 da tabela, um tipo de mudança por etapa (cumprida).
 
-- **Etapa 8B — relatório mensal em `.xlsx`** (D-027) — **aprovada em 17/12/2026 e em andamento (ver a seção da Etapa 8B acima); o texto abaixo é o histórico da proposta.** Posição sugerida depois da 8 e antes da 9. Em aberto: o critério do
+- **Etapa 8B — relatório mensal em `.xlsx`** (D-027) — **aprovada e concluída em 17/12/2026 (ver a seção da Etapa 8B acima); o texto abaixo é o histórico da proposta.** Posição sugerida depois da 8 e antes da 9. Em aberto: o critério do
   mês (recebidas, entregues ou com movimento), quem exporta, colunas e se incluem o funcionário. **Revisto em 16/12/2026 (ideia do responsável):** tela nova com filtro de status e intervalo de até 1 ano, arquivo gerado na hora e sem guardar; recomendada a ClosedXML (licença a confirmar); ver `PROGRESS.md`, Próxima ação, item 6. Será tratado **num chat novo**, logo depois da Etapa 14.
 - **Módulo de chaves das áreas comuns** (08/12/2026; agora a Etapa 15): fora do escopo atual; exige aprovação explícita de mudança de
   escopo. Só depois do deploy do MVP; o responsável passa as regras quando chegar a hora. Terá também um relatório (16/12/2026).
@@ -146,7 +152,7 @@ Revisões do D-035 na implementação (16/12/2026): o `Operator` também vê a i
 - **Assinatura de quem retira** (13/12/2026): **aprovada em 15/12/2026 como a Etapa 14.B** (D-035), na forma de foto da assinatura anexada na entrega (não mesa digitalizadora nem desenho na tela). A retenção segue pendente de confirmação com o responsável. **Concluída em 16/12/2026** (Etapa 14).
 
 - **Otimização das imagens de assinatura com Magick.NET** (16/12/2026; D-036): proposta do responsável, não aprovada. Processar no servidor (redimensionar, remover metadados e converter, de preferência para WebP) antes de gravar. Especificação e notas em `ImageMagick.md`. Antes de dados reais, o espaço das imagens (~3,5 MB por foto) precisa de solução: esta, a retenção ou mais espaço.
-- **Ordem combinada em 16/12/2026:** relatório `.xlsx` (chat novo) → módulo de chaves (Etapa 15, com relatório) → otimização das imagens (D-036).
+- **Ordem combinada em 16/12/2026:** relatório `.xlsx` (**feito em 17/12/2026**) → módulo de chaves (Etapa 15, com relatório) → otimização das imagens (D-036).
 
 ## Fora do escopo do MVP
 

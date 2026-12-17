@@ -1,4 +1,5 @@
 namespace CondoPackages.Web.Models.Deliveries;
+
 public class DeliveryReportRow
 {
     public string Apartment { get; init; } = string.Empty;

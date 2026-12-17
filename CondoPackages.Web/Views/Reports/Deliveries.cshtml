@@ -1,0 +1,66 @@
+@using System.Globalization
+@using CondoPackages.Web.Models.Deliveries
+@model DeliveryReportViewModel
+
+@{
+	ViewData["Title"] = "Relatório de encomendas";
+	var fromText = Model.From?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+	var toText = Model.To?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+	var errors = ViewData.ModelState.Values
+	.SelectMany(v => v.Errors)
+	.Select(e => e.ErrorMessage)
+	.Where(m => !string.IsNullOrWhiteSpace(m))
+	.ToList();
+}
+
+<h1 class="h3 mb-3">@ViewData["Title"]</h1>
+
+@if (errors.Count > 0)
+{
+	<div class="alert alert-danger" role="alert">
+		<ul class="mb-0">
+			@foreach (var message in errors)
+			{
+				<li>@message</li>
+			}
+		</ul>
+	</div>
+}
+
+<form method="post" asp-controller="Reports" asp-action="Deliveries" class="card card-body mb-3">
+	<div class="row g-3 align-items-end">
+		<div class="col-12 col-md-4">
+			<label for="status" class="form-label">Status</label>
+			<select id="status" name="status" class="form-select">
+				<option value="">Todos os status</option>
+				@foreach (var status in Enum.GetValues<DeliveryStatus>())
+				{
+					<option value="@status" selected="@(Model.Status == status)">@status.ToLabel()</option>
+				}
+			</select>
+		</div>
+		<div class="col-6 col-md-3">
+			<label for="from" class="form-label">De</label>
+			<input id="from" name="from" type="date" class="form-control" value="@fromText" required/>
+		</div>
+		<div class="col-6 col-md-3">
+			<label for="to" class="form-label">Até</label>
+			<input id="to" name="to" type="date" class="form-control" value="@toText" required/>
+		</div>
+		<div class="col-12 col-md-2">
+			<button type="submit" class="btn btn-primary w-100">Baixar .xlsx</button>
+		</div>
+	</div>
+</form>
+
+<div class="text-muted small">
+	<p class="mb-1">
+		O arquivo traz as encomendas <strong>recebidas</strong> no período (as duas datas incluídas, horário de Brasília),
+		de até @DeliveryReportPeriod.MaxDays dias.
+	</p>
+	<p class="mb-0">
+		Não inclui a descrição, o motivo do cancelamento, a assinatura nem quem registrou ou entregou.
+		Cada download fica registrado na auditoria.
+	</p>
+</div>
