@@ -6,16 +6,16 @@ public static class AuditActionExtensions
     {
         return action switch
         {
-                AuditAction.DeliveryCreated => "Encomenda registrada",
-                AuditAction.DeliveryDelivered => "Encomenda entregue",
-                AuditAction.DeliveryCancelled => "Encomenda cancelada",
-                AuditAction.UserCreated => "Usuário criado",
-                AuditAction.UserDeactivated => "Usuário desativado",
-                AuditAction.UserReactivated => "Usuário reativado",
-                AuditAction.UserRoleChanged => "Papel alterado",
-                AuditAction.UserPasswordReset => "Senha redefinida",
-                AuditAction.DeliveryReportExported => "Relatório de encomendas exportado",
-                _ => action.ToString()
-                };
+            AuditAction.DeliveryCreated => "Encomenda registrada",
+            AuditAction.DeliveryDelivered => "Encomenda entregue",
+            AuditAction.DeliveryCancelled => "Encomenda cancelada",
+            AuditAction.UserCreated => "Usuário criado",
+            AuditAction.UserDeactivated => "Usuário desativado",
+            AuditAction.UserReactivated => "Usuário reativado",
+            AuditAction.UserRoleChanged => "Papel alterado",
+            AuditAction.UserPasswordReset => "Senha redefinida",
+            AuditAction.DeliveryReportExported => "Relatório de encomendas exportado",
+            _ => action.ToString()
+        };
     }
 }

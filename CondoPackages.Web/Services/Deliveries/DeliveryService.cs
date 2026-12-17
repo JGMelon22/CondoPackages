@@ -27,33 +27,33 @@ public class DeliveryService(AppDbContext dbContext) : IDeliveryService
             .AsNoTracking()
             .Where(d => d.Id == id)
             .Select(d => new DeliveryDetails
-                    {
-                        Id = d.Id,
-                        Apartment = d.Apartment,
-                        RecipientName = d.RecipientName,
-                        Carrier = d.Carrier,
-                        TrackingCode = d.TrackingCode,
-                        Description = d.Description,
-                        Status = d.Status,
-                        ReceivedAtUtc = d.ReceivedAtUtc,
-                        ReceivedByName = dbContext.Users
+            {
+                Id = d.Id,
+                Apartment = d.Apartment,
+                RecipientName = d.RecipientName,
+                Carrier = d.Carrier,
+                TrackingCode = d.TrackingCode,
+                Description = d.Description,
+                Status = d.Status,
+                ReceivedAtUtc = d.ReceivedAtUtc,
+                ReceivedByName = dbContext.Users
                             .Where(u => u.Id == d.ReceivedByUserId)
                             .Select(u => u.UserName)
                             .FirstOrDefault(),
-                        DeliveredAtUtc = d.DeliveredAtUtc,
-                        DeliveredByName = dbContext.Users
+                DeliveredAtUtc = d.DeliveredAtUtc,
+                DeliveredByName = dbContext.Users
                             .Where(u => u.Id == d.DeliveredByUserId)
                             .Select(u => u.UserName)
                             .FirstOrDefault(),
-                        CollectedByName = d.CollectedByName,
-                        HasSignature = dbContext.DeliverySignatures.Any(s => s.DeliveryId == d.Id),
-                        CancelledAtUtc = d.CancelledAtUtc,
-                        CancelledByName = dbContext.Users
+                CollectedByName = d.CollectedByName,
+                HasSignature = dbContext.DeliverySignatures.Any(s => s.DeliveryId == d.Id),
+                CancelledAtUtc = d.CancelledAtUtc,
+                CancelledByName = dbContext.Users
                             .Where(u => u.Id == d.CancelledByUserId)
                             .Select(u => u.UserName)
                             .FirstOrDefault(),
-                        CancellationReason = d.CancellationReason
-                        })
+                CancellationReason = d.CancellationReason
+            })
             .FirstOrDefaultAsync(cancellationToken);
     }
 
@@ -87,17 +87,17 @@ public class DeliveryService(AppDbContext dbContext) : IDeliveryService
             .Skip((page - 1) * PageSize)
             .Take(PageSize)
             .Select(d => new DeliveryListItem
-                    {
-                        Id = d.Id,
-                        Apartment = d.Apartment,
-                        RecipientName = d.RecipientName,
-                        Carrier = d.Carrier,
-                        TrackingCode = d.TrackingCode,
-                        Status = d.Status,
-                        CollectedByName = d.CollectedByName,
-                        CancellationReason = d.CancellationReason,
-                        ReceivedAtUtc = d.ReceivedAtUtc
-                        })
+            {
+                Id = d.Id,
+                Apartment = d.Apartment,
+                RecipientName = d.RecipientName,
+                Carrier = d.Carrier,
+                TrackingCode = d.TrackingCode,
+                Status = d.Status,
+                CollectedByName = d.CollectedByName,
+                CancellationReason = d.CancellationReason,
+                ReceivedAtUtc = d.ReceivedAtUtc
+            })
             .ToListAsync(cancellationToken);
 
         return new PagedResponseOffSet<DeliveryListItem>(items, page, PageSize, totalRecords);
@@ -116,17 +116,17 @@ public class DeliveryService(AppDbContext dbContext) : IDeliveryService
             .OrderBy(d => d.ReceivedAtUtc)
             .ThenBy(d => d.Id)
             .Select(d => new DeliveryReportRow
-                    {
-                        Apartment = d.Apartment,
-                        RecipientName = d.RecipientName,
-                        Carrier = d.Carrier,
-                        TrackingCode = d.TrackingCode,
-                        Status = d.Status,
-                        ReceivedAtUtc = d.ReceivedAtUtc,
-                        DeliveredAtUtc = d.DeliveredAtUtc,
-                        CollectedByName = d.CollectedByName,
-                        CancelledAtUtc = d.CancelledAtUtc
-                        })
+            {
+                Apartment = d.Apartment,
+                RecipientName = d.RecipientName,
+                Carrier = d.Carrier,
+                TrackingCode = d.TrackingCode,
+                Status = d.Status,
+                ReceivedAtUtc = d.ReceivedAtUtc,
+                DeliveredAtUtc = d.DeliveredAtUtc,
+                CollectedByName = d.CollectedByName,
+                CancelledAtUtc = d.CancelledAtUtc
+            })
             .ToListAsync(cancellationToken);
     }
 
@@ -149,17 +149,17 @@ public class DeliveryService(AppDbContext dbContext) : IDeliveryService
             .ThenByDescending(d => d.Id)
             .Take(take)
             .Select(d => new DeliveryListItem
-                    {
-                        Id = d.Id,
-                        Apartment = d.Apartment,
-                        RecipientName = d.RecipientName,
-                        Carrier = d.Carrier,
-                        TrackingCode = d.TrackingCode,
-                        Status = d.Status,
-                        CollectedByName = d.CollectedByName,
-                        CancellationReason = d.CancellationReason,
-                        ReceivedAtUtc = d.ReceivedAtUtc
-                        })
+            {
+                Id = d.Id,
+                Apartment = d.Apartment,
+                RecipientName = d.RecipientName,
+                Carrier = d.Carrier,
+                TrackingCode = d.TrackingCode,
+                Status = d.Status,
+                CollectedByName = d.CollectedByName,
+                CancellationReason = d.CancellationReason,
+                ReceivedAtUtc = d.ReceivedAtUtc
+            })
             .ToListAsync(cancellationToken);
     }
 
@@ -182,7 +182,7 @@ public class DeliveryService(AppDbContext dbContext) : IDeliveryService
             ReceivedAtUtc = nowUtc,
             ReceivedByUserId = actorUserId,
             Status = DeliveryStatus.Pending
-            };
+        };
 
         await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
 
@@ -265,11 +265,11 @@ public class DeliveryService(AppDbContext dbContext) : IDeliveryService
         }
 
         dbContext.DeliverySignatures.Add(new DeliverySignature
-                                         {
-                                             DeliveryId = delivery.Id,
-                                             Content = content,
-                                             ContentType = contentType
-                                             });
+        {
+            DeliveryId = delivery.Id,
+            Content = content,
+            ContentType = contentType
+        });
         await dbContext.SaveChangesAsync(cancellationToken);
 
         await transaction.CommitAsync(cancellationToken);
