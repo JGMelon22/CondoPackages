@@ -1,7 +1,7 @@
 # Handoff — retomada em nova conversa
 
-_Última atualização: 15/12/2026._ **Etapas 1 a 13 concluídas** (a 12 e a 13 por relato; ver `checkpoints/STEP-12.md` e `STEP-13.md`).
-**A próxima é a Etapa 14 (ajustes em Encomendas, D-035): 14.A detalhes da encomenda e depois 14.B foto da assinatura de retirada. As chaves passam a ser a Etapa 15.** Pilha **.NET 11 / EF Core 11**. Testes no repositório: **31**.
+_Última atualização: 16/12/2026._ **Etapas 1 a 14 concluídas** (da 12 em diante por relato; ver `checkpoints/STEP-12.md` a `STEP-14.md`).
+**A próxima é o relatório mensal em `.xlsx` (D-027 revisado, Etapa 8B), num chat novo; depois as chaves (Etapa 15, que também terá relatório) e, por último, a otimização das imagens com Magick.NET (D-036).** Pilha **.NET 11 / EF Core 11**. Testes no repositório: **52** ("verdes" por relato; a contagem não foi colada).
 
 > **Nomes de código (D-023):** `Package` virou `Delivery` em 09/11/2026 (tabela `deliveries`, enum `DeliveryStatus`). O
 > projeto e o banco continuam `CondoPackages`/`condopackages_dev`. Os checkpoints antigos mantêm os nomes da época.
@@ -43,16 +43,16 @@ encomendas.
   na Etapa 10) e a senha de desenvolvimento foi compartilhada em conversa. Hoje existem o administrador do bootstrap e
   contas de teste (`porteiro1`, `Operator`).
 - Banco de desenvolvimento: PostgreSQL 18.6 em Docker (`localhost:5432`, `condopackages_dev`, usuário `postgres`, só
-  desenvolvimento). 7 migrações aplicadas (até `AddMustChangePassword`); o 8.7 não criou migração. O banco foi recriado antes
+  desenvolvimento). 8 migrações aplicadas no banco de desenvolvimento (até `AddDeliverySignatures`; no Render, a última ainda não); o 8.7 não criou migração. O banco foi recriado antes
   de 08/12/2026 (a auditoria recomeça no id 1). Detalhes de modelo e fluxo: `ARCHITECTURE.md`.
 - **Etapa 12 (D-033):** navbar "Portaria", início como balcão com "Entregar", listagem em cartões no celular com o motivo do
   cancelamento, formulários maiores. Merge e deploy da Etapa 12 não informados.
-- **Etapa 13 (D-034):** `IUserAdministrationService` e `IDeliveryService` (`AddScoped`); o `DeliveryService` concentra as escritas e as leituras de encomendas (inclusive o balcão), e `DeliveriesController` e `HomeController` não usam mais o `AppDbContext` (`UsersController` e `AuditController` ainda consultam o contexto, só leituras). Overrides de `ToString` removidos. **Achado:** o `Program.cs` não registrava os filtros globais `RequirePasswordChangeFilter` e `AutoValidateAntiforgeryToken`, apesar da documentação; restaurados no ramo `fix/global-filters` (causa e data da remoção desconhecidas; por relato, a senha temporária cai em "Alterar senha" e o `POST` sem token responde 400). Ramo `refactor/step-13-services` (já com o `fix`). PR mergeado na `dev` em 15/12/2026; merge na `main` e deploy não informados.
-- **Etapa 14 (D-035), escopo aprovado em 15/12/2026, nada implementado:** 14.A tela de detalhes somente leitura (`GetDetailsAsync`, link na listagem); 14.B foto da assinatura **obrigatória** nas novas entregas (`IFormFile` no controller, `Stream` no serviço), guardada numa tabela do PostgreSQL (`bytea`) porque o disco do Render gratuito é efêmero; limite de 5 MB, só JPEG e PNG validados pelos primeiros bytes; **só o `Admin` vê a imagem**; retenção **pendente** com o responsável pelo condomínio. Mudança de escopo registrada (o `PROMPT.md` seção 3 excluía assinaturas).
-- **Etapa 9 (D-030):** política de *fallback* (autenticado) e `AutoValidateAntiforgeryToken` globais; página de auditoria
+- **Etapa 13 (D-034):** `IUserAdministrationService` e `IDeliveryService` (`AddScoped`); o `DeliveryService` concentra as escritas e as leituras de encomendas (inclusive o balcão), e `DeliveriesController` e `HomeController` não usam mais o `AppDbContext` (`UsersController` e `AuditController` ainda consultam o contexto, só leituras). Overrides de `ToString` removidos. **Achado:** o `Program.cs` não registrava os filtros globais `RequirePasswordChangeFilter` e `AutoValidateAntiforgeryToken`, apesar da documentação; restaurados no ramo `fix/global-filters` (causa e data da remoção desconhecidas; por relato, a senha temporária cai em "Alterar senha" e o `POST` sem token responde 400). Ramo `refactor/step-13-services` (já com o `fix`). PR mergeado na `dev` em 15/12/2026; merge na `main` e deploy não informados. **Depois (16/12/2026):** o responsável retirou de propósito o `AutoValidateAntiforgeryToken` global; cada ação de escrita leva `[ValidateAntiForgeryToken]`.
+- **Etapa 14 (D-035), concluída em 16/12/2026 (por relato; `checkpoints/STEP-14.md`):** 14.A: `GET Deliveries/Details/{id}` (somente leitura, `Operator` e `Admin`), `GetDetailsAsync` e link "Detalhes" na listagem. 14.B: foto da assinatura **obrigatória** nas novas entregas (`IFormFile` no controller, `Stream` no serviço), na tabela `delivery_signatures` (`bytea`, 1:1, migração `AddDeliverySignatures`), com limite de 5 MiB e só JPEG e PNG validados pelos primeiros bytes (`SignatureImageValidator`); a imagem é servida por `GET Deliveries/Signature/{id}` (`Operator` e `Admin`, `no-store`, `nosniff`); as entregas anteriores mostram "Sem assinatura". Revisões do D-035: o `Operator` também vê a imagem; dois `SaveChanges` na mesma transação. **Pendências:** a migração só foi aplicada no banco local (**aplicar no Render antes de publicar**); retenção das imagens (responsável); **espaço** (~3,5 MB por foto, medição do responsável), a resolver antes de dados reais; `AutoValidateAntiforgeryToken` global retirado de propósito (D-030, item 2, revisto).
+- **Etapa 9 (D-030):** política de *fallback* (autenticado) global e, na época, `AutoValidateAntiforgeryToken` global (retirado em 16/12/2026); página de auditoria
   corrigida (usuário e alvo); só o tema Flatly no layout; página `Privacy` removida; `GET Deactivate` recusa a própria conta;
   roteiro manual (bloqueio, papel forjado, `LastFunctionalAdmin`, logout, `Operator`) por relato.
-- Testes (31 execuções, em `Audit/`, `Deliveries/` e `Users/`). Só lógica pura. O `AuthorizationRulesTests` não existe no
+- Testes (52 execuções esperadas, "verdes" por relato, em `Audit/`, `Deliveries/` e `Users/`). Só lógica pura. O `AuthorizationRulesTests` não existe no
   repositório (risco assumido, D-032).
 
 ## 4. Convenções e lições que valem no dia a dia
@@ -72,14 +72,14 @@ encomendas.
 - Trocar a senha troca o `security_stamp`: depois de `ChangePasswordAsync`, **reemitir o cookie** com `RefreshSignInAsync`. O
   Identity não proíbe repetir a senha atual: a regra "nova ≠ atual" é nossa.
 - Filtro global, e não middleware, para a troca forçada (o middleware pegaria os arquivos estáticos). Todo controller novo
-  precisa do seu `[Authorize(Roles = ...)]`: a política de *fallback* (autenticado) e o `AutoValidateAntiforgeryToken` globais (D-030)
-  cobrem o esquecimento, mas não substituem o papel. Os arquivos estáticos são liberados com `MapStaticAssets().AllowAnonymous()` (sem isso, a tela de login fica sem CSS).
+  precisa do seu `[Authorize(Roles = ...)]`: a política de *fallback* (autenticado) cobre o esquecimento do `[Authorize]`, mas não substitui o papel. **Toda ação que altera dados leva `[ValidateAntiForgeryToken]`: não há filtro global** (decisão de 16/12/2026). Os arquivos estáticos são liberados com `MapStaticAssets().AllowAnonymous()` (sem isso, a tela de login fica sem CSS).
 - A ordem do pipeline é `UseRouting`, `UseAuthentication`, `UseAuthorization` (trocar faz o login "funcionar" e toda página
   protegida redirecionar ao login).
 - Atributos de validação em record posicional vão nos parâmetros (`[param: ...]`), nunca `[property: ...]`; o rótulo
   (`[property: Display]`) fica na propriedade. `@` literal no Razor é `@@`. O filtro de ação não pode se chamar `Action`
   (valor de rota do MVC). `Add` não acessa o banco: `AddAsync` é desnecessário.
-- Uma configuração nova do EF precisa ser registrada à mão no `OnModelCreating` (D-010).
+- Uma configuração nova do EF precisa ser registrada à mão no `OnModelCreating` (D-010). Entidade nova também precisa do `DbSet` (sem ele, `dbContext.X` não compila, embora a migração saia certa).
+- **Upload da assinatura (D-035):** o serviço lê o `Stream` com `SignatureImageValidator.ReadWithinLimitAsync` (para ao passar de 5 MiB), confere o tipo pelos primeiros bytes e grava a assinatura no segundo `SaveChanges` da mesma transação; a ação que serve a imagem define `nosniff` e `no-store`. `FindAsync` com `CancellationToken` exige `new object[] { id }` (um objeto anônimo vira valor de chave).
 
 **Banco e migrações**
 
@@ -97,6 +97,8 @@ encomendas.
   concluir. Um teste só protege uma decisão se falhar quando ela for violada. Um `[TestCase]` com dois casos conta duas
   execuções.
 - A senha de desenvolvimento foi compartilhada em conversa: não reutilizá-la fora da máquina local.
+- Documentação defasada: em 16/12/2026 o `ARCHITECTURE.md`, o D-030 e este arquivo ainda diziam que o `AutoValidateAntiforgeryToken` era global, e o código mostrava o contrário. Confira o `Program.cs`.
+- Uma foto de câmera de celular tem ~3,5 MB (medição do responsável): o espaço do banco é o limite real do recurso.
 
 ## 5. Comandos (na raiz do repositório)
 
@@ -120,7 +122,7 @@ Estão no `DECISIONS.md`. As que mais pesam: MVC com Controllers + Views (D-001)
 registradas uma a uma (D-010); papéis, não claims, e `Admin` sem o papel `Operator` (D-019); `Delivered` e `Cancelled` são
 finais e `xmin` só para o duplo clique (D-025); auditoria por fábricas estáticas, sem interceptor, na mesma transação
 (D-028); testes de integração declinados (D-028); `UserAdministrationService` (concreto até o D-034, que lhe deu interface), resultados em union,
-nenhuma conta real antes do 8.7 (D-029; condição cumprida em 09/12/2026); D-030 (Etapa 9: fallback autenticada, antifalsificação global, teste de autorização por reflexão; integração segue declinada). **D-026 (só o `TimeProvider` e a unificação de `Deliver` e `Cancel`) e D-027 são propostas não aprovadas: não implementar.** O D-034 foi implementado na Etapa 13. **D-035** (Etapa 14: detalhes e assinatura) está aprovado e ainda não implementado.
+nenhuma conta real antes do 8.7 (D-029; condição cumprida em 09/12/2026); D-030 (Etapa 9: fallback autenticada, antifalsificação global, teste de autorização por reflexão; integração segue declinada). **D-026 (só o `TimeProvider` e a unificação de `Deliver` e `Cancel`) e D-027 são propostas não aprovadas: não implementar.** O D-034 foi implementado na Etapa 13. **D-035** (Etapa 14: detalhes e assinatura) foi implementado e revisto em 16/12/2026 (o `Operator` também vê a imagem; dois `SaveChanges`; ver o próprio D-035). **D-036** (otimização das imagens com Magick.NET) e o **D-027** revisado (relatório `.xlsx`) são propostas não aprovadas: não implementar sem aprovação.
 
 ## 7. Pendências
 
@@ -128,19 +130,20 @@ Em `PROGRESS.md`. A reorganização de pastas foi feita na Etapa 11 (D-032).
 
 ## 8. Próxima tarefa concreta
 
-1. **Etapa 14.A (detalhes):** criar o ramo `feat/step-14-delivery-details` a partir da `dev` e implementar `GetDetailsAsync`, a ação
-   `Details` e o link na listagem (D-035). Depois, 14.B (assinatura), com migração revisada antes de aplicar.
-2. Decisão do responsável, fora do código: merge da `dev` na `main` e deploy (Etapas 11 a 13); depois do deploy, conferir em produção a
-   troca forçada da senha temporária. Para saber se a `main` antiga tinha os filtros globais:
-   `git log -S "RequirePasswordChangeFilter" -- CondoPackages.Web/Program.cs`.
-3. Chaves (Etapa 15): regras iniciais em `regra_chaves.md` (v0, não é decisão); exigem mudança de escopo aprovada antes.
-4. Antes de dados reais: `checkpoints/STEP-10.md`, seção 5, e a retenção das assinaturas (D-035).
+1. **Relatório mensal em `.xlsx` (D-027 revisado, Etapa 8B), num chat novo e limpo.** Ideia do responsável (16/12/2026): tela nova com o filtro de status e um intervalo de datas de no máximo 1 ano; arquivo gerado na hora, para download, **sem guardar no servidor e sem histórico**. Biblioteca recomendada: ClosedXML (licença **a confirmar** no NuGet). Decisões a fechar **antes** de codar (lista completa em `PROGRESS.md`, Próxima ação, item 6): qual data filtra, quem baixa, auditar a exportação, colunas e o que significa "até 1 ano". Depois dele: chaves (Etapa 15, com relatório próprio) e, por último, a otimização das imagens (D-036, `ImageMagick.md`).
+2. Decisão do responsável, fora do código: merge da `dev` na `main` e deploy (Etapas 11 a 14). **Antes de publicar o código da Etapa 14, aplicar a migração `AddDeliverySignatures` no banco do Render** (como as anteriores). Depois, conferir em produção: a troca forçada da senha temporária, uma entrega com foto e a exibição da imagem para `Operator` e `Admin`.
+3. Antes de dados reais: `checkpoints/STEP-10.md`, seção 5; a retenção das assinaturas (D-035) e o **espaço** (~3,5 MB por foto: otimização, retenção ou mais espaço).
+4. Opcional, fora de etapa: um teste por reflexão que falhe se alguma ação de escrita estiver sem `[ValidateAntiForgeryToken]`.
 
 ## 9. Como continuar em uma conversa nova
 
-1. **Anexar (limite de 20):** 1 `PROMPT.md`, 2 `HANDOFF.md`, 3 `DECISIONS.md`, 4 `PROGRESS.md`, 5 `ROADMAP.md`,
-   6 `ARCHITECTURE.md`; para o 14.A, também 7 `Views/Deliveries/Index.cshtml` (e as partials que ele usar), `Views/Deliveries/Deliver.cshtml`,
-   `CondominiumTime.cs` e `ApplicationUser.cs`. Para as chaves, o `regra_chaves.md`.
-2. **Colar como bloco de código:** nada.
-3. **Texto:** "Leia o PROMPT.md e o HANDOFF.md. Vamos começar a Etapa 14.A (detalhes da encomenda, D-035). Seguem os arquivos de código."
+Para o **relatório `.xlsx`** (conversa nova e limpa):
+
+1. **Anexar (limite de 20):**
+   1. `PROMPT.md`; 2. `HANDOFF.md`; 3. `DECISIONS.md`; 4. `PROGRESS.md`; 5. `ROADMAP.md`; 6. `ARCHITECTURE.md` (os seis, já atualizados em 16/12/2026);
+   7. `Services/Deliveries/DeliveryService.cs` (o filtro `ApplyFilter` é privado; vamos reaproveitá-lo);
+   8. `Services/Deliveries/IDeliveryService.cs`; 9. `Models/Deliveries/DeliveryListFilter.cs`; 10. `Models/Deliveries/Delivery.cs`; 11. `Models/Deliveries/DeliveryStatus.cs`; 12. `Models/Deliveries/DeliveryStatusExtensions.cs`; 13. `Models/Deliveries/CondominiumTime.cs`;
+   14. `Controllers/DeliveriesController.cs`; 15. `Views/Deliveries/Index.cshtml` (formulário de filtros); 16. `Views/Shared/_Layout.cshtml` (link no menu); 17. `Models/Users/Roles.cs`; 18. `Models/Audit/AuditEvent.cs`; 19. `Models/Audit/AuditAction.cs` (se a exportação for auditada); 20. `CondoPackages.Web/CondoPackages.Web.csproj`.
+2. **Colar como bloco de código** (passou de 20): o `Dockerfile` (as fontes no Linux importam para o ClosedXML) e o `Program.cs`.
+3. **Texto:** "Leia o PROMPT.md e o HANDOFF.md. Vamos começar o relatório mensal em .xlsx (D-027 revisado; ver o PROGRESS.md, Próxima ação, item 6). Seguem os arquivos de código."
 4. Nunca enviar senhas, tokens ou strings de conexão reais.

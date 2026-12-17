@@ -4,18 +4,20 @@ Sistema web simples para substituir o caderno físico de encomendas da portaria 
 administradores registram as encomendas recebidas, consultam, marcam como entregues e mantêm um histórico de auditoria.
 O foco é **exclusivamente o controle de encomendas**.
 
-> **Estado atual (15/12/2026):** Etapas 1 a 13 concluídas. Publicado no Render como **prova de conceito**: não use com dados
-> reais de moradores. Detalhes em [`docs/PROGRESS.md`](docs/PROGRESS.md) e [`docs/ROADMAP.md`](docs/ROADMAP.md).
+> **Estado atual (16/12/2026):** Etapas 1 a 14 concluídas. A versão do Render é uma **prova de conceito**: não use com dados
+> reais de moradores (a publicação das Etapas 11 a 14 não foi informada). Detalhes em [`docs/PROGRESS.md`](docs/PROGRESS.md) e [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
 ## O que já funciona
 
 - Login individual por nome de usuário, com papéis `Operator` (porteiro) e `Admin`; sem cadastro público.
 - Cadastro de encomendas, listagem com busca (apartamento ou destinatário), filtros por status e período e paginação.
-- Entrega (com o nome de quem retirou) e cancelamento (com justificativa), com proteção contra duplo envio e concorrência.
+- Entrega (com o nome e a **foto da assinatura** de quem retirou, obrigatória, JPEG ou PNG de até 5 MB) e cancelamento (com justificativa), com proteção contra duplo envio e concorrência.
+- Detalhes de cada encomenda (somente leitura), com a foto da assinatura nas entregas feitas depois da Etapa 14; porteiros e administradores veem a imagem.
 - Auditoria das ações, consultável só pelo `Admin`.
-- Gerenciamento de usuários pelo `Admin`: criar (com senha temporária), desativar, reativar, trocar o papel e redefinir a senha.
+- Gerenciamento de usuários pelo `Admin`: criar (com senha temporária), desativar, reativar e trocar o papel.
 - Alterar a própria senha e troca obrigatória da senha temporária no primeiro acesso.
-- Interface pensada para o celular: a tela inicial é o balcão (pendentes e atalho para entregar) e a listagem vira cartões em telas pequenas.
+
+- Redefinição de senha pelo `Admin`.
 
 Ainda não existe: relatórios. O escopo do MVP, e o que está fora dele, está no [`docs/ROADMAP.md`](docs/ROADMAP.md).
 A implantação está descrita em [`docs/checkpoints/STEP-10.md`](docs/checkpoints/STEP-10.md).
@@ -50,10 +52,6 @@ CondoPackages/
 ├── docs/                     # documentação (ver abaixo)
 └── README.md
 ```
-
-Dentro de `CondoPackages.Web`: `Controllers/` (finos: validação do formulário, usuário logado e escolha da view), `Services/` (regras,
-transações e auditoria, atrás de interfaces), `Models/`, `Data/` (EF Core e Identity) e `Views/`. O desenho completo está em
-[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ## Configuração do ambiente local
 

@@ -3,7 +3,7 @@
 Legenda de estado: `Pendente` · `Em andamento` · `Concluída` · `Proposta`.
 Uma etapa só vira `Concluída` depois que o responsável confirmar que os critérios foram atendidos.
 
-_Última atualização: 15/12/2026 (Etapas 11, 12 e 13 concluídas; Etapa 14 aprovada)._
+_Última atualização: 16/12/2026 (Etapas 11 a 14 concluídas)._
 Pilha: **.NET 11 (STS) e EF Core 11** (D-002 revisado em 23/11/2026). O estado fino de cada passo está no `PROGRESS.md`.
 
 ## Visão geral
@@ -18,16 +18,16 @@ Pilha: **.NET 11 (STS) e EF Core 11** (D-002 revisado em 23/11/2026). O estado f
 | 6 | Entrega e cancelamento | **Concluída** (23/11/2026) | Transições válidas, retirada identificada, justificativa no cancelamento, proteção contra duplo envio |
 | 7 | Auditoria | **Concluída** (28/11/2026, com a ressalva do critério 2) | Eventos gravados na mesma transação; consulta só para `Admin` |
 | 8 | Gerenciamento de usuários | **Concluída** (10/12/2026, com a ressalva do `LastFunctionalAdmin`) | Administração funciona e é protegida por autorização no servidor |
-| 8B | Relatório mensal de entregas (`.xlsx`) | **Proposta**, não aprovada (D-027) | O `Admin` baixa o `.xlsx` de um mês, sem `Description`, sem fórmula injetada |
+| 8B | Relatório mensal de entregas (`.xlsx`) | **Proposta**, não aprovada (D-027; ideia revista em 16/12/2026) | Quem tiver permissão baixa o `.xlsx` de um intervalo de até 1 ano (filtro de status), sem `Description`, sem fórmula injetada e sem guardar o arquivo no servidor |
 | 9 | Revisão de segurança e testes | **Concluída** (11/12/2026, D-030; itens sem relato no `STEP-09.md`) | Riscos e limitações identificados; testes relevantes executados |
 | 10 | Preparação e implantação (Render) | **Concluída** como PoC (12/12/2026, riscos assumidos no `STEP-10.md`) | Procedimento documentado; custos, limites, riscos e recuperação compreendidos |
 | 11 | Reorganização de pastas | **Concluída** (13/12/2026, por relato) | Mesmo comportamento, respeitando as nove travas do `DECISIONS.md` |
 | 12 | Polimento visual | **Concluída** (13/12/2026, por relato) | Telas consistentes no celular e no computador |
 | 13 | Serviços com interface (D-034) | **Concluída** (15/12/2026, por relato) | Mesmo comportamento, sem orquestração de negócio nos controllers |
-| 14 | Ajustes em Encomendas: detalhes e assinatura de retirada (D-035) | **Em andamento** (escopo aprovado em 15/12/2026) | 14.A: tela de detalhes somente leitura; 14.B: foto da assinatura obrigatória na entrega, com armazenamento e acesso conforme o D-035 |
+| 14 | Ajustes em Encomendas: detalhes e assinatura de retirada (D-035) | **Concluída** (16/12/2026, por relato; D-035 revisto) | 14.A: tela de detalhes somente leitura; 14.B: foto da assinatura obrigatória na entrega, com armazenamento conforme o D-035; `Operator` e `Admin` veem a imagem (revisão de 16/12/2026) |
 | 15 | Módulo de chaves das áreas comuns | **Proposta** (mudança de escopo) | Regras informadas (`regra_chaves.md`, v0) e escopo aprovado antes |
 
-Os checkpoints das Etapas 1 a 13 estão em `docs/checkpoints/STEP-01.md` a `STEP-13.md`. As Etapas 5 a 8 foram
+Os checkpoints das Etapas 1 a 14 estão em `docs/checkpoints/STEP-01.md` a `STEP-14.md`. As Etapas 5 a 8 foram
 confirmadas em grande parte por relato. A ressalva da 7 é que a falha da auditoria sem gravação parcial só foi provada no
 `Create`, por relato, e não tem teste automatizado. A ressalva da 8 é que a recusa de desativar ou rebaixar o último
 administrador funcional não foi exercitada na prática (a regra pura tem teste; a contagem do serviço, não).
@@ -107,31 +107,36 @@ Retenção das imagens pendente de confirmação com o responsável pelo condom�
 | Passo | O quê | Estado |
 | --- | --- | --- |
 | 14.1 | Decisões (D-035) | Concluído (aprovado em 15/12/2026) |
-| 14.A.1 | `GetDetailsAsync` e `DeliveryDetails` | Pendente |
-| 14.A.2 | Ação `Details` e a tela somente leitura | Pendente |
-| 14.A.3 | Link "Detalhes" na listagem (tabela e cartões) | Pendente |
-| 14.B.1 | Migração da tabela `delivery_signatures` (script revisado antes de aplicar) | Pendente |
-| 14.B.2 | Validador da imagem (lógica pura) e testes unitários | Pendente |
-| 14.B.3 | `DeliverAsync` com `Stream` | Pendente |
-| 14.B.4 | Controller (`IFormFile`) e tela de entrega (multipart, campo obrigatório) | Pendente |
-| 14.B.5 | Exibição nos detalhes (só o `Admin` vê a imagem) | Pendente |
-| 14.B.6 | Roteiro manual e documentos | Pendente |
+| 14.A.1 | `GetDetailsAsync` e `DeliveryDetails` | Concluído (por relato, 16/12/2026) |
+| 14.A.2 | Ação `Details` e a tela somente leitura | Concluído (por relato, 16/12/2026) |
+| 14.A.3 | Link "Detalhes" na listagem (tabela e cartões) | Concluído (por relato, 16/12/2026) |
+| 14.B.1 | Migração da tabela `delivery_signatures` (script revisado antes de aplicar) | Concluído (por relato, 16/12/2026) |
+| 14.B.2 | Validador da imagem (lógica pura) e testes unitários | Concluído (por relato, 16/12/2026) |
+| 14.B.3 | `DeliverAsync` com `Stream` | Concluído (por relato, 16/12/2026) |
+| 14.B.4 | Controller (`IFormFile`) e tela de entrega (multipart, campo obrigatório) | Concluído (por relato, 16/12/2026) |
+| 14.B.5 | Exibição nos detalhes (`Operator` e `Admin` veem a imagem, revisão de 16/12/2026) | Concluído (por relato, 16/12/2026) |
+| 14.B.6 | Roteiro manual e documentos | Concluído (por relato, 16/12/2026) |
+
+Revisões do D-035 na implementação (16/12/2026): o `Operator` também vê a imagem; entrega e assinatura em dois `SaveChanges` na mesma transação; limite de 5 MiB mantido. Detalhes no `DECISIONS.md` e no `checkpoints/STEP-14.md`.
 
 ## Propostas (nenhuma aprovada)
 
 - **Ordem sugerida em 12/12/2026:** Etapas 11, 12 e 13 da tabela, um tipo de mudança por etapa (cumprida).
 
 - **Etapa 8B — relatório mensal em `.xlsx`** (D-027): posição sugerida depois da 8 e antes da 9. Em aberto: o critério do
-  mês (recebidas, entregues ou com movimento), quem exporta, colunas e se incluem o funcionário.
+  mês (recebidas, entregues ou com movimento), quem exporta, colunas e se incluem o funcionário. **Revisto em 16/12/2026 (ideia do responsável):** tela nova com filtro de status e intervalo de até 1 ano, arquivo gerado na hora e sem guardar; recomendada a ClosedXML (licença a confirmar); ver `PROGRESS.md`, Próxima ação, item 6. Será tratado **num chat novo**, logo depois da Etapa 14.
 - **Módulo de chaves das áreas comuns** (08/12/2026; agora a Etapa 15): fora do escopo atual; exige aprovação explícita de mudança de
-  escopo. Só depois do deploy do MVP; o responsável passa as regras quando chegar a hora.
+  escopo. Só depois do deploy do MVP; o responsável passa as regras quando chegar a hora. Terá também um relatório (16/12/2026).
 - **Reorganização de pastas** (10/12/2026; **feita na Etapa 11**): refactor sem mudança de comportamento **depois do MVP**, com as nove travas
   do `DECISIONS.md`; inclui mover os 10 tipos de resultado de `Models/Users` para `Services/Users`.
 
-- **Assinatura de quem retira** (13/12/2026): **aprovada em 15/12/2026 como a Etapa 14.B** (D-035), na forma de foto da assinatura anexada na entrega (não mesa digitalizadora nem desenho na tela). A retenção segue pendente de confirmação com o responsável.
+- **Assinatura de quem retira** (13/12/2026): **aprovada em 15/12/2026 como a Etapa 14.B** (D-035), na forma de foto da assinatura anexada na entrega (não mesa digitalizadora nem desenho na tela). A retenção segue pendente de confirmação com o responsável. **Concluída em 16/12/2026** (Etapa 14).
+
+- **Otimização das imagens de assinatura com Magick.NET** (16/12/2026; D-036): proposta do responsável, não aprovada. Processar no servidor (redimensionar, remover metadados e converter, de preferência para WebP) antes de gravar. Especificação e notas em `ImageMagick.md`. Antes de dados reais, o espaço das imagens (~3,5 MB por foto) precisa de solução: esta, a retenção ou mais espaço.
+- **Ordem combinada em 16/12/2026:** relatório `.xlsx` (chat novo) → módulo de chaves (Etapa 15, com relatório) → otimização das imagens (D-036).
 
 ## Fora do escopo do MVP
 
 Portal de moradores, notificações, app móvel, PWA e offline, visitantes e veículos, ocorrências gerais, reservas de áreas
-comuns, QR Code, fotos e documentos, integrações com transportadoras, API REST separada, SPA, microsserviços, filas,
+comuns, QR Code, fotos (exceto a foto da assinatura de quem retira, D-035) e documentos, integrações com transportadoras, API REST separada, SPA, microsserviços, filas,
 cache, CQRS e MediatR, event sourcing. Qualquer mudança de escopo exige aprovação explícita e registro no `DECISIONS.md`.

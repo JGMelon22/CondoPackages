@@ -1,6 +1,6 @@
 # Arquitetura
 
-_Última atualização: 15/12/2026 — estado ao fim da Etapa 13._
+_Última atualização: 16/12/2026 — estado ao fim da Etapa 14._
 
 > Este documento descreve somente o que **existe**. O que é proposta aparece separado no fim. Em caso de dúvida entre este
 > texto e o código, vale o código; me avise para corrigir o documento.
@@ -18,7 +18,7 @@ Navegador ──HTTP(S)──▶ CondoPackages.Web (ASP.NET Core MVC)
                          ├── Models        → entidades, ViewModels, tipos de listagem
                          ├── Services      → UserAdministrationService e DeliveryService (com interfaces) e seus resultados
                          ├── Data          → AppDbContext, Configurations, IdentityBootstrap
-                         ├── Migrations    → 7 migrações + snapshot
+                         ├── Migrations    → 8 migrações + snapshot
                          └── wwwroot       → css, js (site.js), lib
                                   │  EF Core + Npgsql
                                   ▼
@@ -38,7 +38,7 @@ Navegador ──HTTP(S)──▶ CondoPackages.Web (ASP.NET Core MVC)
 - `Filters/`: `RequirePasswordChangeFilter`.
 - `Models/Deliveries/`: `Delivery` (entidade, com `TryMarkAsDelivered` e `TryCancel`), `DeliveryStatus`,
   `DeliveryStatusExtensions` (rótulos), ViewModels de entrada (`CreateDeliveryViewModel`, `DeliveryViewModel`,
-  `CancelViewModel`), listagem (`DeliveryListFilter`, com `HasInvalidPeriod()`, `DeliveryListItem`, `DeliveryListViewModel`), `DeliverySummary` (resumo das telas de confirmação), `ApartmentCatalog`,
+  `CancelViewModel`), listagem (`DeliveryListFilter`, com `HasInvalidPeriod()`, `DeliveryListItem`, `DeliveryListViewModel`), `DeliverySummary` (resumo das telas de confirmação), `DeliveryDetails` (tela de detalhes, só leitura), `DeliverySignature` (entidade da foto da assinatura), `SignatureImage` (saída: bytes e tipo da imagem), `ApartmentCatalog`,
   `ValidApartmentAttribute`, `CondominiumTime` (fuso `America/Sao_Paulo`).
 - `Models/Audit/`: `AuditEvent` (fábricas estáticas), `AuditAction`, `AuditEntityTypes`, `AuditActionExtensions` (rótulos) e os
   tipos da consulta (`AuditListFilter`, `AuditListItem`, `AuditListViewModel`).
@@ -49,9 +49,9 @@ Navegador ──HTTP(S)──▶ CondoPackages.Web (ASP.NET Core MVC)
 - `Models/Account/`: `LoginViewModel` e `ChangePasswordViewModel` (`class`, e não `record`; ver "Modelos com senha").
 - `Services/Users/`: `IUserAdministrationService`, `UserAdministrationService`, `LastAdministratorRule`, `TemporaryPasswordGenerator`.
   - `Results/`: os resultados do serviço (unions e records, um tipo por arquivo).
-- `Services/Deliveries/`: `IDeliveryService`, `DeliveryService`.
-  - `Results/`: `DeliverOutcome` e `CancelOutcome` (unions) e os casos `DeliveryDelivered`, `DeliveryCancelled`, `DeliveryNotFound` e `DeliveryConflict`.
-- `Data/`: `AppDbContext`, `IdentityBootstrap`, `Configurations/` (`DeliveryConfiguration`, `AuditEventConfiguration`).
+- `Services/Deliveries/`: `IDeliveryService`, `DeliveryService`, `SignatureImageValidator` (lógica pura: tamanho e tipo da foto).
+  - `Results/`: `DeliverOutcome` e `CancelOutcome` (unions) e os casos `DeliveryDelivered`, `DeliveryCancelled`, `DeliveryNotFound`, `DeliveryConflict` e `DeliveryInvalidSignature` (este só no `DeliverOutcome`).
+- `Data/`: `AppDbContext`, `IdentityBootstrap`, `Configurations/` (`DeliveryConfiguration`, `DeliverySignatureConfiguration`, `AuditEventConfiguration`).
 - `Views/`: `Home`, `Account`, `Deliveries`, `Audit`, `Users`, `Shared` (`_Layout`, `_LoginPartial`,
   `_ValidationScriptsPartial`, `Error`).
 
@@ -73,17 +73,19 @@ própria entidade; só `Pending` muda de estado (`Delivered` e `Cancelled` são 
 (`jsonb`, só o essencial; nunca dados pessoais, senha, hash ou stamp; `UserPasswordReset` sem valores), `reason` (500). Só
 recebe `INSERT` pela aplicação.
 
+**`delivery_signatures`** (Etapa 14, D-035): `delivery_id` (`integer`, chave primária **e** chave estrangeira para `deliveries.id`, `Restrict`; 1:1, sem identidade), `content` (`bytea`, a foto da assinatura, até 5 MiB) e `content_type` (`varchar(20)`: `image/jpeg` ou `image/png`, definido pelo servidor a partir dos primeiros bytes). `Delivery` não tem propriedade de navegação para ela: a listagem e os detalhes nunca carregam os bytes (`HasSignature` vem de um `EXISTS`). Só as entregas feitas depois da 14.B têm linha aqui.
+
 **Identity:** `ApplicationUser : IdentityUser` com `MustChangePassword` (`must_change_password`, `bool NOT NULL DEFAULT false`).
 Desativação = `lockout_end` em `UserLockout.DeactivatedUntil` (31/12/9999 00:00 UTC).
 
 Migrações aplicadas: `InitialCreate`, `AddIdentity`, `AddPackageRegistrationFields`, `RenamePackagesTableToDeliveries`,
-`AddDeliveryAndCancellationFields`, `AddAuditEvents`, `AddMustChangePassword`. O `AppDbContext` herda de
+`AddDeliveryAndCancellationFields`, `AddAuditEvents`, `AddMustChangePassword`, `AddDeliverySignatures` (esta aplicada no banco de desenvolvimento; **no Render, ainda não**). O `AppDbContext` herda de
 `IdentityDbContext<ApplicationUser>`, chama `base.OnModelCreating` primeiro e registra as configurações **uma a uma** com
-`ApplyConfiguration` (D-010; **não** `ApplyConfigurationsFromAssembly`). `DbSet`s: `Deliveries` e `AuditEvents`.
+`ApplyConfiguration` (D-010; **não** `ApplyConfigurationsFromAssembly`). `DbSet`s: `Deliveries`, `DeliverySignatures` e `AuditEvents`.
 
 ## Pipeline e autenticação
 
-`Program.cs`: `AddControllersWithViews` com os filtros globais `RequirePasswordChangeFilter` e `AutoValidateAntiforgeryToken`; `AddDbContext` com Npgsql e
+`Program.cs`: `AddControllersWithViews` com o filtro global `RequirePasswordChangeFilter` (**não há** `AutoValidateAntiforgeryToken` global: foi retirado de propósito em 16/12/2026, e cada ação que altera dados leva `[ValidateAntiForgeryToken]`); `AddDbContext` com Npgsql e
 snake_case; `AddIdentity<ApplicationUser, IdentityRole>` sem `AddDefaultTokenProviders()`; `AddAuthorization` com `FallbackPolicy` (usuário autenticado); `SecurityStampValidatorOptions`;
 `IUserAdministrationService` e `IDeliveryService` (`AddScoped`); cookie da aplicação. Depois de `Build()` roda o `IdentityBootstrap`. Ordem do
 pipeline: fora de `Development`, `UseExceptionHandler` (`/Home/Error`) e HSTS; `UseHttpsRedirection`; `UseRouting`;
@@ -116,8 +118,9 @@ Trocar a ordem de autenticação e autorização faz o login "funcionar" e toda 
   decrescentes, filtros por GET `search`, `status`, `from`, `to`, `page`, busca `ILIKE` em apartamento ou destinatário,
   período em dias de Brasília, projeção sem `Description` e com o motivo do cancelamento; cartões abaixo de 992px e tabela acima); `Deliver` e `Cancel` (GET de confirmação com `GetSummaryAsync`; POST que devolve `DeliverOutcome` ou `CancelOutcome`: sucesso, não encontrada ou `DeliveryConflict`, que cobre a recusa por estado e o
   `xmin`, com mensagem única; a entrega bem-sucedida redireciona ao início). Formulários que alteram dados levam `data-prevent-double-submit` (jQuery em `site.js`). `ListAsync` ajusta o próprio filtro (busca aparada, página dentro do intervalo) para a tela mostrar o que foi aplicado; o balcão usa `CountPendingAsync` e `ListRecentPendingAsync`.
+- **Detalhes e assinatura (Etapa 14, D-035):** `GET Deliveries/Details/{id}` (somente leitura; `Operator` e `Admin`; 404 se não existir) mostra os dados da encomenda, as datas no fuso do condomínio e o bloco de entrega ou de cancelamento; `GetDetailsAsync` devolve `DeliveryDetails` com os nomes de quem agiu (subconsultas em `AspNetUsers`, só `UserName`) e `HasSignature`. Na entrega (`Deliver`, formulário `multipart/form-data`) a foto da assinatura é **obrigatória**: o controller passa o `Stream` ao `DeliverAsync`, que lê no máximo 5 MiB, confere o tipo pelos primeiros bytes (JPEG ou PNG, nunca por extensão ou `Content-Type`) e grava a assinatura numa segunda gravação da mesma transação; foto inválida devolve `DeliveryInvalidSignature` (uma mensagem no campo). O pedido tem `[RequestSizeLimit]` e `[RequestFormLimits]` de 5 MiB mais 64 KiB, e um script curto na tela recusa foto grande no navegador (quem decide é o servidor). A imagem é servida por `GET Deliveries/Signature/{id}` (`Operator` e `Admin`; `Content-Type` vindo do banco; `no-store`; `X-Content-Type-Options: nosniff`; 404 sem assinatura) e aparece no bloco de entrega dos detalhes; as entregas anteriores à 14.B mostram "Sem assinatura". O nome do arquivo enviado nunca é usado nem gravado.
 - **Auditoria:** eventos montados por fábricas estáticas em `AuditEvent` (sem interceptor). `DeliveryService.CreateAsync` usa transação explícita
-  com **dois** `SaveChanges` (o `Id` nasce no `INSERT`); `DeliverAsync`, `CancelAsync` (um único `SaveChanges`, que já é transacional) e as operações administrativas de usuário gravam a
+  com **dois** `SaveChanges` (o `Id` nasce no `INSERT`); `CancelAsync` (um único `SaveChanges`, que já é transacional), `DeliverAsync` (transação explícita com **dois** `SaveChanges`: entrega e auditoria, depois a assinatura) e as operações administrativas de usuário gravam a
   mudança e o evento na mesma transação. Uma variável `nowUtc` por operação. `AuditController` (só `Admin`, só `GET`) lista com
   filtros por ação e período e mostra quem agiu e o alvo.
 - **Usuários (`UsersController`, só `Admin`; D-029):** lista (uma consulta, papel por subconsulta), criar, desativar e
@@ -153,7 +156,7 @@ Trocar a ordem de autenticação e autorização faz o login "funcionar" e toda 
 - **Interface (D-033):** celular primeiro; `flatly.min.css` e depois `site.css` (fonte, área de toque, cores, menu), com o JS
   do Bootstrap; jQuery para validação e bloqueio de duplo envio. Navbar "Portaria" no `_Layout` e `_LoginPartial`, com
   "Administração" só para `Admin`; no celular os grupos aparecem abertos.
-- **Testes** (31 execuções): `Audit/AuditEventsTest` (10), `Deliveries/DeliveryTransitionsTests` (7), e em `Users/`:
+- **Testes** (52 execuções esperadas; "verdes" por relato, sem a contagem colada): `Audit/AuditEventsTest` (10), `Deliveries/DeliveryTransitionsTests` (7), `Deliveries/SignatureImageValidatorTests` (21), e em `Users/`:
   `LastAdministratorRuleTests` (6), `UserStatusExtensionsTests` (5), `TemporaryPasswordGeneratorTests` (2) e `RolesTests` (1).
   Só lógica pura; sem testes de integração (D-028) nem teste das regras de autorização.
 
@@ -162,7 +165,7 @@ Trocar a ordem de autenticação e autorização faz o login "funcionar" e toda 
 Um Web Service com Docker (`CondoPackages.Web/Dockerfile` e `.dockerignore` na raiz; imagens `sdk:11.0` e `aspnet:11.0`) e um PostgreSQL do
 Render. O Render encerra o TLS e repassa HTTP; `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true` recupera o esquema original.
 Porta 10000 (`ASPNETCORE_HTTP_PORTS`). Configuração só por variáveis de ambiente; migrações aplicadas da máquina local.
-As chaves do Data Protection **não** são persistidas. Procedimento em `checkpoints/STEP-10.md`.
+As chaves do Data Protection **não** são persistidas. Procedimento em `checkpoints/STEP-10.md`. A migração `AddDeliverySignatures` precisa ser aplicada no banco do Render **antes** de publicar o código da Etapa 14.
 
 ## Pontos de atenção conhecidos
 
@@ -174,8 +177,11 @@ As chaves do Data Protection **não** são persistidas. Procedimento em `checkpo
 - `UsersController` e `AuditController` ainda consultam o `AppDbContext` (leituras), fora do escopo do D-034.
 - O administrador do bootstrap não é obrigado a trocar a senha (procedimento no `STEP-10.md`).
 - Publicação é PoC: sem persistência das chaves do Data Protection e sem backup (D-031).
+- Sem `AutoValidateAntiforgeryToken` global (retirado de propósito em 16/12/2026): uma ação de escrita nova sem `[ValidateAntiForgeryToken]` fica sem proteção, e nenhum teste falha nesse caso.
+- Nenhum cabeçalho de segurança é configurado no `Program.cs`; só a ação da imagem define o `nosniff`.
+- **Espaço:** as fotos têm ~3,5 MB em média (medição do responsável) e ficam no PostgreSQL; resolver antes de dados reais (D-036, retenção ou mais espaço). A retenção das imagens está pendente com o responsável.
+- Sem teste automatizado: a atomicidade do `DeliverAsync` com duas gravações e o comportamento do limite do pedido.
 
 ## Ainda NÃO implementado (propostas)
 
-Relatório mensal `.xlsx` (D-027); módulo de chaves das áreas comuns; `TimeProvider` injetado e a unificação de `Deliver` e `Cancel` (D-026, não
-aprovados); assinatura de quem retira; persistência das chaves do Data Protection.
+Relatório mensal `.xlsx` (D-027, revisado em 16/12/2026: intervalo de até 1 ano e filtro de status); módulo de chaves das áreas comuns; `TimeProvider` injetado e a unificação de `Deliver` e `Cancel` (D-026, não aprovados); otimização das imagens com Magick.NET (D-036); persistência das chaves do Data Protection.
