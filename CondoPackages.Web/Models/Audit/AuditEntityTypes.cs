@@ -4,4 +4,5 @@ public static class AuditEntityTypes
 {
     public const string Delivery = "Delivery";
     public const string User = "User";
+    public const string DeliveryReport = "DeliveryReport";
 }

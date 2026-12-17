@@ -9,5 +9,6 @@ public enum AuditAction
     UserDeactivated,
     UserReactivated,
     UserRoleChanged,
-    UserPasswordReset
+    UserPasswordReset,
+    DeliveryReportExported
 }

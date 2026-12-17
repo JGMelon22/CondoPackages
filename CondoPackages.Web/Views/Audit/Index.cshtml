@@ -5,6 +5,7 @@
 
 @{
     ViewData["Title"] = "Auditoria";
+
     var result = Model.Result;
     var filter = Model.Filter;
 
@@ -19,8 +20,7 @@
     var ignoredValues = ViewData.ModelState.Any(e => e.Key.Length > 0 && e.Value?.Errors.Count > 0);
 }
 
-@functions{
-
+@functions {
     private static string BadgeClass(AuditAction action)
     {
         return action switch
@@ -28,6 +28,7 @@
             AuditAction.DeliveryCreated => "text-bg-primary",
             AuditAction.DeliveryDelivered => "text-bg-success",
             AuditAction.DeliveryCancelled => "text-bg-secondary",
+            AuditAction.DeliveryReportExported => "text-bg-info",
             _ => "text-bg-light"
         };
     }
@@ -38,10 +39,10 @@
         {
             AuditEntityTypes.Delivery => $"Encomenda #{item.EntityId}",
             AuditEntityTypes.User => "Usuário",
+            AuditEntityTypes.DeliveryReport => "Relatório de encomendas",
             _ => $"{item.EntityType} #{item.EntityId}"
         };
     }
-
 }
 
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -54,36 +55,59 @@
             <label for="actionType" class="form-label">Ação</label>
             <select id="actionType" name="actionType" class="form-select">
                 <option value="">Todas as ações</option>
+
                 @foreach (var auditAction in Enum.GetValues<AuditAction>())
-                {
-                    <option value="@auditAction"
-                            selected="@(filter.ActionType == auditAction)">@auditAction.ToLabel()</option>
-                }
+{
+    <option value="@auditAction"
+        selected="@(filter.ActionType == auditAction)">
+        @auditAction.ToLabel()
+    </option>
+}
             </select>
         </div>
+
         <div class="col-6 col-md-3">
             <label for="from" class="form-label">De</label>
-            <input id="from" name="from" type="date" class="form-control" value="@fromText"/>
+            <input id="from"
+                name="from"
+                type="date"
+                class="form-control"
+                value="@fromText" />
         </div>
+
         <div class="col-6 col-md-3">
             <label for="to" class="form-label">Até</label>
-            <input id="to" name="to" type="date" class="form-control" value="@toText"/>
+            <input id="to"
+                name="to"
+                type="date"
+                class="form-control"
+                value="@toText" />
         </div>
+
         <div class="col-12 col-md-2 d-flex gap-2">
-            <button type="submit" class="btn btn-primary flex-fill">Filtrar</button>
-            <a asp-action="Index" class="btn btn-outline-secondary flex-fill">Limpar</a>
+            <button type="submit" class="btn btn-primary flex-fill">
+                Filtrar
+            </button>
+
+            <a asp-action="Index" class="btn btn-outline-secondary flex-fill">
+                Limpar
+            </a>
         </div>
     </div>
 </form>
 
 @if (periodError is not null)
 {
-    <div class="alert alert-danger" role="alert">@periodError</div>
+    <div class="alert alert-danger" role="alert">
+        @periodError
+    </div>
 }
 
 @if (ignoredValues)
 {
-    <div class="alert alert-warning" role="alert">Algum filtro tinha um valor inválido e foi ignorado.</div>
+    <div class="alert alert-warning" role="alert">
+        Algum filtro tinha um valor inválido e foi ignorado.
+    </div>
 }
 
 @if (result.TotalRecords == 0)
@@ -97,7 +121,9 @@
     }
     else
     {
-        <div class="alert alert-info" role="status">Nenhum evento de auditoria registrado ainda.</div>
+        <div class="alert alert-info" role="status">
+            Nenhum evento de auditoria registrado ainda.
+        </div>
     }
 }
 else
@@ -105,57 +131,91 @@ else
     <div class="table-responsive">
         <table class="table table-striped table-hover align-middle">
             <thead>
-            <tr>
-                <th scope="col">Data e hora (Brasília)</th>
-                <th scope="col">Ação</th>
-                <th scope="col">Alvo</th>
-                <th scope="col">Usuário</th>
-                <th scope="col">Justificativa</th>
-                <th scope="col">Detalhes</th>
-            </tr>
-            </thead>
-            <tbody>
-            @foreach (var item in result.Data)
-            {
                 <tr>
-                    <td class="text-nowrap">@CondominiumTime.ToLocal(item.OccurredAtUtc).ToString("dd/MM/yyyy HH:mm:ss", CultureInfo.InvariantCulture)</td>
-                    <td><span class="badge @BadgeClass(item.Action)">@item.Action.ToLabel()</span></td>
-                    <td>@TargetLabel(item)</td>
-                    <td>@(item.UserName ?? "—")</td>
-                    <td>@item.Reason</td>
-                    <td class="small">
-                        @if (item.OldValues is not null)
-                        {
-                            <div><span class="text-muted">Antes:</span> <code>@item.OldValues</code></div>
-                        }
-                        @if (item.NewValues is not null)
-                        {
-                            <div><span class="text-muted">Depois:</span> <code>@item.NewValues</code></div>
-                        }
-                    </td>
+                    <th scope="col">Data e hora (Brasília)</th>
+                    <th scope="col">Ação</th>
+                    <th scope="col">Alvo</th>
+                    <th scope="col">Usuário</th>
+                    <th scope="col">Justificativa</th>
+                    <th scope="col">Detalhes</th>
                 </tr>
-            }
+            </thead>
+
+            <tbody>
+                @foreach (var item in result.Data)
+{
+    <tr>
+        <td class="text-nowrap">
+            @CondominiumTime.ToLocal(item.OccurredAtUtc)
+            .ToString("dd/MM/yyyy HH:mm:ss", CultureInfo.InvariantCulture)
+        </td>
+
+        <td>
+            <span class="badge @BadgeClass(item.Action)">
+                @item.Action.ToLabel()
+            </span>
+        </td>
+
+        <td>@TargetLabel(item)</td>
+
+        <td>@(item.UserName ?? "—")</td>
+
+        <td>@item.Reason</td>
+
+        <td class="small">
+            @if (item.OldValues is not null)
+{
+    <div>
+        <span class="text-muted">Antes:</span>
+        <code>@item.OldValues</code>
+    </div>
+}
+
+            @if (item.NewValues is not null)
+{
+    <div>
+        <span class="text-muted">Depois:</span>
+        <code>@item.NewValues</code>
+    </div>
+}
+        </td>
+    </tr>
+}
             </tbody>
         </table>
     </div>
 
-    <nav aria-label="Paginação da auditoria" class="d-flex justify-content-between align-items-center">
-        <span
-            class="text-muted small">Página @result.PageNumber de @result.TotalPages (@result.TotalRecords no total)</span>
+    <nav aria-label="Paginação da auditoria"
+        class="d-flex justify-content-between align-items-center">
+
+        <span class="text-muted small">
+            Página @result.PageNumber de @result.TotalPages
+            (@result.TotalRecords no total)
+        </span>
+
         <ul class="pagination mb-0">
             <li class="page-item @(result.HasPreviousPage ? "" : "disabled")">
-                <a class="page-link" asp-action="Index"
-                   asp-route-actionType="@actionText"
-                   asp-route-from="@fromText" asp-route-to="@toText"
-                   asp-route-page="@(result.PageNumber - 1)"
-                   aria-disabled="@(result.HasPreviousPage ? null : "true")">Anterior</a>
+                <a class="page-link"
+                    asp-action="Index"
+                    asp-route-actionType="@actionText"
+                    asp-route-from="@fromText"
+                    asp-route-to="@toText"
+                    asp-route-page="@(result.PageNumber - 1)"
+                    aria-disabled="@(result.HasPreviousPage ? null : "true")">
+                    Anterior
+                </a>
             </li>
+
             <li class="page-item @(result.HasNextPage ? "" : "disabled")">
-                <a class="page-link" asp-action="Index"
-                   asp-route-actionType="@actionText"
-                   asp-route-from="@fromText" asp-route-to="@toText"
-                   asp-route-page="@(result.PageNumber + 1)"
-                   aria-disabled="@(result.HasNextPage ? null : "true")">Próxima</a>
+                <a class="page-link"
+                    asp-action="Index"
+                    asp-route-actionType="@actionText"
+                    asp-route-from="@fromText"
+                    asp-route-to="@toText"
+                    asp-route-page="@(result.PageNumber + 1)"
+                    aria-disabled="@(result.HasNextPage ? null : "true")">
+                    Próxima
+                </a>
             </li>
         </ul>
     </nav>
