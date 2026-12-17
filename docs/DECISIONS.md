@@ -1,6 +1,6 @@
 # Registro de decisões
 
-_Última atualização: 16/12/2026._ Este arquivo guarda o **resumo vigente** de cada decisão. O texto integral (contexto,
+_Última atualização: 17/12/2026._ Este arquivo guarda o **resumo vigente** de cada decisão. O texto integral (contexto,
 alternativas rejeitadas, registros por passo e lições) está em `docs/archive/DECISIONS-completo-ate-8.7b.md`; o histórico de
 mudanças continua no Git. Mudanças de decisão são acrescentadas aqui sem apagar o que valia antes.
 
@@ -168,10 +168,18 @@ Estados: **Fixada** (aprovada pelo responsável) · **Proposta** (não aprovada,
   custosa de manter.
   **Revisão (15/12/2026, D-034):** o `DeliveryService` foi aprovado e implementado. `TimeProvider` e a unificação de `Deliver` e `Cancel`
   continuam **não aprovados**.
-- **D-027 — Relatório mensal em `.xlsx` com ClosedXML (Proposta, mudança de escopo, Etapa 8B).** Não aprovada. Em aberto: o
+- **D-027 — Relatório mensal em `.xlsx` com ClosedXML (Fixada em 17/12/2026, mudança de escopo aprovada, Etapa 8B).** A revisão de 17/12/2026, no fim deste item, fixa o que era "em aberto"; o texto até ali é o histórico da proposta ("Não aprovada" valia até 16/12/2026). Em aberto na época: o
   critério do mês (recebidas, entregues ou com movimento), quem exporta, colunas, se inclui o funcionário. Cuidados já
   levantados: texto livre não vira fórmula, sem `Description`, `no-store`, mês calculado em horário de Brasília, licenças das dependências conferidas antes de adotar.
   **Revisão (16/12/2026, ideia do responsável; continua não aprovada):** tela nova com o filtro de status e um intervalo de datas de no máximo 1 ano; arquivo gerado na hora, para download, **sem guardar no servidor e sem histórico**; as chaves das áreas comuns também terão relatório. Biblioteca recomendada: **ClosedXML** (0.105.1 no NuGet em 16/12/2026; **licença a confirmar**; API ainda instável, então fixar a versão; no Linux pode faltar fonte, então evitar `AdjustToContents` ou testar no contêiner). Descartadas: EPPlus (Polyform Noncommercial), MiniExcel (exagero para o volume), OpenXML SDK direto (verboso) e CSV (armadilhas no Excel em português). Decisões a fechar antes de codar: qual data filtra (recomendado: recebimento, como a listagem), quem baixa (`Operator` e `Admin` ou só `Admin`), auditar a exportação (recomendado), colunas e o que significa "até 1 ano". Tratar num chat novo; detalhes em `PROGRESS.md` (Próxima ação, item 6).
+  **Revisão (17/12/2026; aprovada pelo responsável: "Aprovo", itens 1 a 6; mudança de escopo aprovada; Etapa 8B).**
+  1. **Data que filtra:** recebimento (`ReceivedAtUtc`), como a listagem; reutiliza o `ApplyFilter`. O arquivo também traz "Entregue em".
+  2. **Quem baixa:** só `Admin` (`ReportsController` com `[Authorize(Roles = Roles.Admin)]`); link no menu "Administração".
+  3. **Auditoria:** a exportação é auditada (quem, quando, status, de, até e número de linhas; sem dado pessoal), na mesma operação: se a auditoria falhar, não há arquivo. Por gravar, a exportação é **POST** com `[ValidateAntiForgeryToken]`. `AuditAction` nova no **fim** do enum e tipo de entidade novo.
+  4. **Colunas:** Apartamento, Destinatário, Transportadora, Código de rastreio, Status, Recebida em, Entregue em, Retirado por, Cancelada em. Datas em horário de Brasília, como data do Excel. Fora: `Description`, motivo do cancelamento, quem registrou, quem entregou e a imagem da assinatura.
+  5. **"Até 1 ano":** datas obrigatórias, "De" ≤ "Até", no máximo 366 dias contando as duas pontas; validação no servidor (`min` e `max` do input são só conveniência).
+  6. **Estrutura:** `ListForReportAsync` no `IDeliveryService` (sem paginação, reutiliza o `ApplyFilter`); classe pura com o ClosedXML (linhas → `byte[]`), sem interface; `ReportsController` separado. Resposta com `Cache-Control: no-store`, nome do arquivo só com as datas, larguras de coluna fixas (sem `AdjustToContents`; testar no contêiner do Render). Arquivo gerado na hora, sem guardar no servidor e sem histórico.
+  **Pacote:** ClosedXML 0.105.1, **versão fixa**; licença MIT confirmada na página do NuGet em 17/12/2026. **Pendente:** licenças das dependências transitivas (`dotnet list package --include-transitive`). Teste previsto: `=1+1` gravado como texto, sem virar fórmula. A retenção e a LGPD do arquivo baixado seguem com o responsável pelo condomínio.
 
 ## Revisão de segurança e testes (Etapa 9)
 
