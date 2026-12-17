@@ -1,3 +1,4 @@
+using System.Globalization;
 using CondoPackages.Web.Data;
 using CondoPackages.Web.Models.Audit;
 using CondoPackages.Web.Models.Deliveries;
@@ -326,6 +327,11 @@ public class DeliveryService(AppDbContext dbContext) : IDeliveryService
         return new DeliveryReportFile(content, ReportFileName(periodFrom, periodTo));
     }
 
+    private static string ReportFileName(DateOnly periodFrom, DateOnly periodTo)
+    {
+        return $"encomendas_{periodFrom.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}" +
+            $"_a_{periodTo.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}.xlsx";
+    }
 
     private static IQueryable<Delivery> ApplyFilter(
         IQueryable<Delivery> query, DeliveryListFilter filter, bool applyPeriod)
