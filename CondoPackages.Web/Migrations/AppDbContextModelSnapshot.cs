@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261216165949_AddDeliverySignatures";
+    public override string LastMigrationId => "20261218212848_AddKeyLoans";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -203,6 +203,99 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasName("pk_delivery_signatures");
 
                 b.ToTable("delivery_signatures");
+            });
+
+        modelBuilder.Entity("CondoPackages.Web.Models.KeyLoans.KeyLoan", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<string>("ActiveArea")
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("active_area");
+
+                b.Property<string>("Apartment")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("apartment");
+
+                b.Property<string>("Area")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("area");
+
+                b.Property<string>("CancellationReason")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)")
+                    .HasColumnName("cancellation_reason");
+
+                b.Property<DateTime?>("CancelledAtUtc")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("cancelled_at_utc");
+
+                b.Property<string>("CancelledByUserId")
+                    .HasColumnType("text")
+                    .HasColumnName("cancelled_by_user_id");
+
+                b.Property<DateTime>("PickedUpAtUtc")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("picked_up_at_utc");
+
+                b.Property<string>("PickedUpByUserId")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("picked_up_by_user_id");
+
+                b.Property<string>("ResidentName")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("resident_name");
+
+                b.Property<DateTime?>("ReturnedAtUtc")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("returned_at_utc");
+
+                b.Property<string>("ReturnedByUserId")
+                    .HasColumnType("text")
+                    .HasColumnName("returned_by_user_id");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("status");
+
+                b.Property<uint>("Version")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
+
+                b.HasKey("Id")
+                    .HasName("pk_key_loans");
+
+                b.HasIndex("ActiveArea")
+                    .IsUnique()
+                    .HasDatabaseName("ix_key_loans_active_area");
+
+                b.HasIndex("CancelledByUserId")
+                    .HasDatabaseName("ix_key_loans_cancelled_by_user_id");
+
+                b.HasIndex("PickedUpByUserId")
+                    .HasDatabaseName("ix_key_loans_picked_up_by_user_id");
+
+                b.HasIndex("ReturnedByUserId")
+                    .HasDatabaseName("ix_key_loans_returned_by_user_id");
+
+                b.ToTable("key_loans");
             });
 
         modelBuilder.Entity("CondoPackages.Web.Models.Users.ApplicationUser", b =>
@@ -492,6 +585,28 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired()
                     .HasConstraintName("fk_delivery_signatures_deliveries_delivery_id");
+            });
+
+        modelBuilder.Entity("CondoPackages.Web.Models.KeyLoans.KeyLoan", b =>
+            {
+                b.HasOne("CondoPackages.Web.Models.Users.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("CancelledByUserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("fk_key_loans_asp_net_users_cancelled_by_user_id");
+
+                b.HasOne("CondoPackages.Web.Models.Users.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("PickedUpByUserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_key_loans_asp_net_users_picked_up_by_user_id");
+
+                b.HasOne("CondoPackages.Web.Models.Users.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("ReturnedByUserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("fk_key_loans_asp_net_users_returned_by_user_id");
             });
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
