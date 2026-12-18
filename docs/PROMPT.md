@@ -44,7 +44,7 @@ foco é o **controle de encomendas** e, desde 18/12/2026, o **empréstimo das ch
 
 **Dentro:** login individual (papéis `Operator` e `Admin`); cadastro de encomendas; listagem pendente, pesquisa por
 apartamento e destinatário, filtros por status e período, paginação no banco; entrega com o nome de quem retirou;
-cancelamento com justificativa; auditoria; gerenciamento de usuários pelo `Admin`; relatório de entregas em `.xlsx` para o `Admin` (D-027); empréstimo das chaves das áreas comuns (churrasqueira, salão de festas, academia e sauna), com retirada, devolução, cancelamento, auditoria e relatório (D-037, Etapa 15); interface responsiva e simples; testes;
+cancelamento com justificativa; auditoria; gerenciamento de usuários pelo `Admin`; relatório de entregas em `.xlsx` para o `Admin` (D-027); empréstimo das chaves das áreas comuns (churrasqueira, salão de festas e academia/sauna, que usam a mesma chave), com retirada, devolução, cancelamento, auditoria e relatório (D-037, Etapa 15); interface responsiva e simples; testes;
 documentação; implantação no Render se o plano gratuito for adequado.
 
 **Fora (só com aprovação explícita de mudança de escopo):** portal ou login de moradores; e-mail, WhatsApp, SMS ou push;
