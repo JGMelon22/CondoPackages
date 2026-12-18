@@ -1,0 +1,118 @@
+using CondoPackages.Web.Data;
+using CondoPackages.Web.Models.Audit;
+using CondoPackages.Web.Models.Deliveries;
+using CondoPackages.Web.Models.KeyLoans;
+using CondoPackages.Web.Services.KeyLoans.Results;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+
+namespace CondoPackages.Web.Services.KeyLoans;
+
+public class KeyLoanService(AppDbContext dbContext) : IKeyLoanService
+{
+    public async Task<PickUpKeyOutcome> PickUpAsync(
+        string actorUserId, KeyArea area, string apartment, string residentName,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(actorUserId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(apartment);
+        ArgumentException.ThrowIfNullOrWhiteSpace(residentName);
+
+        if (!Enum.IsDefined(area))
+            throw new ArgumentOutOfRangeException(nameof(area), "Área de chave inexistente.");
+
+        var trimmedApartment = apartment.Trim();
+        if (!ApartmentCatalog.Contains(trimmedApartment))
+            throw new ArgumentException("Apartamento fora do catálogo.", nameof(apartment));
+
+        var nowUtc = DateTime.UtcNow;
+        var loan = KeyLoan.PickUp(area, trimmedApartment, residentName.Trim(), actorUserId, nowUtc);
+
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+
+        dbContext.KeyLoans.Add(loan);
+
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception) when (IsActiveAreaViolation(exception))
+        {
+            return new KeyAlreadyInUse();
+        }
+
+        dbContext.AuditEvents.Add(AuditEvent.ForKeyLoanPickedUp(loan, actorUserId, nowUtc));
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        await transaction.CommitAsync(cancellationToken);
+
+        return new KeyLoanPickedUp();
+    }
+
+    public async Task<ReturnKeyOutcome> ReturnAsync(
+        string actorUserId, int id, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(actorUserId);
+
+        var loan = await dbContext.KeyLoans
+            .FirstOrDefaultAsync(k => k.Id == id, cancellationToken);
+
+        if (loan is null)
+            return new KeyLoanNotFound();
+
+        var nowUtc = DateTime.UtcNow;
+
+        if (!loan.TryReturn(actorUserId, nowUtc))
+            return new KeyLoanConflict();
+
+        dbContext.AuditEvents.Add(AuditEvent.ForKeyLoanReturned(loan, actorUserId, nowUtc));
+
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return new KeyLoanConflict();
+        }
+
+        return new KeyLoanReturned();
+    }
+
+    public async Task<CancelKeyOutcome> CancelAsync(
+        string actorUserId, int id, string reason, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(actorUserId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(reason);
+
+        var loan = await dbContext.KeyLoans
+            .FirstOrDefaultAsync(k => k.Id == id, cancellationToken);
+
+        if (loan is null)
+            return new KeyLoanNotFound();
+
+        var nowUtc = DateTime.UtcNow;
+        var trimmedReason = reason.Trim();
+
+        if (!loan.TryCancel(trimmedReason, actorUserId, nowUtc))
+            return new KeyLoanConflict();
+
+        dbContext.AuditEvents.Add(AuditEvent.ForKeyLoanCancelled(loan, actorUserId, nowUtc, trimmedReason));
+
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return new KeyLoanConflict();
+        }
+
+        return new KeyLoanCancelled();
+    }
+
+    private static bool IsActiveAreaViolation(DbUpdateException exception)
+    {
+        return exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation };
+    }
+}

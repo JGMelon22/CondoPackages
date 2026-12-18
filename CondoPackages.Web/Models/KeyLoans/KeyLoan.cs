@@ -6,7 +6,7 @@ public class KeyLoan
 {
     private KeyLoan() { }
 
-    public int Id { get; private set; }
+    public int Id { get; set; }
     public KeyArea Area { get; private set; }
     public string Apartment { get; private set; } = string.Empty;
     public string ResidentName { get; private set; } = string.Empty;
@@ -24,8 +24,7 @@ public class KeyLoan
     public string? CancelledByUserId { get; private set; }
     public string? CancellationReason { get; private set; }
 
-    [Timestamp]
-    public uint Version { get; private set; }
+    [Timestamp] public uint Version { get; private set; }
 
     public static KeyLoan PickUp(
         KeyArea area, string apartment, string residentName, string userId, DateTime nowUtc)
@@ -39,7 +38,7 @@ public class KeyLoan
             Status = KeyLoanStatus.PickedUp,
             PickedUpAtUtc = nowUtc,
             PickedUpByUserId = userId
-        };
+            };
     }
 
     public bool TryReturn(string userId, DateTime nowUtc)

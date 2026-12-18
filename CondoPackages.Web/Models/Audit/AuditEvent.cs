@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using CondoPackages.Web.Models.Deliveries;
+using CondoPackages.Web.Models.KeyLoans;
 
 namespace CondoPackages.Web.Models.Audit;
 
@@ -106,6 +107,57 @@ public class AuditEvent
         };
     }
 
+    public static AuditEvent ForKeyLoanPickedUp(KeyLoan loan, string userId, DateTime nowUtc)
+    {
+        RequiredId(loan);
+
+        // Sem o nome do morador: só área, apartamento e status (D-037).
+        return new AuditEvent
+        {
+            OccurredAtUtc = nowUtc,
+            UserId = userId,
+            Action = AuditAction.KeyLoanPickedUp,
+            EntityType = AuditEntityTypes.KeyLoan,
+            EntityId = loan.Id.ToString(CultureInfo.InvariantCulture),
+            NewValues = JsonSerializer.Serialize(new
+            {
+                area = loan.Area.ToString(),
+                apartment = loan.Apartment,
+                status = loan.Status.ToString()
+            })
+        };
+    }
+
+    public static AuditEvent ForKeyLoanReturned(KeyLoan loan, string userId, DateTime nowUtc)
+    {
+        return ForKeyLoanStatusChange(loan, userId, nowUtc, AuditAction.KeyLoanReturned,
+                                      KeyLoanStatus.Returned, null);
+    }
+
+    public static AuditEvent ForKeyLoanCancelled(KeyLoan loan, string userId, DateTime nowUtc, string reason)
+    {
+        return ForKeyLoanStatusChange(loan, userId, nowUtc, AuditAction.KeyLoanCancelled,
+                                      KeyLoanStatus.Cancelled, reason);
+    }
+
+    private static AuditEvent ForKeyLoanStatusChange(KeyLoan loan, string userId, DateTime nowUtc,
+                                                     AuditAction action, KeyLoanStatus to, string? reason)
+    {
+        RequiredId(loan);
+
+        return new AuditEvent
+        {
+            OccurredAtUtc = nowUtc,
+            UserId = userId,
+            Action = action,
+            EntityType = AuditEntityTypes.KeyLoan,
+            EntityId = loan.Id.ToString(CultureInfo.InvariantCulture),
+            OldValues = JsonSerializer.Serialize(new { status = KeyLoanStatus.PickedUp.ToString() }),
+            NewValues = JsonSerializer.Serialize(new { status = to.ToString() }),
+            Reason = reason
+        };
+    }
+
     private static AuditEvent ForStatusChange(Delivery delivery, string userId, DateTime nowUtc,
                                               AuditAction action, DeliveryStatus from, DeliveryStatus to, string? reason)
     {
@@ -146,5 +198,12 @@ public class AuditEvent
         if (delivery.Id <= 0)
             throw new InvalidOperationException(
             "A encomenda precisa ter Id (grave-a antes de montar o evento de auditoria).");
+    }
+
+    private static void RequiredId(KeyLoan loan)
+    {
+        if (loan.Id <= 0)
+            throw new InvalidOperationException(
+            "O empréstimo de chave precisa ter Id (grave-o antes de montar o evento de auditoria).");
     }
 }

@@ -15,6 +15,9 @@ public static class AuditActionExtensions
             AuditAction.UserRoleChanged => "Papel alterado",
             AuditAction.UserPasswordReset => "Senha redefinida",
             AuditAction.DeliveryReportExported => "Relatório de encomendas exportado",
+            AuditAction.KeyLoanPickedUp => "Chave retirada",
+            AuditAction.KeyLoanReturned => "Chave devolvida",
+            AuditAction.KeyLoanCancelled => "Empréstimo de chave cancelado",
             _ => action.ToString()
         };
     }

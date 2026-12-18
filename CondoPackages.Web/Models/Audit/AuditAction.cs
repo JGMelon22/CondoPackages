@@ -10,5 +10,8 @@ public enum AuditAction
     UserReactivated,
     UserRoleChanged,
     UserPasswordReset,
-    DeliveryReportExported
+    DeliveryReportExported,
+    KeyLoanPickedUp,
+    KeyLoanReturned,
+    KeyLoanCancelled
 }
