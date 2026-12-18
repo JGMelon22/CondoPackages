@@ -10,7 +10,7 @@ public class ValidApartmentAttribute() :
         return value switch
         {
             null or "" => true,
-            string apartment => apartment.Contains(apartment),
+            string apartment => ApartmentCatalog.Contains(apartment),
             _ => false
         };
     }
