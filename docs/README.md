@@ -4,8 +4,8 @@ Sistema web simples para substituir o caderno físico de encomendas da portaria 
 administradores registram as encomendas recebidas, consultam, marcam como entregues e mantêm um histórico de auditoria.
 O foco é **exclusivamente o controle de encomendas**.
 
-> **Estado atual (16/12/2026):** Etapas 1 a 14 concluídas. A versão do Render é uma **prova de conceito**: não use com dados
-> reais de moradores (a publicação das Etapas 11 a 14 não foi informada). Detalhes em [`docs/PROGRESS.md`](docs/PROGRESS.md) e [`docs/ROADMAP.md`](docs/ROADMAP.md).
+> **Estado atual (17/12/2026):** Etapas 1 a 14 e o relatório `.xlsx` (8B) concluídos. A versão do Render (publicada a partir da `dev`) é uma **prova de conceito**: não use com dados
+> reais de moradores. Detalhes em [`docs/HANDOFF.md`](docs/HANDOFF.md) e [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
 ## O que já funciona
 
@@ -14,12 +14,11 @@ O foco é **exclusivamente o controle de encomendas**.
 - Entrega (com o nome e a **foto da assinatura** de quem retirou, obrigatória, JPEG ou PNG de até 5 MB) e cancelamento (com justificativa), com proteção contra duplo envio e concorrência.
 - Detalhes de cada encomenda (somente leitura), com a foto da assinatura nas entregas feitas depois da Etapa 14; porteiros e administradores veem a imagem.
 - Auditoria das ações, consultável só pelo `Admin`.
-- Gerenciamento de usuários pelo `Admin`: criar (com senha temporária), desativar, reativar e trocar o papel.
+- Gerenciamento de usuários pelo `Admin`: criar (com senha temporária), desativar, reativar, trocar o papel e redefinir a senha.
 - Alterar a própria senha e troca obrigatória da senha temporária no primeiro acesso.
+- Relatório de encomendas em `.xlsx` (só `Admin`): período de até 366 dias e filtro de status, exportação registrada na auditoria, arquivo gerado na hora e não guardado.
 
-- Redefinição de senha pelo `Admin`.
-
-Ainda não existe: relatórios. O escopo do MVP, e o que está fora dele, está no [`docs/ROADMAP.md`](docs/ROADMAP.md).
+Ainda não existe: o módulo de chaves das áreas comuns (proposta, Etapa 15). O escopo do MVP, e o que está fora dele, está no [`docs/ROADMAP.md`](docs/ROADMAP.md).
 A implantação está descrita em [`docs/checkpoints/STEP-10.md`](docs/checkpoints/STEP-10.md).
 
 ## Tecnologias
@@ -31,6 +30,7 @@ A implantação está descrita em [`docs/checkpoints/STEP-10.md`](docs/checkpoin
 | Interface | Bootstrap (template padrão, tema `flatly`) |
 | Banco de dados | PostgreSQL 18 + Entity Framework Core 11 (provedor Npgsql) |
 | Autenticação | ASP.NET Core Identity com cookies |
+| Relatório | ClosedXML (planilha `.xlsx`) |
 | Testes | NUnit |
 | Hospedagem (PoC) | Render, com Docker |
 
@@ -110,10 +110,8 @@ Hoje são testes unitários da lógica pura. Os testes de integração com banco
 ## Documentação complementar
 
 - [`docs/ROADMAP.md`](docs/ROADMAP.md): etapas e critérios de conclusão.
-- [`docs/PROGRESS.md`](docs/PROGRESS.md): estado real, pendências e próxima ação.
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): arquitetura atual e modelo de dados.
-- [`docs/DECISIONS.md`](docs/DECISIONS.md): decisões técnicas vigentes.
-- [`docs/HANDOFF.md`](docs/HANDOFF.md): resumo para retomar o trabalho em uma nova conversa.
+- [`docs/HANDOFF.md`](docs/HANDOFF.md): documento único de retomada: estado, progresso e pendências, decisões técnicas vigentes e próxima tarefa.
 - [`docs/PROMPT.md`](docs/PROMPT.md): instruções de trabalho do assistente.
 - [`docs/checkpoints/`](docs/checkpoints/): um registro por etapa. 
 

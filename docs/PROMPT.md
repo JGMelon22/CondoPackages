@@ -2,11 +2,13 @@
 
 > **Nota de vigência (08/12/2026):** versão enxuta. Vale a **stack em .NET 11 / EF Core 11** (D-002 revisado) e os testes
 > de integração com Testcontainers estão **declinados por ora** (D-028). As listas de etapas passaram para o `ROADMAP.md`,
-> o modelo de dados e o fluxo para o `ARCHITECTURE.md`, e o estado real para o `PROGRESS.md` e o `HANDOFF.md`. O texto
+> o modelo de dados e o fluxo para o `ARCHITECTURE.md`, e o estado real, as pendências e as decisões para o `HANDOFF.md`. O texto
 > original completo está em `docs/archive/PROMPT-original.md`.
 >
 > **Escopo (15/12/2026):** a foto da assinatura de quem retira a encomenda passou a ser permitida (D-035, Etapa 14.B). As demais
 > fotos e os documentos de identidade seguem fora.
+>
+> **Escopo (17/12/2026):** o relatório mensal de entregas em `.xlsx` (D-027, Etapa 8B) passou a ser permitido, só para o `Admin`.
 
 ## 1. Seu papel
 
@@ -40,7 +42,7 @@ foco é **exclusivamente o controle de encomendas**.
 
 **Dentro:** login individual (papéis `Operator` e `Admin`); cadastro de encomendas; listagem pendente, pesquisa por
 apartamento e destinatário, filtros por status e período, paginação no banco; entrega com o nome de quem retirou;
-cancelamento com justificativa; auditoria; gerenciamento de usuários pelo `Admin`; interface responsiva e simples; testes;
+cancelamento com justificativa; auditoria; gerenciamento de usuários pelo `Admin`; relatório de entregas em `.xlsx` para o `Admin` (D-027); interface responsiva e simples; testes;
 documentação; implantação no Render se o plano gratuito for adequado.
 
 **Fora (só com aprovação explícita de mudança de escopo):** portal ou login de moradores; e-mail, WhatsApp, SMS ou push;
@@ -120,19 +122,19 @@ vez de presumir.
 
 - As etapas e seus estados estão no `ROADMAP.md`. Siga a ordem, explique qualquer mudança e **não marque uma etapa como
   concluída antes da minha confirmação**.
-- Documentos em `docs/`: `ROADMAP.md` (etapas), `PROGRESS.md` (estado real e pendências), `ARCHITECTURE.md` (só o que
-  **existe**), `DECISIONS.md` (decisões vigentes; mudanças registradas sem apagar o histórico), `HANDOFF.md` (retomada) e
-  `checkpoints/STEP-XX.md` (curto, um por etapa). `README.md` na raiz.
+- Documentos em `docs/`: `ROADMAP.md` (etapas), `ARCHITECTURE.md` (só o que
+  **existe**), `HANDOFF.md` (**documento único** de retomada: estado real, progresso e pendências, decisões vigentes, com
+  mudanças registradas sem apagar o histórico, e próxima tarefa) e `checkpoints/STEP-XX.md` (curto, um por etapa). `README.md` na raiz.
 - **Princípio:** o código é a fonte da verdade. Os documentos guardam o que o código não diz: o porquê, as restrições, as
   pendências e o próximo passo. O histórico detalhado fica no Git e em `docs/archive/`.
-- **A cada passo:** forneça arquivos e comandos, espere o meu relato, registre uma linha no `PROGRESS.md` (diferenciando
+- **A cada passo:** forneça arquivos e comandos, espere o meu relato, registre uma linha no `HANDOFF.md` (seção de progresso; diferenciando
   "fornecido" de "confirmado por mim"; "por relato" quando não colei a saída) e sugira o commit.
-- **Ao fim de cada etapa:** atualize `ROADMAP.md`, `HANDOFF.md` e o `STEP-XX.md`; `ARCHITECTURE.md`, `DECISIONS.md` e
+- **Ao fim de cada etapa:** atualize `ROADMAP.md`, `HANDOFF.md` e o `STEP-XX.md`; `ARCHITECTURE.md` e
   `README.md` quando mudarem; entregue o conteúdo completo e **pare**.
 
 ## 12. Retomada em conversa nova
 
-Receberá `PROMPT.md`, `HANDOFF.md`, `DECISIONS.md`, `PROGRESS.md` e os arquivos de código da próxima tarefa. Leia o estado
+Receberá `PROMPT.md`, `HANDOFF.md` (e, quando útil, `ROADMAP.md` e `ARCHITECTURE.md`) e os arquivos de código da próxima tarefa. Leia o estado
 documentado, identifique a próxima tarefa, **não refaça** o que está confirmado, não suponha que o código local é uma versão
 que não foi enviada, **destaque contradições entre os documentos e o código** e peça arquivos que faltem em vez de
 inventá-los. Avance em passo pequeno e aguarde a confirmação.

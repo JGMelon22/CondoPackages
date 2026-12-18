@@ -1,6 +1,6 @@
 # Otimização de imagens com Magick.NET — proposta futura
 
-> **Estado em 16/12/2026: proposta do responsável, não aprovada e não implementada.** Ordem combinada: (1) fechar a Etapa 14; (2) relatório `.xlsx`; (3) módulo de chaves (Etapa 15, que também terá relatório); (4) **esta otimização, por último**. Sugestão de caminho no repositório: `docs/proposals/ImageMagick.md`. Antes de implementar: aprovação explícita e registro no `DECISIONS.md`.
+> **Estado em 16/12/2026: proposta do responsável, não aprovada e não implementada.** Ordem combinada: (1) fechar a Etapa 14 (feito em 16/12/2026); (2) relatório `.xlsx` (feito em 17/12/2026); (3) módulo de chaves (Etapa 15, que também terá relatório); (4) **esta otimização, por último**. Sugestão de caminho no repositório: `docs/proposals/ImageMagick.md`. Antes de implementar: aprovação explícita e registro no `HANDOFF.md` (Decisões vigentes).
 
 Este arquivo tem duas partes: as **notas de adaptação ao CondoPackages** (escritas em 16/12/2026) e, depois da linha horizontal, a **especificação original** do responsável, sem alterações.
 
@@ -14,7 +14,7 @@ Este arquivo tem duas partes: as **notas de adaptação ao CondoPackages** (escr
 | Gravar o resultado na coluna `bytea` | `delivery_signatures.content` (`bytea`) e `content_type` (`varchar(20)`, cabe `image/webp`). O `content_type` gravado passa a ser o do **resultado**, não o do arquivo enviado. |
 | Exibir por `/Images/GetImage/123` | A imagem é servida por ação autorizada (só `Admin`), com `Cache-Control` que impeça cache e `Content-Type` vindo do banco (D-035). Nunca em pasta pública. |
 | Testes automatizados do processamento | São testes com a biblioteca em memória, sem banco; compatíveis com a decisão de manter a integração com banco declinada (D-028). As imagens de teste devem ser geradas no próprio teste, sem arquivos binários no repositório. |
-| "Interface só se fizer sentido" | Pelo D-034, serviços ficam atrás de interface, registrados com `AddScoped`. Decidir na hora, junto com o registro no `DECISIONS.md`. |
+| "Interface só se fizer sentido" | Pelo D-034, serviços ficam atrás de interface, registrados com `AddScoped`. Decidir na hora, junto com o registro no `HANDOFF.md`. |
 
 ## 2. Pontos de atenção que a especificação não cobre
 

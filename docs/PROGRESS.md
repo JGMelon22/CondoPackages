@@ -1,3 +1,5 @@
+> **Arquivo histórico.** Cópia integral do `PROGRESS.md` em 17/12/2026, **antes da unificação** dos documentos. O estado vigente está na seção "Progresso, ressalvas e pendências" do `HANDOFF.md` em `docs/`. Nada aqui é atualizado.
+
 # Progresso
 
 Este arquivo registra o progresso **real**. Os itens "confirmados" foram **relatados pelo responsável** (sem a saída

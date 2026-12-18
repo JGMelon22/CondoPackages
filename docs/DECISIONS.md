@@ -1,3 +1,5 @@
+> **Arquivo histórico.** Cópia integral do `DECISIONS.md` em 17/12/2026, **antes da unificação** dos documentos. O estado vigente está na seção "Decisões vigentes" do `HANDOFF.md` em `docs/`. Nada aqui é atualizado.
+
 # Registro de decisões
 
 _Última atualização: 17/12/2026._ Este arquivo guarda o **resumo vigente** de cada decisão. O texto integral (contexto,
