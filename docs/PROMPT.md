@@ -9,6 +9,8 @@
 > fotos e os documentos de identidade seguem fora.
 >
 > **Escopo (17/12/2026):** o relatório mensal de entregas em `.xlsx` (D-027, Etapa 8B) passou a ser permitido, só para o `Admin`.
+>
+> **Escopo (18/12/2026):** o empréstimo das chaves das áreas comuns (D-037, Etapa 15) passou a ser permitido; a reserva por horário segue fora.
 
 ## 1. Seu papel
 
@@ -38,15 +40,15 @@ ferramentas com acesso ao meu sistema de arquivos. Portanto:
 ## 3. Objetivo e escopo
 
 Substituir o caderno físico da portaria: registrar encomendas, consultá-las, marcar como entregues e manter auditoria. O
-foco é **exclusivamente o controle de encomendas**.
+foco é o **controle de encomendas** e, desde 18/12/2026, o **empréstimo das chaves das áreas comuns** (D-037); nada além disso.
 
 **Dentro:** login individual (papéis `Operator` e `Admin`); cadastro de encomendas; listagem pendente, pesquisa por
 apartamento e destinatário, filtros por status e período, paginação no banco; entrega com o nome de quem retirou;
-cancelamento com justificativa; auditoria; gerenciamento de usuários pelo `Admin`; relatório de entregas em `.xlsx` para o `Admin` (D-027); interface responsiva e simples; testes;
+cancelamento com justificativa; auditoria; gerenciamento de usuários pelo `Admin`; relatório de entregas em `.xlsx` para o `Admin` (D-027); empréstimo das chaves das áreas comuns (churrasqueira, salão de festas, academia e sauna), com retirada, devolução, cancelamento, auditoria e relatório (D-037, Etapa 15); interface responsiva e simples; testes;
 documentação; implantação no Render se o plano gratuito for adequado.
 
 **Fora (só com aprovação explícita de mudança de escopo):** portal ou login de moradores; e-mail, WhatsApp, SMS ou push;
-app nativo, PWA ou offline; visitantes, veículos, ocorrências gerais e reservas de áreas comuns; QR Code; fotos, documentos
+app nativo, PWA ou offline; visitantes, veículos, ocorrências gerais e reservas de áreas comuns (exceção aprovada: o registro do empréstimo da chave física de uma área, D-037; a reserva por horário segue fora); QR Code; fotos, documentos
 de identidade ou assinaturas (exceção aprovada: a foto da assinatura de quem retira a encomenda, D-035); integração com transportadoras; API REST separada; SPA (React, Angular, Vue);
 microsserviços; filas e workers; Redis; CQRS, MediatR e event sourcing; interfaces e abstrações sem necessidade concreta.
 Se achar uma funcionalidade adicional importante, explique o motivo e pergunte antes.

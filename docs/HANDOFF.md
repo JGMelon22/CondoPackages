@@ -1,12 +1,12 @@
 # Handoff — CondoPackages (retomada, progresso e decisões)
 
-_Última atualização: 17/12/2026._ Este é o **documento único** de retomada: reúne o estado atual, o progresso real com as pendências, as decisões vigentes e a
+_Última atualização: 18/12/2026._ Este é o **documento único** de retomada: reúne o estado atual, o progresso real com as pendências, as decisões vigentes e a
 próxima tarefa. Complementos: `ROADMAP.md` (etapas), `ARCHITECTURE.md` (só o que existe), `checkpoints/STEP-XX.md` (resumo por etapa) e `archive/`
 (histórico: cópias integrais do `HANDOFF.md`, do `PROGRESS.md` e do `DECISIONS.md` de antes da unificação, com o registro passo a passo das Etapas 4 a 14 e o texto
 completo das decisões).
 
 **Etapas 1 a 14 e 8B concluídas** (da 12 em diante e a 8B, por relato). Pilha **.NET 11 / EF Core 11**. **A próxima é o módulo de chaves das áreas comuns** (Etapa 15), que
-também terá relatório; exige aprovação de escopo e as regras do responsável antes de qualquer código. Por último, a otimização das imagens com Magick.NET (D-036).
+também terá relatório. **Escopo aprovado em 18/12/2026 (D-037, seção 7); ainda sem código:** o próximo passo é o 15.1. Por último, a otimização das imagens com Magick.NET (D-036).
 
 > **Nomes de código (D-023):** `Package` virou `Delivery` em 09/11/2026 (tabela `deliveries`, enum `DeliveryStatus`). O projeto e o banco continuam
 > `CondoPackages`/`condopackages_dev`. Os checkpoints antigos mantêm os nomes da época.
@@ -34,11 +34,12 @@ registram, consultam e entregam encomendas, com auditoria. Foco exclusivo em enc
 
 ## 3. Próxima tarefa
 
-1. **Módulo de chaves das áreas comuns (Etapa 15), numa conversa nova e limpa.** É mudança de escopo: antes de qualquer código, o responsável passa as regras (`regra_chaves.md`, v0) e aprova o escopo, com as decisões registradas na seção 7. Terá relatório próprio; reaproveitar o padrão do relatório de encomendas (`ReportsController`, `ExportReportAsync`, classe pura com o ClosedXML) **sem generalizar antes da hora**. Depois: a otimização das imagens (D-036, `ImageMagick.md`).
+1. **Módulo de chaves das áreas comuns (Etapa 15): escopo aprovado em 18/12/2026 (D-037, seção 7). Próximo passo: 15.1 (modelo e migração), pedindo antes os arquivos que ainda não vieram (`Delivery.cs`, `DeliveryStatus`, `ApartmentCatalog`, `ValidApartmentAttribute`, uma configuração e a última migração).** Terá relatório próprio (15.4); reaproveitar o padrão do relatório de encomendas (`ReportsController`, `ExportReportAsync`, classe pura com o ClosedXML) **sem generalizar antes da hora**. Depois: a otimização das imagens (D-036, `ImageMagick.md`).
 2. **Deploy (sem relato):** confirmar a migração `AddDeliverySignatures` no banco do Render, uma entrega com foto, a imagem para `Operator` e `Admin`, a troca forçada da senha temporária e **o `.xlsx` gerado em produção** (imagem sem fontes).
-3. **Pendências da 8B:** `dotnet list CondoPackages.Web package --include-transitive` e `--vulnerable` (licenças e vulnerabilidades); conferir o ClosedXML 0.105.1 fixo no `.csproj`; decidir se o teste opcional do `=1+1` fica.
+3. **Pendências da 8B:** `dotnet list CondoPackages.Web package --include-transitive` e `--vulnerable` (licenças e vulnerabilidades); o `.csproj` traz `Version="0.105.1"` (conferido em 18/12/2026), que no NuGet é versão **mínima**, e não exata: para fixar de verdade seria `[0.105.1]` (decisão do responsável); decidir se o teste opcional do `=1+1` fica.
 4. **Antes de dados reais:** seção 6 (pendências de negócio) e `checkpoints/STEP-10.md`, seção 5.
 5. Opcional, fora de etapa: um teste por reflexão que falhe se alguma ação de escrita estiver sem `[ValidateAntiForgeryToken]`.
+6. **Correção pequena aprovada (18/12/2026, fora da Etapa 15, antes do 15.4):** tornar `ListForReportAsync` privada e retirá-la de `IDeliveryService`, como o D-027 diz (hoje ela é pública e está na interface, e quem a chamar obtém os dados do relatório sem auditoria).
 
 ## 4. Convenções e lições que valem no dia a dia
 
@@ -108,6 +109,7 @@ consulta os papéis ao subir).
 
 - **1 a 4** (01/11 a 08/11/2026): fundação, PostgreSQL e EF Core, Identity e autorização, cadastro (testes adiados, D-021).
 - **5** Listagem, pesquisa e filtros (12/11); **6** Entrega e cancelamento (23/11); **7** Auditoria (28/11, com a ressalva do critério 2); **8** Usuários (10/12, com a ressalva do `LastFunctionalAdmin`); **9** Revisão de segurança e testes (11/12); **10** Implantação no Render, como PoC (12/12); **11** Reorganização de pastas (13/12); **12** Polimento visual (13/12); **13** Serviços com interface, D-034 (15/12); **14** Detalhes e assinatura, D-035 (16/12); **8B** Relatório `.xlsx`, D-027 (17/12, com ressalvas). Todas em grande parte **por relato**, sem as saídas dos comandos coladas.
+- **Em andamento — 15** Módulo de chaves: escopo aprovado pelo responsável em 18/12/2026 (D-037); documentos atualizados (fornecidos; gravação a confirmar); sem código.
 
 **Ressalvas por etapa (o que ficou sem relato)**
 
@@ -125,6 +127,7 @@ consulta os papéis ao subir).
 - **Dados e negócio (antes de dados reais):** retenção e LGPD (assinaturas, relatório baixado, `audit_events` e demais dados), texto de privacidade, backup e plano de hospedagem: **do condomínio**, sem prazo inventado. **Espaço:** as fotos têm ~3,5 MB (medição do responsável) e ficam no PostgreSQL; contas ilustrativas: com 5 GB livres, 10, 20 e 30 entregas por dia esgotam o banco em ~145, ~73 e ~48 dias; com fotos de ~200 KB (estimativa, depois de otimizar), em ~7, ~3,5 e ~2,3 anos. Resolver com a otimização (D-036), uma retenção que apague fotos antigas ou mais espaço; acompanhar com `SELECT count(*), pg_size_pretty(sum(length(content))) FROM delivery_signatures;`. Recuperação sem `Admin` funcional: procedimento SQL da Etapa 10 (não passa pela auditoria). Como corrigir uma entrega registrada por engano (`Delivered` é final): pendência de negócio.
 - **Outras:** no Render gratuito o banco expira 30 dias depois da criação, com mais 14 de carência (documentação, 12/12/2026); sem relato a troca da senha do administrador, a remoção de `Bootstrap__AdminPassword`, o plano do banco e o auto-deploy desligado. O fuso é fixo em `CondominiumTime` (`America/Sao_Paulo`): garantir `tzdata` em produção. Na auditoria, o alvo dos eventos de usuário mostra só "Usuário" (mostrar o nome é decisão do responsável). Os navegadores dos porteiros estarão em português do Brasil (o formato do campo de data depende do idioma).
 - **Adiado, com gatilho:** chave de idempotência do `Create` (duplicidade real); índices da listagem (reavaliar com `EXPLAIN` se o volume crescer); renomear `PagedResponseOffSet` para `Offset` (opcional); `TimeProvider` e unificação de `Deliver` e `Cancel` (D-026).
+- **Documentos × código (achados de 18/12/2026):** `ListForReportAsync` é pública e consta em `IDeliveryService`, ao contrário do D-027 e do `ARCHITECTURE.md` (correção aprovada, item 6 da seção 3); o `ARCHITECTURE.md` cita `Microsoft.AspNetCore.Identity.EntityFrameworkCore` e `Microsoft.EntityFrameworkCore.Design` em `11.0.0`, e o `.csproj` tem `11.0.1`; o `regra_chaves.md` (v0) cita Etapas 9B/10B e um `DECISIONS.md` que já não existem, e fica superado pelo D-037. O `Program.cs` confere com a documentação.
 - **Herdadas, a conferir** (algumas podem ter sido resolvidas na Etapa 11): `git diff` da prova de falha do 8.4d (a edição temporária do `EntityId` com 60 caracteres no `CreateAsync` não pode estar commitada); `TestResults/` fora do Git (`git check-ignore -v`); o `_Layout.cshtml` antigo; as linhas em branco de `UserNotFound.cs` e `UnexpectedFailure.cs` e a declaração do `UnexpectedFailure`.
 
 ## 7. Decisões vigentes
@@ -209,10 +212,26 @@ integral (contexto, alternativas rejeitadas, registros por passo) está em `arch
 - **Revisões (16/12/2026):** `Operator` e `Admin` veem a imagem (os porteiros precisam vê-la); a entrega e a auditoria usam um `SaveChanges` e a assinatura outro, **na mesma transação** (o conflito do duplo clique tem de sair do `UPDATE` com o `xmin`, e não de uma violação de chave primária); `DeliverOutcome` ganhou `DeliveryInvalidSignature`; os "5 MB" são 5 MiB, e a média das fotos da câmera do responsável é de ~3,5 MB.
 - **Finalidade e retenção:** comprovar quem retirou a encomenda; **prazo de retenção pendente** com o responsável pelo condomínio (sem rotina de exclusão por ora; o pedido do titular, LGPD, fica a definir). **Riscos:** herda os do D-031; o banco cresce com as fotos. **Testes:** `SignatureImageValidatorTests` (21 execuções, lógica pura); total 52.
 
+**Módulo de chaves das áreas comuns (D-037, Etapa 15; Fixada em 18/12/2026; mudança de escopo aprovada: "aceito" à proposta de 11 itens, com uma alteração do responsável: nada de SQL escrito à mão no índice)**
+
+- **Escopo:** registrar a retirada e a devolução da chave física de churrasqueira, salão de festas, academia e sauna (uma chave por área, até 4 empréstimos ao mesmo tempo). Qualquer morador pega a chave com o porteiro; sem aprovação prévia e sem reserva de horário. Substitui a `regra_chaves.md` (v0), que fica como histórico.
+- **Modelo:** entidade própria `KeyLoan` (tabela `key_loans`), sem reaproveitar `Delivery`. Área em enum fechado `KeyArea`, gravado como texto: `Barbecue`, `PartyRoom`, `Gym`, `Sauna` (valor gravado não se renomeia, trava 1 do D-032). Morador = apartamento do `ApartmentCatalog` (validado no servidor, como no D-022) + nome livre de até 200 caracteres; sem entidade `Resident`; a devolução não pede nome. Os campos exatos são fechados no 15.1.
+- **Estados:** `PickedUp` → `Returned` ou `Cancelled`, ambos **finais**; regras na entidade (`TryReturn`, `TryCancel`) e token `xmin`, como em `Delivery`. O cancelamento (registro lançado por engano) exige justificativa de até 500 caracteres. Não existe "devolvida com atraso": a duração sai das datas.
+- **Uma chave ativa por área:** o `xmin` só detecta duas alterações na **mesma linha**; dois `INSERT` simultâneos da mesma área criam linhas diferentes e passariam. Por isso a garantia é do banco: coluna anulável `active_area` (a área enquanto o empréstimo está `PickedUp`; `NULL` depois) com **índice único comum**, sem filtro e sem SQL escrito à mão. O PostgreSQL aceita vários `NULL` num índice único, então o histórico repete a área e só uma linha ativa por área passa. Só a entidade mexe na coluna: preenche na retirada e zera em `TryReturn` e `TryCancel`. O serviço captura a violação de unicidade (`23505`) e devolve o resultado "chave em uso" (15.2). Descartado: índice parcial com `HasFilter`, que é um fragmento de SQL dentro do modelo. **Risco aceito:** o banco não garante sozinho que `active_area` e `status` andam juntos; quem garante é a entidade, coberta por teste de transição. Conferir no script da migração: `CREATE UNIQUE INDEX` sem `WHERE` e sem `NULLS NOT DISTINCT`.
+- **Auditoria:** `KeyLoanPickedUp`, `KeyLoanReturned` e `KeyLoanCancelled` (texto, sem migração da tabela `audit_events`), com `EntityType = "KeyLoan"` (constante em `AuditEntityTypes`); fábricas estáticas em `AuditEvent`, na mesma transação, uma `nowUtc` por operação; valores só com área, apartamento e status, **sem o nome do morador**.
+- **Acesso:** `KeyLoansController` com o seu `[Authorize]` para `Operator` e `Admin`; todo POST com `[ValidateAntiForgeryToken]`, `data-prevent-double-submit` e confirmação; o histórico é visível aos dois papéis.
+- **Serviço:** `IKeyLoanService` e `KeyLoanService` no padrão do D-034 (interface, `AddScoped`, unions por operação, um tipo por arquivo, controller fino). É exceção à regra de interfaces do `PROMPT.md`, aceita pelo responsável.
+- **Telas:** "Chaves", com as quatro áreas (livre, ou "Apto X, nome, desde HH:mm") e os botões de retirar, devolver e cancelar; histórico paginado simples, sem filtros no primeiro corte; item na navbar; balcão da Home inalterado.
+- **Relatório:** 15.4, `.xlsx`, só `Admin`, no padrão da 8B e sem generalizar antes da hora; colunas e filtros são aprovados no próprio 15.4.
+- **Fora:** multa e atraso, aprovação prévia, reserva por horário, várias chaves por área, `Resident`, histórico por morador, notificações e fotos.
+- **Etapas:** 15.1 modelo e migração (script revisado antes de aplicar); 15.2 serviço, auditoria e testes de transição; 15.3 controller e telas; 15.4 relatório. Parada ao fim de cada uma.
+- **Riscos:** sem teste de integração (D-028), a unicidade só tem prova manual com duas abas; nome e apartamento são dado pessoal, e a retenção é do condomínio, sem prazo inventado; herda o D-031 (PoC, sem backup); no Render, a migração do 15.1 entra depois da `AddDeliverySignatures`, em ordem.
+- **Correção separada:** tornar `ListForReportAsync` privada e retirá-la da interface (seção 3, item 6). Aprovada junto, na leitura de que o "aceito" cobria o item 11 da proposta.
+
 **Propostas**
 
 - **D-036 — Otimização das imagens de assinatura com Magick.NET (Proposta, 16/12/2026; por último).** Ideia do responsável: processar no servidor (redimensionar, remover metadados e converter, de preferência para WebP) antes de gravar. Especificação e notas de adaptação em `ImageMagick.md`. Pontos já levantados: aplicar a orientação EXIF **antes** de remover os metadados; limites de recursos contra imagem maliciosa; versões antigas do pacote com avisos de segurança de severidade alta (manter atualizado); suporte ao sistema da imagem Docker e ao .NET 11; **licença não confirmada**; a entrada segue validada pelo `SignatureImageValidator`, e o `content_type` gravado passaria a ser o do resultado. Alternativa de reserva: reduzir a foto no navegador (`<canvas>`).
-- **Módulo de chaves das áreas comuns (Etapa 15):** proposta futura, fora do escopo; exige aprovação explícita. Regras iniciais em `regra_chaves.md` (v0, não é decisão). O responsável optou por publicar o MVP primeiro (11/12/2026), e o MVP já está no Render.
+- **Módulo de chaves das áreas comuns (Etapa 15):** era proposta futura; **aprovada em 18/12/2026 como D-037** (acima), que supera o `regra_chaves.md` (v0). O responsável optou por publicar o MVP primeiro (11/12/2026), e o MVP já está no Render.
 
 ## 8. Como continuar em uma conversa nova
 
