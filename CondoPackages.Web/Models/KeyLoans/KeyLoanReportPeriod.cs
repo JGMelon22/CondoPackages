@@ -1,0 +1,15 @@
+namespace CondoPackages.Web.Models.KeyLoans;
+
+public static class KeyLoanReportPeriod
+{
+    public const int MaxDays = 366;
+
+    public static bool IsValid(DateOnly periodFrom, DateOnly periodTo)
+    {
+        if (periodFrom > periodTo)
+            return false;
+
+        var days = periodTo.DayNumber - periodFrom.DayNumber + 1;
+        return days <= MaxDays;
+    }
+}
