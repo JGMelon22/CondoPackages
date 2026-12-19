@@ -38,7 +38,7 @@ public class KeyLoan
             Status = KeyLoanStatus.PickedUp,
             PickedUpAtUtc = nowUtc,
             PickedUpByUserId = userId
-            };
+        };
     }
 
     public bool TryReturn(string userId, DateTime nowUtc)

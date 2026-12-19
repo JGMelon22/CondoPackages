@@ -1,10 +1,19 @@
 using CondoPackages.Web.Models.KeyLoans;
+using CondoPackages.Web.Models.Paging;
 using CondoPackages.Web.Services.KeyLoans.Results;
 
 namespace CondoPackages.Web.Services.KeyLoans;
 
 public interface IKeyLoanService
 {
+    Task<KeyLoanSummary?> GetSummaryAsync(int id, CancellationToken cancellationToken = default);
+
+    // Empréstimos em uso agora (no máximo um por área).
+    Task<List<KeyLoanListItem>> ListActiveAsync(CancellationToken cancellationToken = default);
+
+    Task<PagedResponseOffSet<KeyLoanListItem>> ListHistoryAsync(
+        int page, CancellationToken cancellationToken = default);
+
     Task<PickUpKeyOutcome> PickUpAsync(
         string actorUserId, KeyArea area, string apartment, string residentName,
         CancellationToken cancellationToken = default);

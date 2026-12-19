@@ -1,0 +1,51 @@
+@using CondoPackages.Web.Models.Deliveries
+@using CondoPackages.Web.Models.KeyLoans
+@model PickUpKeyViewModel
+
+@{
+    ViewData["Title"] = "Retirar chave";
+    var area = (KeyArea)ViewData["Area"]!;
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <h1 class="h3 mb-3">@ViewData["Title"]</h1>
+
+        <div class="card card-body mb-3">
+            <div class="small text-muted">Chave</div>
+            <div class="display-6 fw-bold">@area.ToLabel()</div>
+        </div>
+
+        <form asp-action="PickUp" asp-route-area="@area" method="post" data-prevent-double-submit>
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+            <div class="mb-3">
+                <label asp-for="Apartment" class="form-label"></label>
+                <select asp-for="Apartment" class="form-select form-select-lg" autofocus
+                    asp-items="@(ApartmentCatalog.All.Select(a => new SelectListItem(a, a)))">
+                    <option value="">Selecione…</option>
+                </select>
+                <span asp-validation-for="Apartment" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="ResidentName" class="form-label"></label>
+                <input asp-for="ResidentName" class="form-control form-control-lg" autocapitalize="words"
+                    autocomplete="off" aria-describedby="residentHelp"/>
+                <div id="residentHelp" class="form-text">
+                    Informe apenas o nome. Não registre documento (CPF, RG) nem outros dados pessoais.
+                </div>
+                <span asp-validation-for="ResidentName" class="text-danger"></span>
+            </div>
+
+            <div class="d-grid gap-3 mt-4">
+                <button type="submit" class="btn btn-primary btn-lg">Confirmar retirada</button>
+                <a asp-action="Index" class="btn btn-outline-secondary">Voltar</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial"/>
+}

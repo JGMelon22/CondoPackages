@@ -1,7 +1,9 @@
+using System.Linq.Expressions;
 using CondoPackages.Web.Data;
 using CondoPackages.Web.Models.Audit;
 using CondoPackages.Web.Models.Deliveries;
 using CondoPackages.Web.Models.KeyLoans;
+using CondoPackages.Web.Models.Paging;
 using CondoPackages.Web.Services.KeyLoans.Results;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -10,6 +12,52 @@ namespace CondoPackages.Web.Services.KeyLoans;
 
 public class KeyLoanService(AppDbContext dbContext) : IKeyLoanService
 {
+    private const int PageSize = 20;
+
+    private static readonly Expression<Func<KeyLoan, KeyLoanListItem>> ToListItem = k => new KeyLoanListItem(
+        k.Id, k.Area, k.Apartment, k.ResidentName, k.Status,
+        k.PickedUpAtUtc, k.ReturnedAtUtc, k.CancelledAtUtc, k.CancellationReason);
+
+    public async Task<KeyLoanSummary?> GetSummaryAsync(int id, CancellationToken cancellationToken = default)
+    {
+        return await dbContext.KeyLoans
+            .AsNoTracking()
+            .Where(k => k.Id == id)
+            .Select(k => new KeyLoanSummary(k.Id, k.Area, k.Apartment, k.ResidentName, k.Status, k.PickedUpAtUtc))
+            .FirstOrDefaultAsync(cancellationToken);
+    }
+
+    public async Task<List<KeyLoanListItem>> ListActiveAsync(CancellationToken cancellationToken = default)
+    {
+        return await dbContext.KeyLoans
+            .AsNoTracking()
+            .Where(k => k.Status == KeyLoanStatus.PickedUp)
+            .OrderBy(k => k.PickedUpAtUtc)
+            .Select(ToListItem)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<PagedResponseOffSet<KeyLoanListItem>> ListHistoryAsync(
+        int page, CancellationToken cancellationToken = default)
+    {
+        var query = dbContext.KeyLoans.AsNoTracking();
+
+        var totalRecords = await query.CountAsync(cancellationToken);
+
+        var totalPages = (totalRecords + PageSize - 1) / PageSize;
+        var currentPage = Math.Clamp(page, 1, Math.Max(1, totalPages));
+
+        var items = await query
+            .OrderByDescending(k => k.PickedUpAtUtc)
+            .ThenByDescending(k => k.Id)
+            .Skip((currentPage - 1) * PageSize)
+            .Take(PageSize)
+            .Select(ToListItem)
+            .ToListAsync(cancellationToken);
+
+        return new PagedResponseOffSet<KeyLoanListItem>(items, currentPage, PageSize, totalRecords);
+    }
+
     public async Task<PickUpKeyOutcome> PickUpAsync(
         string actorUserId, KeyArea area, string apartment, string residentName,
         CancellationToken cancellationToken = default)
@@ -38,6 +86,7 @@ public class KeyLoanService(AppDbContext dbContext) : IKeyLoanService
         }
         catch (DbUpdateException exception) when (IsActiveAreaViolation(exception))
         {
+            // Outra retirada da mesma chave chegou primeiro (ou a tela estava desatualizada).
             return new KeyAlreadyInUse();
         }
 

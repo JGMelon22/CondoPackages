@@ -1,0 +1,51 @@
+@using CondoPackages.Web.Models.KeyLoans
+@model CondoPackages.Web.Models.Deliveries.CancelViewModel
+
+@{
+    ViewData["Title"] = "Cancelar registro de chave";
+    var loan = (KeyLoanSummary)ViewData["Loan"]!;
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <h1 class="h3 mb-3">@ViewData["Title"]</h1>
+
+        <div class="card card-body mb-3">
+            <div class="small text-muted">Chave</div>
+            <div class="fs-4 fw-bold">@loan.Area.ToLabel()</div>
+            <div class="small text-muted mt-2">Apartamento</div>
+            <div class="display-6 fw-bold">@loan.Apartment</div>
+            <div class="fs-4 text-break">@loan.ResidentName</div>
+        </div>
+
+        <div class="alert alert-warning" role="alert">
+            Use o cancelamento só para um registro lançado por engano; para encerrar um empréstimo normal, use
+            <strong>Devolver</strong>. O cancelamento é definitivo: o registro não é apagado e guarda quem cancelou,
+            quando e por quê.
+        </div>
+
+        <form asp-action="Cancel" asp-route-id="@loan.Id" method="post" data-prevent-double-submit>
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+            <div class="mb-3">
+                <label asp-for="CancellationReason" class="form-label"></label>
+                <textarea asp-for="CancellationReason" class="form-control form-control-lg" rows="3" maxlength="500" autofocus
+                    aria-describedby="reasonHelp"></textarea>
+                <div id="reasonHelp" class="form-text">
+                    Explique o motivo em poucas palavras. Não registre documento (CPF, RG) nem dados pessoais
+                    desnecessários.
+                </div>
+                <span asp-validation-for="CancellationReason" class="text-danger"></span>
+            </div>
+
+            <div class="d-grid gap-3 mt-4">
+                <button type="submit" class="btn btn-danger btn-lg">Confirmar cancelamento</button>
+                <a asp-action="Index" class="btn btn-outline-secondary">Voltar</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial"/>
+}

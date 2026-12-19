@@ -1,0 +1,27 @@
+@using CondoPackages.Web.Models.KeyLoans
+@model KeyLoanSummary
+
+@{
+    ViewData["Title"] = "Devolver chave";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <h1 class="h3 mb-3">@ViewData["Title"]</h1>
+
+        <div class="card card-body mb-3">
+            <div class="small text-muted">Chave</div>
+            <div class="fs-4 fw-bold">@Model.Area.ToLabel()</div>
+            <div class="small text-muted mt-2">Apartamento</div>
+            <div class="display-6 fw-bold">@Model.Apartment</div>
+            <div class="fs-4 text-break">@Model.ResidentName</div>
+        </div>
+
+        <form asp-action="Return" asp-route-id="@Model.Id" method="post" data-prevent-double-submit>
+            <div class="d-grid gap-3 mt-4">
+                <button type="submit" class="btn btn-success btn-lg">Confirmar devolução</button>
+                <a asp-action="Index" class="btn btn-outline-secondary">Voltar</a>
+            </div>
+        </form>
+    </div>
+</div>
