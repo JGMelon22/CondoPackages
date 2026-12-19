@@ -25,7 +25,7 @@ Pilha: **.NET 11 (STS) e EF Core 11** (D-002 revisado em 23/11/2026). O estado f
 | 12 | Polimento visual | **Concluída** (13/12/2026, por relato) | Telas consistentes no celular e no computador |
 | 13 | Serviços com interface (D-034) | **Concluída** (15/12/2026, por relato) | Mesmo comportamento, sem orquestração de negócio nos controllers |
 | 14 | Ajustes em Encomendas: detalhes e assinatura de retirada (D-035) | **Concluída** (16/12/2026, por relato; D-035 revisto) | 14.A: tela de detalhes somente leitura; 14.B: foto da assinatura obrigatória na entrega, com armazenamento conforme o D-035; `Operator` e `Admin` veem a imagem (revisão de 16/12/2026) |
-| 15 | Módulo de chaves das áreas comuns (D-037) | **Em andamento** (escopo aprovado em 18/12/2026; 15.1 feito, por relato) | 15.1 modelo e migração; 15.2 serviço, auditoria e testes de transição; 15.3 controller e telas; 15.4 relatório `.xlsx` (só `Admin`). Uma chave ativa por área garantida pelo banco; auditoria na mesma transação |
+| 15 | Módulo de chaves das áreas comuns (D-037) | **Em andamento** (escopo aprovado em 18/12/2026; 15.1 e 15.2 feitos, por relato) | 15.1 modelo e migração; 15.2 serviço, auditoria e testes de transição; 15.3 controller e telas; 15.4 relatório `.xlsx` (só `Admin`). Uma chave ativa por área garantida pelo banco; auditoria na mesma transação |
 
 Os checkpoints das Etapas 1 a 14 estão em `docs/checkpoints/STEP-01.md` a `STEP-14.md`; o da 8B, em `STEP-08B.md`. As tabelas de passos das Etapas 8 a 14 estão em `docs/archive/ROADMAP-ate-17-12-2026.md`. As Etapas 5 a 8 foram
 confirmadas em grande parte por relato. A ressalva da 7 é que a falha da auditoria sem gravação parcial só foi provada no
