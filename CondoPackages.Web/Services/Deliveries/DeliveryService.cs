@@ -104,8 +104,8 @@ public class DeliveryService(AppDbContext dbContext) : IDeliveryService
         return new PagedResponseOffSet<DeliveryListItem>(items, page, PageSize, totalRecords);
     }
 
-    public async Task<List<DeliveryReportRow>> ListForReportAsync(
-        DeliveryStatus? status, DateOnly periodFrom, DateOnly periodTo, CancellationToken cancellationToken = default)
+    private async Task<List<DeliveryReportRow>> ListForReportAsync(
+        DeliveryStatus? status, DateOnly periodFrom, DateOnly periodTo, CancellationToken cancellationToken)
     {
         if (!DeliveryReportPeriod.IsValid(periodFrom, periodTo))
             throw new ArgumentException(

@@ -15,9 +15,6 @@ public interface IDeliveryService
     Task<PagedResponseOffSet<DeliveryListItem>> ListAsync(
         DeliveryListFilter filter, CancellationToken cancellationToken = default);
 
-    Task<List<DeliveryReportRow>> ListForReportAsync(
-        DeliveryStatus? status, DateOnly periodFrom, DateOnly periodTo, CancellationToken cancellationToken = default);
-
     Task<int> CountPendingAsync(CancellationToken cancellationToken = default);
 
     Task<List<DeliveryListItem>> ListRecentPendingAsync(int take, CancellationToken cancellationToken = default);
