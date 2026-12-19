@@ -2,6 +2,7 @@ using CondoPackages.Web.Data;
 using CondoPackages.Web.Filters;
 using CondoPackages.Web.Models.Users;
 using CondoPackages.Web.Services.Deliveries;
+using CondoPackages.Web.Services.KeyLoans;
 using CondoPackages.Web.Services.Users;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -37,6 +38,7 @@ builder.Services.Configure<SecurityStampValidatorOptions>(options =>
 
 builder.Services.AddScoped<IUserAdministrationService, UserAdministrationService>();
 builder.Services.AddScoped<IDeliveryService, DeliveryService>();
+builder.Services.AddScoped<IKeyLoanService, KeyLoanService>();
 
 builder.Services.ConfigureApplicationCookie(options =>
                                             {
