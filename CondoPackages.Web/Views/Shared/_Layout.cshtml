@@ -1,62 +1,71 @@
 @using CondoPackages.Web.Models.Users
 <!DOCTYPE html>
 <html lang="pt-BR">
+
 <head>
-	<meta charset="utf-8"/>
-	<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-	<title>@ViewData["Title"] - Portaria</title>
-	<script type="importmap"></script>
-	<link rel="stylesheet" href="~/css/flatly.min.css"/>
-	<link rel="stylesheet" href="~/css/site.css" asp-append-version="true"/>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Portaria</title>
+    <script type="importmap"></script>
+    <link rel="stylesheet" href="~/css/flatly.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
+
 <body>
-	<header>
-		<nav class="navbar navbar-expand-md navbar-dark bg-primary mb-3 app-nav">
-			<div class="container-fluid">
-				<a class="navbar-brand fw-bold" asp-controller="Home" asp-action="Index">Portaria</a>
-				<button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainMenu"
-					aria-controls="mainMenu" aria-expanded="false">
-					<span class="when-closed">Menu</span>
-					<span class="when-open">Fechar</span>
-				</button>
-				<div id="mainMenu" class="collapse navbar-collapse">
-					<ul class="navbar-nav me-auto">
-						@if (User.IsInRole(Roles.Operator) || User.IsInRole(Roles.Admin))
-						{
-							<li class="nav-item">
-								<a class="nav-link" asp-controller="Deliveries" asp-action="Index">Encomendas</a>
-							</li>
-							<li class="nav-item">
-								<a class="nav-link" asp-controller="KeyLoans" asp-action="Index">Chaves</a>
-							</li>
-						}
-						@if (User.IsInRole(Roles.Admin))
-						{
-							<li class="nav-item dropdown">
-								<button type="button" class="nav-link dropdown-toggle d-none d-md-block"
-									data-bs-toggle="dropdown" aria-expanded="false">Administração</button>
-									<ul class="dropdown-menu">
-										<li class="d-md-none"><h6 class="dropdown-header">Administração</h6></li>
-										<li><a class="dropdown-item" asp-controller="Users" asp-action="Index">Usuários</a></li>
-										<li><a class="dropdown-item" asp-controller="Audit" asp-action="Index">Auditoria</a></li>
-										<li><a class="dropdown-item" asp-controller="Reports" asp-action="Deliveries">Relatório de encomendas</a></li>
-									</ul>
-								</li>
-							}
-						</ul>
-						<partial name="_LoginPartial"/>
-					</div>
-				</div>
-			</nav>
-		</header>
-		<div class="container">
-			<main role="main" class="pb-4">
-				@RenderBody()
-			</main>
-		</div>
-		<script src="~/lib/jquery/dist/jquery.min.js"></script>
-		<script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-		<script src="~/js/site.js" asp-append-version="true"></script>
-		@await RenderSectionAsync("Scripts", false)
-	</body>
-</html>
+    <header>
+        <nav class="navbar navbar-expand-md navbar-dark bg-primary mb-3 app-nav">
+            <div class="container-fluid">
+                <a class="navbar-brand fw-bold" asp-controller="Home" asp-action="Index">Portaria</a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainMenu"
+                        aria-controls="mainMenu" aria-expanded="false">
+                    <span class="when-closed">Menu</span>
+                    <span class="when-open">Fechar</span>
+                </button>
+                <div id="mainMenu" class="collapse navbar-collapse">
+                    <ul class="navbar-nav me-auto">
+                        @if (User.IsInRole(Roles.Operator) || User.IsInRole(Roles.Admin))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="Deliveries" asp-action="Index">Encomendas</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="KeyLoans" asp-action="Index">Chaves</a>
+                            </li>
+                        }
+                        @if (User.IsInRole(Roles.Admin))
+                        {
+                            <li class="nav-item dropdown">
+                                <button type="button" class="nav-link dropdown-toggle d-none d-md-block"
+                                        data-bs-toggle="dropdown" aria-expanded="false">Administração</button>
+                                <ul class="dropdown-menu">
+                                    <li class="d-md-none">
+                                        <h6 class="dropdown-header">Administração</h6>
+                                    </li>
+                                    <li><a class="dropdown-item" asp-controller="Users" asp-action="Index">Usuários</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Audit" asp-action="Index">Auditoria</a>
+                                    </li>
+                                    <li><a class="dropdown-item" asp-controller="Reports" asp-action="Deliveries">Relatório
+                                        de encomendas</a></li>
+                                        <li><a class="dropdown-item" asp-controller="Reports" asp-action="KeyLoans">Relatório de
+                                            chaves</a></li>
+                                        </ul>
+                                    </li>
+                                }
+                            </ul>
+                            <partial name="_LoginPartial" />
+                        </div>
+                    </div>
+                </nav>
+            </header>
+            <div class="container">
+                <main role="main" class="pb-4">
+                    @RenderBody()
+                </main>
+            </div>
+            <script src="~/lib/jquery/dist/jquery.min.js"></script>
+            <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+            <script src="~/js/site.js" asp-append-version="true"></script>
+            @await RenderSectionAsync("Scripts", false)
+        </body>
+
+    </html>
