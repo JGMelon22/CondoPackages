@@ -23,4 +23,8 @@ public interface IKeyLoanService
 
     Task<CancelKeyOutcome> CancelAsync(
         string actorUserId, int id, string reason, CancellationToken cancellationToken = default);
+
+    Task<KeyLoanReportFile> ExportReportAsync(
+        string actorUserId, KeyArea? area, KeyLoanStatus? status, DateOnly periodFrom, DateOnly periodTo,
+        CancellationToken cancellationToken = default);
 }

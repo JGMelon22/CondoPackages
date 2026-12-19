@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Linq.Expressions;
 using CondoPackages.Web.Data;
 using CondoPackages.Web.Models.Audit;
@@ -158,6 +159,69 @@ public class KeyLoanService(AppDbContext dbContext) : IKeyLoanService
         }
 
         return new KeyLoanCancelled();
+    }
+
+    public async Task<KeyLoanReportFile> ExportReportAsync(
+        string actorUserId, KeyArea? area, KeyLoanStatus? status, DateOnly periodFrom, DateOnly periodTo,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(actorUserId);
+
+        var rows = await ListForReportAsync(area, status, periodFrom, periodTo, cancellationToken);
+        var content = KeyLoanReportWorkbook.Build(rows);
+
+        dbContext.AuditEvents.Add(AuditEvent.ForKeyLoanReportExported(
+            actorUserId, DateTime.UtcNow, area, status, periodFrom, periodTo, rows.Count));
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        return new KeyLoanReportFile(content, ReportFileName(periodFrom, periodTo));
+    }
+
+    private async Task<List<KeyLoanReportRow>> ListForReportAsync(
+        KeyArea? area, KeyLoanStatus? status, DateOnly periodFrom, DateOnly periodTo,
+        CancellationToken cancellationToken)
+    {
+        if (!KeyLoanReportPeriod.IsValid(periodFrom, periodTo))
+            throw new ArgumentException(
+            $"Período inválido para o relatório (máximo de {KeyLoanReportPeriod.MaxDays} dias).",
+            nameof(periodTo));
+
+        if (area is { } definedArea && !Enum.IsDefined(definedArea))
+            throw new ArgumentOutOfRangeException(nameof(area), "Área de chave inexistente.");
+
+        if (status is { } definedStatus && !Enum.IsDefined(definedStatus))
+            throw new ArgumentOutOfRangeException(nameof(status), "Status de chave inexistente.");
+
+        var startUtc = CondominiumTime.StartOfDayUtc(periodFrom);
+        var query = dbContext.KeyLoans
+            .AsNoTracking()
+            .Where(k => k.PickedUpAtUtc >= startUtc);
+
+        if (periodTo < DateOnly.MaxValue)
+        {
+            var endUtc = CondominiumTime.StartOfDayUtc(periodTo.AddDays(1));
+            query = query.Where(k => k.PickedUpAtUtc < endUtc);
+        }
+
+        if (area is { } selectedArea)
+            query = query.Where(k => k.Area == selectedArea);
+
+        if (status is { } selectedStatus)
+            query = query.Where(k => k.Status == selectedStatus);
+
+        return await query
+            .OrderBy(k => k.PickedUpAtUtc)
+            .ThenBy(k => k.Id)
+            .Select(k => new KeyLoanReportRow(
+                k.Area, k.Apartment, k.Status, k.PickedUpAtUtc, k.ReturnedAtUtc, k.CancelledAtUtc))
+            .ToListAsync(cancellationToken);
+    }
+
+    private static string ReportFileName(DateOnly periodFrom, DateOnly periodTo)
+    {
+        return $"chaves_{periodFrom.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}" +
+            $"_a_{periodTo.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}.xlsx";
     }
 
     private static bool IsActiveAreaViolation(DbUpdateException exception)
