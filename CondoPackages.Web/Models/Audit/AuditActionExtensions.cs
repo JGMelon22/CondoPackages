@@ -18,6 +18,7 @@ public static class AuditActionExtensions
             AuditAction.KeyLoanPickedUp => "Chave retirada",
             AuditAction.KeyLoanReturned => "Chave devolvida",
             AuditAction.KeyLoanCancelled => "Empréstimo de chave cancelado",
+            AuditAction.KeyLoanReportExported => "Relatório de chaves exportado",
             _ => action.ToString()
         };
     }

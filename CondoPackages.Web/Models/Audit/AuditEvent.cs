@@ -18,6 +18,7 @@ public class AuditEvent
     public string? Reason { get; set; }
 
     private const string DeliveryReportEntityId = "xlsx";
+    private const string KeyLoanReportEntityId = "xlsx";
 
     public static AuditEvent ForDeliveryCreated(Delivery delivery, string userId, DateTime nowUtc)
     {
@@ -138,6 +139,31 @@ public class AuditEvent
     {
         return ForKeyLoanStatusChange(loan, userId, nowUtc, AuditAction.KeyLoanCancelled,
                                       KeyLoanStatus.Cancelled, reason);
+    }
+
+    public static AuditEvent ForKeyLoanReportExported(string userId, DateTime nowUtc,
+                                                      KeyArea? area, KeyLoanStatus? status,
+                                                      DateOnly periodFrom, DateOnly periodTo, int rowCount)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(userId);
+        ArgumentOutOfRangeException.ThrowIfNegative(rowCount);
+
+        return new AuditEvent
+        {
+            OccurredAtUtc = nowUtc,
+            UserId = userId,
+            Action = AuditAction.KeyLoanReportExported,
+            EntityType = AuditEntityTypes.KeyLoanReport,
+            EntityId = KeyLoanReportEntityId,
+            NewValues = JsonSerializer.Serialize(new
+            {
+                area = area?.ToString(),
+                status = status?.ToString(),
+                periodFrom = periodFrom.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                periodTo = periodTo.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                rows = rowCount
+            })
+        };
     }
 
     private static AuditEvent ForKeyLoanStatusChange(KeyLoan loan, string userId, DateTime nowUtc,

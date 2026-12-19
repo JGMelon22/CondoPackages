@@ -1,9 +1,11 @@
 # Roadmap
 
 Legenda de estado: `Pendente` · `Em andamento` · `Concluída` · `Proposta`.
+
 Uma etapa só vira `Concluída` depois que o responsável confirmar que os critérios foram atendidos.
 
-_Última atualização: 18/12/2026 (Etapas 1 a 14 e 8B concluídas; escopo da Etapa 15 aprovado)._
+*Última atualização: 19/12/2026 (Etapas 1 a 14 e 8B concluídas; Etapa 15 em andamento).*
+
 Pilha: **.NET 11 (STS) e EF Core 11** (D-002 revisado em 23/11/2026). O estado fino, as pendências e as decisões estão no `HANDOFF.md`.
 
 ## Visão geral
@@ -25,27 +27,20 @@ Pilha: **.NET 11 (STS) e EF Core 11** (D-002 revisado em 23/11/2026). O estado f
 | 12 | Polimento visual | **Concluída** (13/12/2026, por relato) | Telas consistentes no celular e no computador |
 | 13 | Serviços com interface (D-034) | **Concluída** (15/12/2026, por relato) | Mesmo comportamento, sem orquestração de negócio nos controllers |
 | 14 | Ajustes em Encomendas: detalhes e assinatura de retirada (D-035) | **Concluída** (16/12/2026, por relato; D-035 revisto) | 14.A: tela de detalhes somente leitura; 14.B: foto da assinatura obrigatória na entrega, com armazenamento conforme o D-035; `Operator` e `Admin` veem a imagem (revisão de 16/12/2026) |
-| 15 | Módulo de chaves das áreas comuns (D-037) | **Em andamento** (escopo aprovado em 18/12/2026; 15.1 a 15.3 feitos, por relato) | 15.1 modelo e migração; 15.2 serviço, auditoria e testes de transição; 15.3 controller e telas; 15.4 relatório `.xlsx` (só `Admin`). Uma chave ativa por área garantida pelo banco; auditoria na mesma transação |
+| 15 | Módulo de chaves das áreas comuns (D-037) | **Em andamento** (escopo aprovado em 18/12/2026; 15.1 a 15.3 feitos, por relato; proposta 15.4.1 aprovada em 19/12/2026) | 15.1 modelo e migração; 15.2 serviço, auditoria e testes de transição; 15.3 controller e telas; 15.4 relatório `.xlsx` (só `Admin`). A proposta 15.4.1 (auditoria e tipos do relatório) teve os itens 1 a 8 aprovados em 19/12/2026. Implementação pendente de confirmação por relato. Uma chave ativa por área garantida pelo banco; auditoria na mesma transação |
 
-Os checkpoints das Etapas 1 a 14 estão em `docs/checkpoints/STEP-01.md` a `STEP-14.md`; o da 8B, em `STEP-08B.md`. As tabelas de passos das Etapas 8 a 14 estão em `docs/archive/ROADMAP-ate-17-12-2026.md`. As Etapas 5 a 8 foram
-confirmadas em grande parte por relato. A ressalva da 7 é que a falha da auditoria sem gravação parcial só foi provada no
-`Create`, por relato, e não tem teste automatizado. A ressalva da 8 é que a recusa de desativar ou rebaixar o último
-administrador funcional não foi exercitada na prática (a regra pura tem teste; a contagem do serviço, não).
+Os checkpoints das Etapas 1 a 14 estão em `docs/checkpoints/STEP-01.md` a `STEP-14.md`; o da 8B, em `STEP-08B.md`. As tabelas de passos das Etapas 8 a 14 estão em `docs/archive/ROADMAP-ate-17-12-2026.md`. As Etapas 5 a 8 foram confirmadas em grande parte por relato. A ressalva da 7 é que a falha da auditoria sem gravação parcial só foi provada no `Create`, por relato, e não tem teste automatizado. A ressalva da 8 é que a recusa de desativar ou rebaixar o último administrador funcional não foi exercitada na prática (a regra pura tem teste; a contagem do serviço, não).
 
 ## Propostas (a Etapa 15 foi aprovada em 18/12/2026; as demais, não)
 
-- **Módulo de chaves das áreas comuns** (Etapa 15): **aprovada em 18/12/2026 (D-037) e em andamento** (a tabela acima manda); antes era: fora do escopo atual, com aprovação explícita de mudança de escopo e as regras do responsável
-  (`regra_chaves.md`, v0) antes de qualquer código. O MVP já está publicado (PoC, no Render). Terá relatório próprio: reaproveitar o padrão da 8B
-  (`ReportsController`, `ExportReportAsync`, classe pura com o ClosedXML) **sem generalizar antes da hora**.
-- **Otimização das imagens de assinatura com Magick.NET** (D-036; `ImageMagick.md`): proposta do responsável, não aprovada. Processar no servidor
-  (redimensionar, remover metadados e converter, de preferência para WebP) antes de gravar. Antes de dados reais, o espaço das imagens (~3,5 MB por
-  foto) precisa de solução: esta, a retenção ou mais espaço.
+- **Módulo de chaves das áreas comuns** (Etapa 15): **aprovada em 18/12/2026 (D-037) e em andamento**. A proposta 15.4.1, referente à auditoria e aos tipos do relatório, teve seus itens 1 a 8 aprovados em 19/12/2026. Entre as definições aprovadas estão o nome do morador fora do arquivo e a duplicação intencional dos tipos do período e do arquivo. Os arquivos foram fornecidos. A implementação ainda está pendente de relato de conclusão. O item 6 da seção 3 (`ListForReportAsync` privada) teve commit realizado, por relato, mas sem as saídas de build e teste. O MVP já está publicado (PoC, no Render). Terá relatório próprio: reaproveitar o padrão da 8B (`ReportsController`, `ExportReportAsync`, classe pura com o ClosedXML) **sem generalizar antes da hora**.
+- **Otimização das imagens de assinatura com Magick.NET** (D-036; `ImageMagick.md`): proposta do responsável, não aprovada. Processar no servidor (redimensionar, remover metadados e converter, de preferência para WebP) antes de gravar. Antes de dados reais, o espaço das imagens (~3,5 MB por foto) precisa de solução: esta, a retenção ou mais espaço.
 - **Ordem combinada em 16/12/2026:** relatório `.xlsx` (**feito em 17/12/2026**) → módulo de chaves (Etapa 15, com relatório) → otimização das imagens (D-036).
 
 As propostas já cumpridas (reorganização de pastas, assinatura de quem retira, relatório `.xlsx`) estão no histórico em `docs/archive/ROADMAP-ate-17-12-2026.md`.
 
 ## Fora do escopo do MVP
 
-Portal de moradores, notificações, app móvel, PWA e offline, visitantes e veículos, ocorrências gerais, reservas de áreas
-comuns (a reserva por horário segue fora; o empréstimo da chave física foi aprovado, D-037), QR Code, fotos (exceto a foto da assinatura de quem retira, D-035) e documentos, integrações com transportadoras, API REST separada, SPA, microsserviços, filas,
-cache, CQRS e MediatR, event sourcing. Qualquer mudança de escopo exige aprovação explícita e registro no `HANDOFF.md` (Decisões vigentes).
+Portal de moradores, notificações, app móvel, PWA e offline, visitantes e veículos, ocorrências gerais, reservas de áreas comuns (a reserva por horário segue fora; o empréstimo da chave física foi aprovado, D-037), QR Code, fotos (exceto a foto da assinatura de quem retira, D-035) e documentos, integrações com transportadoras, API REST separada, SPA, microsserviços, filas, cache, CQRS e MediatR, event sourcing.
+
+Qualquer mudança de escopo exige aprovação explícita e registro no `HANDOFF.md` (Decisões vigentes).

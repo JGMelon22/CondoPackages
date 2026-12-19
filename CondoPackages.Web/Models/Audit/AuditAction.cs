@@ -13,5 +13,6 @@ public enum AuditAction
     DeliveryReportExported,
     KeyLoanPickedUp,
     KeyLoanReturned,
-    KeyLoanCancelled
+    KeyLoanCancelled,
+    KeyLoanReportExported
 }
