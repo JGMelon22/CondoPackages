@@ -1,5 +1,8 @@
-using CondoPackages.Web.Models.Audit;
-using CondoPackages.Web.Models.Deliveries;
+using CondoPackages.Web.Models.Domain.Audit;
+using CondoPackages.Web.Models.ViewModels.Audit;
+using CondoPackages.Web.Models.Domain.Deliveries;
+using CondoPackages.Web.Models.ViewModels.Deliveries;
+using CondoPackages.Web.Models.Domain.Common;
 
 namespace CondoPackages.Tests.Audit;
 

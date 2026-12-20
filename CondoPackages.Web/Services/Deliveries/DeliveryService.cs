@@ -1,8 +1,10 @@
 using System.Globalization;
 using CondoPackages.Web.Data;
-using CondoPackages.Web.Models.Audit;
-using CondoPackages.Web.Models.Deliveries;
-using CondoPackages.Web.Models.Paging;
+using CondoPackages.Web.Models.Domain.Audit;
+using CondoPackages.Web.Models.ViewModels.Audit;
+using CondoPackages.Web.Models.Domain.Deliveries;
+using CondoPackages.Web.Models.ViewModels.Deliveries;
+using CondoPackages.Web.Models.Domain.Common;
 using CondoPackages.Web.Services.Deliveries.Results;
 using Microsoft.EntityFrameworkCore;
 

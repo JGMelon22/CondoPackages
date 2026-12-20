@@ -1,5 +1,7 @@
-using CondoPackages.Web.Models.Audit;
-using CondoPackages.Web.Models.Users;
+using CondoPackages.Web.Models.Domain.Audit;
+using CondoPackages.Web.Models.ViewModels.Audit;
+using CondoPackages.Web.Models.Domain.Users;
+using CondoPackages.Web.Models.ViewModels.Users;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 

@@ -1,10 +1,13 @@
 using System.Globalization;
 using System.Linq.Expressions;
 using CondoPackages.Web.Data;
-using CondoPackages.Web.Models.Audit;
-using CondoPackages.Web.Models.Deliveries;
-using CondoPackages.Web.Models.KeyLoans;
-using CondoPackages.Web.Models.Paging;
+using CondoPackages.Web.Models.Domain.Audit;
+using CondoPackages.Web.Models.ViewModels.Audit;
+using CondoPackages.Web.Models.Domain.Deliveries;
+using CondoPackages.Web.Models.ViewModels.Deliveries;
+using CondoPackages.Web.Models.Domain.Common;
+using CondoPackages.Web.Models.Domain.KeyLoans;
+using CondoPackages.Web.Models.ViewModels.KeyLoans;
 using CondoPackages.Web.Services.KeyLoans.Results;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;

@@ -1,6 +1,8 @@
 @using System.Globalization
-@using CondoPackages.Web.Models.Deliveries
-@model CondoPackages.Web.Models.Home.HomeIndexViewModel
+@using CondoPackages.Web.Models.Domain.Deliveries
+@using CondoPackages.Web.Models.ViewModels.Deliveries
+@using CondoPackages.Web.Models.Domain.Common
+@model CondoPackages.Web.Models.ViewModels.Home.HomeIndexViewModel
 @{
     ViewData["Title"] = "Início";
     var today = CondominiumTime.ToLocal(DateTime.UtcNow).Date;

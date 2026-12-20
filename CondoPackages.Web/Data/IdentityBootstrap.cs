@@ -1,4 +1,5 @@
-using CondoPackages.Web.Models.Users;
+using CondoPackages.Web.Models.Domain.Users;
+using CondoPackages.Web.Models.ViewModels.Users;
 using Microsoft.AspNetCore.Identity;
 
 namespace CondoPackages.Web.Data;

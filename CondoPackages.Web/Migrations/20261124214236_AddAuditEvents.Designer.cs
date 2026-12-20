@@ -25,7 +25,7 @@ partial class _20261124214236_AddAuditEvents
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-        modelBuilder.Entity("CondoPackages.Web.Models.Audit.AuditEvent", b =>
+        modelBuilder.Entity("CondoPackages.Web.Models.Domain.Audit.AuditEvent", b =>
             {
                 var id = b.Property<long>("Id")
                     .ValueGeneratedOnAdd()
@@ -82,7 +82,7 @@ partial class _20261124214236_AddAuditEvents
                 b.ToTable("audit_events");
             });
 
-        modelBuilder.Entity("CondoPackages.Web.Models.Deliveries.Delivery", b =>
+        modelBuilder.Entity("CondoPackages.Web.Models.Domain.Deliveries.Delivery", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -180,7 +180,7 @@ partial class _20261124214236_AddAuditEvents
                 b.ToTable("deliveries");
             });
 
-        modelBuilder.Entity("CondoPackages.Web.Models.Users.ApplicationUser", b =>
+        modelBuilder.Entity("CondoPackages.Web.Models.Domain.Users.ApplicationUser", b =>
             {
                 b.Property<string>("Id")
                     .HasColumnType("text")
@@ -424,30 +424,30 @@ partial class _20261124214236_AddAuditEvents
                 b.ToTable("AspNetUserTokens");
             });
 
-        modelBuilder.Entity("CondoPackages.Web.Models.Audit.AuditEvent", b =>
+        modelBuilder.Entity("CondoPackages.Web.Models.Domain.Audit.AuditEvent", b =>
             {
-                b.HasOne("CondoPackages.Web.Models.Users.ApplicationUser", null)
+                b.HasOne("CondoPackages.Web.Models.Domain.Users.ApplicationUser", null)
                     .WithMany()
                     .HasForeignKey("UserId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .HasConstraintName("fk_audit_events_asp_net_users_user_id");
             });
 
-        modelBuilder.Entity("CondoPackages.Web.Models.Deliveries.Delivery", b =>
+        modelBuilder.Entity("CondoPackages.Web.Models.Domain.Deliveries.Delivery", b =>
             {
-                b.HasOne("CondoPackages.Web.Models.Users.ApplicationUser", null)
+                b.HasOne("CondoPackages.Web.Models.Domain.Users.ApplicationUser", null)
                     .WithMany()
                     .HasForeignKey("CancelledByUserId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .HasConstraintName("fk_deliveries_asp_net_users_cancelled_by_user_id");
 
-                b.HasOne("CondoPackages.Web.Models.Users.ApplicationUser", null)
+                b.HasOne("CondoPackages.Web.Models.Domain.Users.ApplicationUser", null)
                     .WithMany()
                     .HasForeignKey("DeliveredByUserId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .HasConstraintName("fk_deliveries_asp_net_users_delivered_by_user_id");
 
-                b.HasOne("CondoPackages.Web.Models.Users.ApplicationUser", null)
+                b.HasOne("CondoPackages.Web.Models.Domain.Users.ApplicationUser", null)
                     .WithMany()
                     .HasForeignKey("ReceivedByUserId")
                     .OnDelete(DeleteBehavior.Restrict)
@@ -467,7 +467,7 @@ partial class _20261124214236_AddAuditEvents
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<string>", b =>
             {
-                b.HasOne("CondoPackages.Web.Models.Users.ApplicationUser", null)
+                b.HasOne("CondoPackages.Web.Models.Domain.Users.ApplicationUser", null)
                     .WithMany()
                     .HasForeignKey("UserId")
                     .OnDelete(DeleteBehavior.Cascade)
@@ -477,7 +477,7 @@ partial class _20261124214236_AddAuditEvents
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserLogin<string>", b =>
             {
-                b.HasOne("CondoPackages.Web.Models.Users.ApplicationUser", null)
+                b.HasOne("CondoPackages.Web.Models.Domain.Users.ApplicationUser", null)
                     .WithMany()
                     .HasForeignKey("UserId")
                     .OnDelete(DeleteBehavior.Cascade)
@@ -494,7 +494,7 @@ partial class _20261124214236_AddAuditEvents
                     .IsRequired()
                     .HasConstraintName("fk_asp_net_user_roles_asp_net_roles_role_id");
 
-                b.HasOne("CondoPackages.Web.Models.Users.ApplicationUser", null)
+                b.HasOne("CondoPackages.Web.Models.Domain.Users.ApplicationUser", null)
                     .WithMany()
                     .HasForeignKey("UserId")
                     .OnDelete(DeleteBehavior.Cascade)
@@ -504,7 +504,7 @@ partial class _20261124214236_AddAuditEvents
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserToken<string>", b =>
             {
-                b.HasOne("CondoPackages.Web.Models.Users.ApplicationUser", null)
+                b.HasOne("CondoPackages.Web.Models.Domain.Users.ApplicationUser", null)
                     .WithMany()
                     .HasForeignKey("UserId")
                     .OnDelete(DeleteBehavior.Cascade)

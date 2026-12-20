@@ -1,7 +1,8 @@
 using System.Diagnostics;
 using System.Security.Claims;
-using CondoPackages.Web.Models.Account;
-using CondoPackages.Web.Models.Users;
+using CondoPackages.Web.Models.ViewModels.Account;
+using CondoPackages.Web.Models.Domain.Users;
+using CondoPackages.Web.Models.ViewModels.Users;
 using CondoPackages.Web.Services.Users;
 using CondoPackages.Web.Services.Users.Results;
 using Microsoft.AspNetCore.Authorization;

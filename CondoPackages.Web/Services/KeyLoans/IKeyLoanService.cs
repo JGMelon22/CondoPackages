@@ -1,5 +1,6 @@
-using CondoPackages.Web.Models.KeyLoans;
-using CondoPackages.Web.Models.Paging;
+using CondoPackages.Web.Models.Domain.KeyLoans;
+using CondoPackages.Web.Models.ViewModels.KeyLoans;
+using CondoPackages.Web.Models.Domain.Common;
 using CondoPackages.Web.Services.KeyLoans.Results;
 
 namespace CondoPackages.Web.Services.KeyLoans;

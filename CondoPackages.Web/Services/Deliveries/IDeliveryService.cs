@@ -1,5 +1,6 @@
-using CondoPackages.Web.Models.Deliveries;
-using CondoPackages.Web.Models.Paging;
+using CondoPackages.Web.Models.Domain.Deliveries;
+using CondoPackages.Web.Models.ViewModels.Deliveries;
+using CondoPackages.Web.Models.Domain.Common;
 using CondoPackages.Web.Services.Deliveries.Results;
 
 namespace CondoPackages.Web.Services.Deliveries;

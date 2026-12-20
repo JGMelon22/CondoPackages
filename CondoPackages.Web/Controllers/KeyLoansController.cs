@@ -1,8 +1,12 @@
 using System.Diagnostics;
 using System.Security.Claims;
-using CondoPackages.Web.Models.Deliveries;
-using CondoPackages.Web.Models.KeyLoans;
-using CondoPackages.Web.Models.Users;
+using CondoPackages.Web.Models.Domain.Deliveries;
+using CondoPackages.Web.Models.ViewModels.Deliveries;
+using CondoPackages.Web.Models.Domain.Common;
+using CondoPackages.Web.Models.Domain.KeyLoans;
+using CondoPackages.Web.Models.ViewModels.KeyLoans;
+using CondoPackages.Web.Models.Domain.Users;
+using CondoPackages.Web.Models.ViewModels.Users;
 using CondoPackages.Web.Services.KeyLoans;
 using CondoPackages.Web.Services.KeyLoans.Results;
 using Microsoft.AspNetCore.Authorization;
