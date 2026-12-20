@@ -14,7 +14,7 @@ using Npgsql;
 
 namespace CondoPackages.Web.Services.KeyLoans;
 
-public class KeyLoanService(AppDbContext dbContext) : IKeyLoanService
+public class KeyLoanService(AppDbContext dbContext, IKeyLoanReportWorkbook keyLoanReportWorkbook) : IKeyLoanService
 {
     private const int PageSize = 20;
 
@@ -171,7 +171,7 @@ public class KeyLoanService(AppDbContext dbContext) : IKeyLoanService
         ArgumentException.ThrowIfNullOrWhiteSpace(actorUserId);
 
         var rows = await ListForReportAsync(area, status, periodFrom, periodTo, cancellationToken);
-        var content = KeyLoanReportWorkbook.Build(rows);
+        var content = keyLoanReportWorkbook.Build(rows);
 
         dbContext.AuditEvents.Add(AuditEvent.ForKeyLoanReportExported(
             actorUserId, DateTime.UtcNow, area, status, periodFrom, periodTo, rows.Count));

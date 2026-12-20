@@ -40,6 +40,11 @@ builder.Services.Configure<SecurityStampValidatorOptions>(options =>
 builder.Services.AddScoped<IUserAdministrationService, UserAdministrationService>();
 builder.Services.AddScoped<IDeliveryService, DeliveryService>();
 builder.Services.AddScoped<IKeyLoanService, KeyLoanService>();
+builder.Services.AddScoped<ILastAdministratorRule, LastAdministratorRule>();
+builder.Services.AddScoped<ITemporaryPasswordGenerator, TemporaryPasswordGenerator>();
+builder.Services.AddScoped<IDeliveryReportWorkbook, DeliveryReportWorkbook>();
+builder.Services.AddScoped<ISignatureImageValidator, SignatureImageValidator>();
+builder.Services.AddScoped<IKeyLoanReportWorkbook, KeyLoanReportWorkbook>();
 
 builder.Services.ConfigureApplicationCookie(options =>
                                             {

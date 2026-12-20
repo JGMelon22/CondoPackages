@@ -4,12 +4,14 @@ namespace CondoPackages.Tests.Users;
 
 public class LastAdministratorRuleTests
 {
+    private readonly LastAdministratorRule rule = new();
+
     [TestCase(0)]
     [TestCase(1)]
     public void Should_AllowRemoval_When_TargetIsNotFunctionalAdmin(int functionalAdminCount)
     {
         // Act
-        var allowed = LastAdministratorRule.IsRemovalAllowed(false, functionalAdminCount);
+        var allowed = rule.IsRemovalAllowed(false, functionalAdminCount);
 
         // Assert
         Assert.That(allowed, Is.True);
@@ -19,7 +21,7 @@ public class LastAdministratorRuleTests
     public void Should_RefuseRemoval_When_TargetIsTheOnlyFunctionalAdmin()
     {
         // Act
-        var allowed = LastAdministratorRule.IsRemovalAllowed(true, 1);
+        var allowed = rule.IsRemovalAllowed(true, 1);
 
         // Assert
         Assert.That(allowed, Is.False);
@@ -30,7 +32,7 @@ public class LastAdministratorRuleTests
     public void Should_AllowRemoval_When_AnotherFunctionalAdminRemains(int functionalAdminCount)
     {
         // Act
-        var allowed = LastAdministratorRule.IsRemovalAllowed(true, functionalAdminCount);
+        var allowed = rule.IsRemovalAllowed(true, functionalAdminCount);
 
         // Assert
         Assert.That(allowed, Is.True);
@@ -40,7 +42,7 @@ public class LastAdministratorRuleTests
     public void Should_Throw_When_CountIsNegative()
     {
         // Act & Assert
-        Assert.That(() => LastAdministratorRule.IsRemovalAllowed(true, -1),
+        Assert.That(() => rule.IsRemovalAllowed(true, -1),
             Throws.TypeOf<ArgumentOutOfRangeException>());
     }
 }

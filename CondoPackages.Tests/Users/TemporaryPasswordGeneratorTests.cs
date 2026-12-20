@@ -5,6 +5,7 @@ namespace CondoPackages.Tests.Users;
 public class TemporaryPasswordGeneratorTests
 {
     private const string Ambiguous = "0O1lI";
+    private readonly TemporaryPasswordGenerator generator = new();
 
     [Test]
     public void Should_MeetPasswordPolicy_When_Generated()
@@ -12,7 +13,7 @@ public class TemporaryPasswordGeneratorTests
         for (var i = 0; i < 200; i++)
         {
             // Act
-            var password = TemporaryPasswordGenerator.Generate();
+            var password = generator.Generate();
 
             // Assert
             Assert.Multiple(() =>
@@ -32,7 +33,7 @@ public class TemporaryPasswordGeneratorTests
     {
         // Act
         var passwords = Enumerable.Range(0, 100)
-            .Select(_ => TemporaryPasswordGenerator.Generate())
+            .Select(_ => generator.Generate())
             .ToHashSet();
 
         // Assert

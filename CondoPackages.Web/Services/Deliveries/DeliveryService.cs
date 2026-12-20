@@ -10,7 +10,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CondoPackages.Web.Services.Deliveries;
 
-public class DeliveryService(AppDbContext dbContext) : IDeliveryService
+public class DeliveryService(
+    AppDbContext dbContext,
+    ISignatureImageValidator signatureImageValidator,
+    IDeliveryReportWorkbook deliveryReportWorkbook) : IDeliveryService
 {
     private const int PageSize = 20;
     private const string LikeEscape = "\\";
@@ -237,11 +240,11 @@ public class DeliveryService(AppDbContext dbContext) : IDeliveryService
         ArgumentException.ThrowIfNullOrWhiteSpace(collectedByName);
         ArgumentNullException.ThrowIfNull(signature);
 
-        var content = await SignatureImageValidator.ReadWithinLimitAsync(signature, cancellationToken);
-        if (content is null || !SignatureImageValidator.IsSizeAllowed(content.Length))
+        var content = await signatureImageValidator.ReadWithinLimitAsync(signature, cancellationToken);
+        if (content is null || !signatureImageValidator.IsSizeAllowed(content.Length))
             return new DeliveryInvalidSignature();
 
-        var contentType = SignatureImageValidator.GetContentType(content);
+        var contentType = signatureImageValidator.GetContentType(content);
         if (contentType is null)
             return new DeliveryInvalidSignature();
 
@@ -319,7 +322,7 @@ public class DeliveryService(AppDbContext dbContext) : IDeliveryService
         ArgumentException.ThrowIfNullOrWhiteSpace(actorUserId);
 
         var rows = await ListForReportAsync(status, periodFrom, periodTo, cancellationToken);
-        var content = DeliveryReportWorkbook.Build(rows);
+        var content = deliveryReportWorkbook.Build(rows);
 
         dbContext.AuditEvents.Add(AuditEvent.ForDeliveryReportExported(
             actorUserId, DateTime.UtcNow, status, periodFrom, periodTo, rows.Count));
