@@ -3,7 +3,7 @@
 Legenda de estado: `Pendente` · `Em andamento` · `Concluída` · `Proposta`.
 Uma etapa só vira `Concluída` depois que o responsável confirmar que os critérios foram atendidos.
 
-_Última atualização: 19/12/2026 (Etapas 1 a 15 e 8B concluídas, por relato)._
+_Última atualização: 20/12/2026 (Etapas 1 a 15 e 8B concluídas, por relato; refactor adicional das consultas de usuários e auditoria)._
 Pilha: **.NET 11 (STS) e EF Core 11** (D-002 revisado em 23/11/2026). O estado fino, as pendências e as decisões estão no `HANDOFF.md`.
 
 ## Visão geral
@@ -31,6 +31,10 @@ Os checkpoints das Etapas 1 a 15 estão em `docs/checkpoints/STEP-01.md` a `STEP
 confirmadas em grande parte por relato. A ressalva da 7 é que a falha da auditoria sem gravação parcial só foi provada no
 `Create`, por relato, e não tem teste automatizado. A ressalva da 8 é que a recusa de desativar ou rebaixar o último
 administrador funcional não foi exercitada na prática (a regra pura tem teste; a contagem do serviço, não).
+
+Em 20/12/2026, um refactor posterior à Etapa 13 moveu as consultas de usuários para `UserAdministrationService` e as
+consultas da tela de auditoria para `AuditQueryService`; `UsersController` e `AuditController` agora dependem das
+interfaces. A mudança foi integrada à `dev` pelo PR #9 e não altera as etapas nem o registro histórico da aprovação do D-034.
 
 ## Propostas (ainda não aprovadas)
 
