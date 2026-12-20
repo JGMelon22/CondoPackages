@@ -1,18 +1,16 @@
 using System.Diagnostics;
 using System.Security.Claims;
-using CondoPackages.Web.Data;
 using CondoPackages.Web.Models.Domain.Users;
 using CondoPackages.Web.Models.ViewModels.Users;
 using CondoPackages.Web.Services.Users;
 using CondoPackages.Web.Services.Users.Results;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace CondoPackages.Web.Controllers;
 
 [Authorize(Roles = Roles.Admin)]
-public class UsersController(AppDbContext dbContext, IUserAdministrationService userAdministration) : Controller
+public class UsersController(IUserAdministrationService userAdministration) : Controller
 {
     private string ActorUserId =>
         User.FindFirstValue(ClaimTypes.NameIdentifier) ??
@@ -21,36 +19,7 @@ public class UsersController(AppDbContext dbContext, IUserAdministrationService 
     [HttpGet]
     public async Task<IActionResult> Index()
     {
-        var nowUtc = DateTimeOffset.UtcNow;
-
-        var rows = await dbContext.Users
-            .AsNoTracking()
-            .OrderBy(u => u.UserName)
-            .ThenBy(u => u.Id)
-            .Select(u => new
-            {
-                u.Id,
-                u.UserName,
-                u.LockoutEnd,
-                u.MustChangePassword,
-                Role = (from ur in dbContext.UserRoles
-                        join r in dbContext.Roles on ur.RoleId equals r.Id
-                        where ur.UserId == u.Id
-                        orderby r.Name
-                        select r.Name).FirstOrDefault()
-            }).ToListAsync();
-
-        var items = rows
-            .Select(r => new UserListItem
-            {
-                Id = r.Id,
-                UserName = r.UserName ?? string.Empty,
-                Role = r.Role,
-                Status = r.LockoutEnd.ToUserStatus(nowUtc),
-                MustChangePassword = r.MustChangePassword
-            }).ToList();
-
-        return View(items);
+        return View(await userAdministration.ListAsync());
     }
 
     [HttpGet]
@@ -91,19 +60,16 @@ public class UsersController(AppDbContext dbContext, IUserAdministrationService 
         if (string.IsNullOrWhiteSpace(id))
             return NotFound();
 
-        if (id == ActorUserId)
-            return RedirectWithError("Você não pode desativar a sua própria conta.");
+        var target = await userAdministration.GetActionTargetAsync(ActorUserId, id);
 
-        var user = await dbContext.Users
-            .AsNoTracking()
-            .Where(u => u.Id == id)
-            .Select(u => new { u.Id, u.UserName })
-            .FirstOrDefaultAsync();
-
-        if (user is null)
-            return NotFound();
-
-        return View(new DeactivateUserConfirmationViewModel(user.Id, user.UserName ?? string.Empty));
+        return target switch
+        {
+            CannotActOnOwnAccount => RedirectWithError("Você não pode desativar a sua própria conta."),
+            UserNotFound => NotFound(),
+            UserActionTarget user => View(new DeactivateUserConfirmationViewModel(user.Id, user.UserName)),
+            _ => throw new UnreachableException(
+                "Resultado de UserActionTargetOutcome sem tratamento no UsersController.")
+        };
     }
 
     // Tem que usar assim por causa da mesma assinatura de método
@@ -160,20 +126,17 @@ public class UsersController(AppDbContext dbContext, IUserAdministrationService 
         if (string.IsNullOrWhiteSpace(id))
             return NotFound();
 
-        if (id == ActorUserId)
-            return RedirectWithError(
-                "Você não pode redefinir a sua própria senha por aqui. Use \"Alterar senha\" no menu.");
+        var target = await userAdministration.GetActionTargetAsync(ActorUserId, id);
 
-        var user = await dbContext.Users
-            .AsNoTracking()
-            .Where(u => u.Id == id)
-            .Select(u => new { u.Id, u.UserName })
-            .FirstOrDefaultAsync();
-
-        if (user is null)
-            return NotFound();
-
-        return View(new ResetPasswordConfirmationViewModel(user.Id, user.UserName ?? string.Empty));
+        return target switch
+        {
+            CannotActOnOwnAccount => RedirectWithError(
+                "Você não pode redefinir a sua própria senha por aqui. Use \"Alterar senha\" no menu."),
+            UserNotFound => NotFound(),
+            UserActionTarget user => View(new ResetPasswordConfirmationViewModel(user.Id, user.UserName)),
+            _ => throw new UnreachableException(
+                "Resultado de UserActionTargetOutcome sem tratamento no UsersController.")
+        };
     }
 
     [HttpPost]
@@ -207,14 +170,16 @@ public class UsersController(AppDbContext dbContext, IUserAdministrationService 
         if (string.IsNullOrWhiteSpace(id))
             return NotFound();
 
-        if (id == ActorUserId)
-            return RedirectWithError("Você não pode trocar o seu próprio papel.");
+        var target = await userAdministration.GetActionTargetAsync(ActorUserId, id);
 
-        if (!await SetRoleSummaryAsync(id))
-            return NotFound();
-
-        var currentRole = ViewData["CurrentRole"] as string;
-        return View(new ChangeRoleViewModel { Role = currentRole ?? string.Empty });
+        return target switch
+        {
+            CannotActOnOwnAccount => RedirectWithError("Você não pode trocar o seu próprio papel."),
+            UserNotFound => NotFound(),
+            UserActionTarget user => ChangeRoleView(user),
+            _ => throw new UnreachableException(
+                "Resultado de UserActionTargetOutcome sem tratamento no UsersController.")
+        };
     }
 
     [HttpPost]
@@ -253,36 +218,27 @@ public class UsersController(AppDbContext dbContext, IUserAdministrationService 
         return View(model);
     }
 
-    private async Task<bool> SetRoleSummaryAsync(string id)
+    private IActionResult ChangeRoleView(UserActionTarget user)
     {
-        var user = await dbContext.Users
-            .AsNoTracking()
-            .Where(u => u.Id == id)
-            .Select(u => new
-            {
-                u.UserName,
-                Role = (from ur in dbContext.UserRoles
-                        join r in dbContext.Roles on ur.RoleId equals r.Id
-                        where ur.UserId == u.Id
-                        orderby r.Name
-                        select r.Name).FirstOrDefault()
-            })
-            .FirstOrDefaultAsync();
+        SetRoleSummary(user);
+        return View(new ChangeRoleViewModel { Role = user.Role ?? string.Empty });
+    }
 
-        if (user is null)
-            return false;
-
-        ViewData["UserId"] = id;
-        ViewData["UserName"] = user.UserName ?? string.Empty;
+    private void SetRoleSummary(UserActionTarget user)
+    {
+        ViewData["UserId"] = user.Id;
+        ViewData["UserName"] = user.UserName;
         ViewData["CurrentRole"] = user.Role;
-        return true;
     }
 
     private async Task<IActionResult> RoleFormErrorAsync(
         string id, ChangeRoleViewModel model, string? key, string? message)
     {
-        if (!await SetRoleSummaryAsync(id))
+        var user = await userAdministration.GetTargetSummaryAsync(id);
+        if (user is null)
             return NotFound();
+
+        SetRoleSummary(user);
 
         if (key is not null && message is not null)
             ModelState.AddModelError(key, message);

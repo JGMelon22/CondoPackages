@@ -1,9 +1,18 @@
 using CondoPackages.Web.Services.Users.Results;
+using CondoPackages.Web.Models.ViewModels.Users;
 
 namespace CondoPackages.Web.Services.Users;
 
 public interface IUserAdministrationService
 {
+    Task<List<UserListItem>> ListAsync(CancellationToken cancellationToken = default);
+
+    Task<UserActionTargetOutcome> GetActionTargetAsync(
+        string actorUserId, string targetUserId, CancellationToken cancellationToken = default);
+
+    Task<UserActionTarget?> GetTargetSummaryAsync(
+        string targetUserId, CancellationToken cancellationToken = default);
+
     Task<CreateUserOutcome> CreateAsync(
         string actorUserId, string userName, string role, CancellationToken cancellationToken = default);
 
