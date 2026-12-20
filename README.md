@@ -1,24 +1,26 @@
 # CondoPackages — Controle de encomendas do condomínio
 
-Sistema web simples para substituir o caderno físico de encomendas da portaria de um condomínio. Porteiros e
-administradores registram as encomendas recebidas, consultam, marcam como entregues e mantêm um histórico de auditoria.
-O foco é **exclusivamente o controle de encomendas**.
+Sistema web simples para substituir o caderno físico de encomendas da portaria de um condomínio e controlar o empréstimo
+das chaves das áreas comuns. Porteiros e administradores registram movimentações e mantêm um histórico de auditoria.
 
-> **Estado atual (12/12/2026):** Etapas 1 a 10 concluídas. Publicado no Render como **prova de conceito**: não use com dados
-> reais de moradores. Detalhes em [`docs/PROGRESS.md`](docs/PROGRESS.md) e [`docs/ROADMAP.md`](docs/ROADMAP.md).
+> **Estado atual (20/12/2026):** Etapas 1 a 15 e 8B concluídas. Publicado no Render como **prova de conceito**: não use com dados
+> reais de moradores. Estado, pendências e próxima tarefa em [`docs/HANDOFF.md`](docs/HANDOFF.md); etapas em [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
 ## O que já funciona
 
 - Login individual por nome de usuário, com papéis `Operator` (porteiro) e `Admin`; sem cadastro público.
 - Cadastro de encomendas, listagem com busca (apartamento ou destinatário), filtros por status e período e paginação.
-- Entrega (com o nome de quem retirou) e cancelamento (com justificativa), com proteção contra duplo envio e concorrência.
+- Entrega (com o nome e a foto obrigatória da assinatura de quem retirou, JPEG ou PNG de até 5 MiB) e cancelamento (com justificativa), com proteção contra duplo envio e concorrência.
+- Detalhes das encomendas em modo somente leitura; `Operator` e `Admin` veem a foto da assinatura.
 - Auditoria das ações, consultável só pelo `Admin`.
 - Gerenciamento de usuários pelo `Admin`: criar (com senha temporária), desativar, reativar e trocar o papel.
 - Alterar a própria senha e troca obrigatória da senha temporária no primeiro acesso.
-
 - Redefinição de senha pelo `Admin`.
+- Relatório de encomendas em `.xlsx` (só `Admin`), com exportação auditada e sem guardar o arquivo no servidor.
+- Controle das chaves das áreas comuns: retirada, devolução, cancelamento e histórico; uma chave ativa por área.
+- Relatório de empréstimos de chaves em `.xlsx` (só `Admin`), sem o nome do morador e com exportação auditada.
 
-Ainda não existe: relatórios. O escopo do MVP, e o que está fora dele, está no [`docs/ROADMAP.md`](docs/ROADMAP.md).
+O escopo do MVP, e o que está fora dele, está no [`docs/ROADMAP.md`](docs/ROADMAP.md).
 A implantação está descrita em [`docs/checkpoints/STEP-10.md`](docs/checkpoints/STEP-10.md).
 
 ## Tecnologias
@@ -109,10 +111,9 @@ Hoje são testes unitários da lógica pura. Os testes de integração com banco
 ## Documentação complementar
 
 - [`docs/ROADMAP.md`](docs/ROADMAP.md): etapas e critérios de conclusão.
-- [`docs/PROGRESS.md`](docs/PROGRESS.md): estado real, pendências e próxima ação.
+- [`docs/HANDOFF.md`](docs/HANDOFF.md): estado real, pendências, decisões vigentes e próxima ação.
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): arquitetura atual e modelo de dados.
-- [`docs/DECISIONS.md`](docs/DECISIONS.md): decisões técnicas vigentes.
-- [`docs/HANDOFF.md`](docs/HANDOFF.md): resumo para retomar o trabalho em uma nova conversa.
+- [`docs/PROGRESS.md`](docs/PROGRESS.md) e [`docs/DECISIONS.md`](docs/DECISIONS.md): registros históricos arquivados.
 - [`docs/PROMPT.md`](docs/PROMPT.md): instruções de trabalho do assistente.
 - [`docs/checkpoints/`](docs/checkpoints/): um registro por etapa. 
 

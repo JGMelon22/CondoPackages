@@ -55,3 +55,10 @@ temporária, operações de usuários, encomendas e auditoria.
 - Documento que afirma proteção global exige conferir o `Program.cs`.
 - Valores padrão de parâmetros opcionais ficam na interface.
 - Um `record` imprime todas as propriedades no `ToString`; modelo de entrada com senha é `class`.
+
+## Atualização posterior (20/12/2026)
+
+O refactor integrado à `dev` pelo PR #9 levou também as consultas de usuários para `UserAdministrationService` e a listagem
+da auditoria para `AuditQueryService`. `UsersController` e `AuditController` passaram a consumir as interfaces e deixaram
+de acessar diretamente o `AppDbContext`. Isso foi feito depois da Etapa 13; portanto, a observação de que essas consultas
+estavam fora do escopo aprovado descreve corretamente o estado da etapa em 15/12/2026.
