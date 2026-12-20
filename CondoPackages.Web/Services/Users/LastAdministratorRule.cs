@@ -1,8 +1,8 @@
 namespace CondoPackages.Web.Services.Users;
 
-public static class LastAdministratorRule
+public class LastAdministratorRule : ILastAdministratorRule
 {
-    public static bool IsRemovalAllowed(bool targetIsFunctionalAdmin, int functionAdminCount)
+    public bool IsRemovalAllowed(bool targetIsFunctionalAdmin, int functionAdminCount)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(functionAdminCount);
 

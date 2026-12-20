@@ -25,7 +25,7 @@ public class DeliveryReportWorkbookTests
         };
 
         // Act
-        var bytes = DeliveryReportWorkbook.Build(rows);
+        var bytes = new DeliveryReportWorkbook().Build(rows);
 
         // Assert
         using var stream = new MemoryStream(bytes);

@@ -5,7 +5,7 @@ using CondoPackages.Web.Models.Domain.Common;
 
 namespace CondoPackages.Web.Services.Deliveries;
 
-public static class DeliveryReportWorkbook
+public class DeliveryReportWorkbook : IDeliveryReportWorkbook
 {
     private const string SheetName = "Encomendas";
     private const string DateTimeFormat = "dd/mm/yyyy hh:mm";
@@ -23,7 +23,7 @@ public static class DeliveryReportWorkbook
         ("Cancelada em", 18)
     ];
 
-    public static byte[] Build(IReadOnlyList<DeliveryReportRow> rows)
+    public byte[] Build(IReadOnlyList<DeliveryReportRow> rows)
     {
         ArgumentNullException.ThrowIfNull(rows);
 

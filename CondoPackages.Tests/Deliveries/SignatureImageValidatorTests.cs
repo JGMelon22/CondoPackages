@@ -4,12 +4,14 @@ namespace CondoPackages.Tests.Deliveries;
 
 public class SignatureImageValidatorTests
 {
+    private readonly SignatureImageValidator validator = new();
+
     [TestCase(new byte[] { 0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, 0x4A, 0x46 })] // JFIF
     [TestCase(new byte[] { 0xFF, 0xD8, 0xFF, 0xE1, 0x00, 0x10, 0x45, 0x78 })] // Exif
     public void Should_ReturnJpeg_When_HeaderHasJpegSignature(byte[] header)
     {
         // Act
-        var result = SignatureImageValidator.GetContentType(header);
+        var result = validator.GetContentType(header);
 
         // Assert
         Assert.That(result, Is.EqualTo("image/jpeg"));
@@ -22,7 +24,7 @@ public class SignatureImageValidatorTests
         byte[] header = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D];
 
         // Act
-        var result = SignatureImageValidator.GetContentType(header);
+        var result = validator.GetContentType(header);
 
         // Assert
         Assert.That(result, Is.EqualTo("image/png"));
@@ -35,7 +37,7 @@ public class SignatureImageValidatorTests
     public void Should_ReturnNull_When_HeaderIsNotJpegOrPng(byte[] header)
     {
         // Act
-        var result = SignatureImageValidator.GetContentType(header);
+        var result = validator.GetContentType(header);
 
         // Assert
         Assert.That(result, Is.Null);
@@ -45,7 +47,7 @@ public class SignatureImageValidatorTests
     public void Should_ReturnNull_When_HeaderIsEmpty()
     {
         // Act
-        var result = SignatureImageValidator.GetContentType(ReadOnlySpan<byte>.Empty);
+        var result = validator.GetContentType(ReadOnlySpan<byte>.Empty);
 
         // Assert
         Assert.That(result, Is.Null);
@@ -58,7 +60,7 @@ public class SignatureImageValidatorTests
     public void Should_ReturnNull_When_SignatureIsIncompleteOrWrong(byte[] header)
     {
         // Act
-        var result = SignatureImageValidator.GetContentType(header);
+        var result = validator.GetContentType(header);
 
         // Assert
         Assert.That(result, Is.Null);
@@ -69,7 +71,7 @@ public class SignatureImageValidatorTests
     public void Should_AllowSize_When_BetweenOneByteAndLimit(long length)
     {
         // Act
-        var result = SignatureImageValidator.IsSizeAllowed(length);
+        var result = validator.IsSizeAllowed(length);
 
         // Assert
         Assert.That(result, Is.True);
@@ -81,7 +83,7 @@ public class SignatureImageValidatorTests
     public void Should_RefuseSize_When_EmptyOrOverLimit(long length)
     {
         // Act
-        var result = SignatureImageValidator.IsSizeAllowed(length);
+        var result = validator.IsSizeAllowed(length);
 
         // Assert
         Assert.That(result, Is.False);
@@ -95,7 +97,7 @@ public class SignatureImageValidatorTests
         using var stream = new MemoryStream(data);
 
         // Act
-        var result = await SignatureImageValidator.ReadWithinLimitAsync(stream);
+        var result = await validator.ReadWithinLimitAsync(stream);
 
         // Assert
         Assert.That(result, Is.EqualTo(data));
@@ -108,7 +110,7 @@ public class SignatureImageValidatorTests
         using var stream = new MemoryStream(new byte[SignatureImageValidator.MaxSizeBytes]);
 
         // Act
-        var result = await SignatureImageValidator.ReadWithinLimitAsync(stream);
+        var result = await validator.ReadWithinLimitAsync(stream);
 
         // Assert
         Assert.That(result, Has.Length.EqualTo(SignatureImageValidator.MaxSizeBytes));
@@ -121,7 +123,7 @@ public class SignatureImageValidatorTests
         using var stream = new MemoryStream(new byte[SignatureImageValidator.MaxSizeBytes + 1]);
 
         // Act
-        var result = await SignatureImageValidator.ReadWithinLimitAsync(stream);
+        var result = await validator.ReadWithinLimitAsync(stream);
 
         // Assert
         Assert.That(result, Is.Null);
@@ -134,7 +136,7 @@ public class SignatureImageValidatorTests
         using var stream = new MemoryStream();
 
         // Act
-        var result = await SignatureImageValidator.ReadWithinLimitAsync(stream);
+        var result = await validator.ReadWithinLimitAsync(stream);
 
         // Assert
         Assert.That(result, Is.Empty);

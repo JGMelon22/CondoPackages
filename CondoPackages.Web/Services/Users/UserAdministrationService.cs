@@ -11,7 +11,9 @@ namespace CondoPackages.Web.Services.Users;
 public class UserAdministrationService(
     AppDbContext dbContext,
     UserManager<ApplicationUser> userManager,
-    ILogger<UserAdministrationService> logger) : IUserAdministrationService
+    ILogger<UserAdministrationService> logger,
+    ILastAdministratorRule lastAdministratorRule,
+    ITemporaryPasswordGenerator temporaryPasswordGenerator) : IUserAdministrationService
 {
     public async Task<CreateUserOutcome> CreateAsync(
         string actorUserId, string userName, string role, CancellationToken cancellationToken = default)
@@ -22,7 +24,7 @@ public class UserAdministrationService(
         if (!Roles.Assignable.Contains(role))
             return new InvalidRole();
 
-        var temporaryPassword = TemporaryPasswordGenerator.Generate();
+        var temporaryPassword = temporaryPasswordGenerator.Generate();
         var nowUtc = DateTime.UtcNow;
 
         var user = new ApplicationUser { UserName = userName.Trim(), MustChangePassword = true };
@@ -80,7 +82,7 @@ public class UserAdministrationService(
         {
             var functionalAdminCount = await CountFunctionalAdminsAsync(nowUtc);
 
-            if (!LastAdministratorRule.IsRemovalAllowed(targetIsFunctionalAdmin, functionalAdminCount))
+            if (!lastAdministratorRule.IsRemovalAllowed(targetIsFunctionalAdmin, functionalAdminCount))
                 return new LastFunctionalAdmin();
         }
 
@@ -177,7 +179,7 @@ public class UserAdministrationService(
         {
             var functionalAdminCount = await CountFunctionalAdminsAsync(nowUtc);
 
-            if (!LastAdministratorRule.IsRemovalAllowed(targetIsFunctionalAdmin, functionalAdminCount))
+            if (!lastAdministratorRule.IsRemovalAllowed(targetIsFunctionalAdmin, functionalAdminCount))
                 return new LastFunctionalAdmin();
         }
 
@@ -210,7 +212,7 @@ public class UserAdministrationService(
         if (actorUserId == targetUserId)
             return new CannotActOnOwnAccount();
 
-        var temporaryPassword = TemporaryPasswordGenerator.Generate();
+        var temporaryPassword = temporaryPasswordGenerator.Generate();
         var nowUtc = DateTime.UtcNow;
 
         await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);

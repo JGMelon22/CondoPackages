@@ -7,7 +7,7 @@ using CondoPackages.Web.Models.ViewModels.KeyLoans;
 
 namespace CondoPackages.Web.Services.KeyLoans;
 
-public static class KeyLoanReportWorkbook
+public class KeyLoanReportWorkbook : IKeyLoanReportWorkbook
 {
     private const string SheetName = "Chaves";
     private const string DateTimeFormat = "dd/mm/yyyy hh:mm";
@@ -22,7 +22,7 @@ public static class KeyLoanReportWorkbook
         ("Cancelada em", 18)
     ];
 
-    public static byte[] Build(IReadOnlyList<KeyLoanReportRow> rows)
+    public byte[] Build(IReadOnlyList<KeyLoanReportRow> rows)
     {
         ArgumentNullException.ThrowIfNull(rows);
 

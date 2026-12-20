@@ -2,7 +2,7 @@ using System.Security.Cryptography;
 
 namespace CondoPackages.Web.Services.Users;
 
-public static class TemporaryPasswordGenerator
+public class TemporaryPasswordGenerator : ITemporaryPasswordGenerator
 {
     public const int Length = 16;
 
@@ -12,7 +12,7 @@ public static class TemporaryPasswordGenerator
     private const string Symbols = "!@#$%*?-_+=";
     private const string All = Upper + Lower + Digits + Symbols;
 
-    public static string Generate()
+    public string Generate()
     {
         Span<char> chars = stackalloc char[Length];
 
