@@ -5,6 +5,7 @@ using CondoPackages.Web.Models.Domain.Users;
 using CondoPackages.Web.Models.ViewModels.Users;
 using CondoPackages.Web.Services.Users.Results;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 
 namespace CondoPackages.Web.Services.Users;
 
@@ -15,6 +16,72 @@ public class UserAdministrationService(
     ILastAdministratorRule lastAdministratorRule,
     ITemporaryPasswordGenerator temporaryPasswordGenerator) : IUserAdministrationService
 {
+    public async Task<List<UserListItem>> ListAsync(CancellationToken cancellationToken = default)
+    {
+        var nowUtc = DateTimeOffset.UtcNow;
+
+        var rows = await dbContext.Users
+            .AsNoTracking()
+            .OrderBy(u => u.UserName)
+            .ThenBy(u => u.Id)
+            .Select(u => new
+            {
+                u.Id,
+                u.UserName,
+                u.LockoutEnd,
+                u.MustChangePassword,
+                Role = (from ur in dbContext.UserRoles
+                        join r in dbContext.Roles on ur.RoleId equals r.Id
+                        where ur.UserId == u.Id
+                        orderby r.Name
+                        select r.Name).FirstOrDefault()
+            })
+            .ToListAsync(cancellationToken);
+
+        return rows
+            .Select(r => new UserListItem
+            {
+                Id = r.Id,
+                UserName = r.UserName ?? string.Empty,
+                Role = r.Role,
+                Status = r.LockoutEnd.ToUserStatus(nowUtc),
+                MustChangePassword = r.MustChangePassword
+            })
+            .ToList();
+    }
+
+    public async Task<UserActionTargetOutcome> GetActionTargetAsync(
+        string actorUserId, string targetUserId, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(actorUserId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(targetUserId);
+
+        if (actorUserId == targetUserId)
+            return new CannotActOnOwnAccount();
+
+        var target = await GetTargetSummaryAsync(targetUserId, cancellationToken);
+        return target is null ? new UserNotFound() : target;
+    }
+
+    public async Task<UserActionTarget?> GetTargetSummaryAsync(
+        string targetUserId, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(targetUserId);
+
+        return await dbContext.Users
+            .AsNoTracking()
+            .Where(u => u.Id == targetUserId)
+            .Select(u => new UserActionTarget(
+                u.Id,
+                u.UserName ?? string.Empty,
+                (from ur in dbContext.UserRoles
+                 join r in dbContext.Roles on ur.RoleId equals r.Id
+                 where ur.UserId == u.Id
+                 orderby r.Name
+                 select r.Name).FirstOrDefault()))
+            .FirstOrDefaultAsync(cancellationToken);
+    }
+
     public async Task<CreateUserOutcome> CreateAsync(
         string actorUserId, string userName, string role, CancellationToken cancellationToken = default)
     {

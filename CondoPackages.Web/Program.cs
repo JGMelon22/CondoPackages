@@ -2,6 +2,7 @@ using CondoPackages.Web.Data;
 using CondoPackages.Web.Filters;
 using CondoPackages.Web.Models.Domain.Users;
 using CondoPackages.Web.Models.ViewModels.Users;
+using CondoPackages.Web.Services.Audit;
 using CondoPackages.Web.Services.Deliveries;
 using CondoPackages.Web.Services.KeyLoans;
 using CondoPackages.Web.Services.Users;
@@ -38,6 +39,7 @@ builder.Services.Configure<SecurityStampValidatorOptions>(options =>
                                                           options.ValidationInterval = TimeSpan.FromMinutes(1));
 
 builder.Services.AddScoped<IUserAdministrationService, UserAdministrationService>();
+builder.Services.AddScoped<IAuditQueryService, AuditQueryService>();
 builder.Services.AddScoped<IDeliveryService, DeliveryService>();
 builder.Services.AddScoped<IKeyLoanService, KeyLoanService>();
 builder.Services.AddScoped<ILastAdministratorRule, LastAdministratorRule>();
