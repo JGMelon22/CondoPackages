@@ -1,6 +1,7 @@
 using CondoPackages.Web.Data;
 using CondoPackages.Web.Filters;
-using CondoPackages.Web.Models.Users;
+using CondoPackages.Web.Models.Domain.Users;
+using CondoPackages.Web.Models.ViewModels.Users;
 using CondoPackages.Web.Services.Deliveries;
 using CondoPackages.Web.Services.KeyLoans;
 using CondoPackages.Web.Services.Users;

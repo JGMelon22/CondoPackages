@@ -1,6 +1,9 @@
 using ClosedXML.Excel;
-using CondoPackages.Web.Models.Deliveries;
-using CondoPackages.Web.Models.KeyLoans;
+using CondoPackages.Web.Models.Domain.Deliveries;
+using CondoPackages.Web.Models.ViewModels.Deliveries;
+using CondoPackages.Web.Models.Domain.Common;
+using CondoPackages.Web.Models.Domain.KeyLoans;
+using CondoPackages.Web.Models.ViewModels.KeyLoans;
 
 namespace CondoPackages.Web.Services.KeyLoans;
 

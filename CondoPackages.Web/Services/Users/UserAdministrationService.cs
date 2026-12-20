@@ -1,6 +1,8 @@
 using CondoPackages.Web.Data;
-using CondoPackages.Web.Models.Audit;
-using CondoPackages.Web.Models.Users;
+using CondoPackages.Web.Models.Domain.Audit;
+using CondoPackages.Web.Models.ViewModels.Audit;
+using CondoPackages.Web.Models.Domain.Users;
+using CondoPackages.Web.Models.ViewModels.Users;
 using CondoPackages.Web.Services.Users.Results;
 using Microsoft.AspNetCore.Identity;
 

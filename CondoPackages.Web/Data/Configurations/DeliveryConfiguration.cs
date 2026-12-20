@@ -1,5 +1,8 @@
-using CondoPackages.Web.Models.Deliveries;
-using CondoPackages.Web.Models.Users;
+using CondoPackages.Web.Models.Domain.Deliveries;
+using CondoPackages.Web.Models.ViewModels.Deliveries;
+using CondoPackages.Web.Models.Domain.Common;
+using CondoPackages.Web.Models.Domain.Users;
+using CondoPackages.Web.Models.ViewModels.Users;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 

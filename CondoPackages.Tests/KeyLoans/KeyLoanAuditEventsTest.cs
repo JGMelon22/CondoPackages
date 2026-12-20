@@ -1,5 +1,7 @@
-using CondoPackages.Web.Models.Audit;
-using CondoPackages.Web.Models.KeyLoans;
+using CondoPackages.Web.Models.Domain.Audit;
+using CondoPackages.Web.Models.ViewModels.Audit;
+using CondoPackages.Web.Models.Domain.KeyLoans;
+using CondoPackages.Web.Models.ViewModels.KeyLoans;
 
 namespace CondoPackages.Tests.Audit;
 
