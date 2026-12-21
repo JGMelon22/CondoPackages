@@ -246,7 +246,7 @@ public class DeliveryService(
         {
             DeliveryId = delivery.Id,
             Content = compressed,
-            ContentType = contentType
+            ContentType = ImageCompressionService.OutputContentType
         });
 
         await dbContext.SaveChangesAsync(cancellationToken);
