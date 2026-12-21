@@ -7,12 +7,14 @@ using CondoPackages.Web.Models.ViewModels.Deliveries;
 using CondoPackages.Web.Models.Domain.Common;
 using CondoPackages.Web.Services.Deliveries.Results;
 using Microsoft.EntityFrameworkCore;
+using CondoPackages.Web.Services.ImageCompression;
 
 namespace CondoPackages.Web.Services.Deliveries;
 
 public class DeliveryService(
     AppDbContext dbContext,
     ISignatureImageValidator signatureImageValidator,
+    IImageCompressionService imageCompressionService,
     IDeliveryReportWorkbook deliveryReportWorkbook) : IDeliveryService
 {
     private const int PageSize = 20;
@@ -169,7 +171,6 @@ public class DeliveryService(
             .ToListAsync(cancellationToken);
     }
 
-
     public async Task CreateAsync(
         string actorUserId, CreateDeliveryViewModel model, CancellationToken cancellationToken = default)
     {
@@ -202,37 +203,6 @@ public class DeliveryService(
     }
 
     public async Task<DeliverOutcome> DeliverAsync(
-        string actorUserId, int id, string collectedByName, CancellationToken cancellationToken = default)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(actorUserId);
-        ArgumentException.ThrowIfNullOrWhiteSpace(collectedByName);
-
-        var delivery = await dbContext.Deliveries
-            .FirstOrDefaultAsync(d => d.Id == id, cancellationToken);
-
-        if (delivery is null)
-            return new DeliveryNotFound();
-
-        var nowUtc = DateTime.UtcNow;
-
-        if (!delivery.TryMarkAsDelivered(collectedByName.Trim(), actorUserId, nowUtc))
-            return new DeliveryConflict();
-
-        dbContext.AuditEvents.Add(AuditEvent.ForDeliveryDelivered(delivery, actorUserId, nowUtc));
-
-        try
-        {
-            await dbContext.SaveChangesAsync(cancellationToken);
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            return new DeliveryConflict();
-        }
-
-        return new DeliveryDelivered();
-    }
-
-    public async Task<DeliverOutcome> DeliverAsync(
         string actorUserId, int id, string collectedByName, Stream signature,
         CancellationToken cancellationToken = default)
     {
@@ -248,9 +218,11 @@ public class DeliveryService(
         if (contentType is null)
             return new DeliveryInvalidSignature();
 
-        var delivery = await dbContext.Deliveries.FindAsync(new object[] { id }, cancellationToken);
+        var delivery = await dbContext.Deliveries.FindAsync([id], cancellationToken);
         if (delivery is null)
             return new DeliveryNotFound();
+
+        var compressed = imageCompressionService.Compress(content);
 
         var nowUtc = DateTime.UtcNow;
 
@@ -273,9 +245,10 @@ public class DeliveryService(
         dbContext.DeliverySignatures.Add(new DeliverySignature
         {
             DeliveryId = delivery.Id,
-            Content = content,
+            Content = compressed,
             ContentType = contentType
         });
+
         await dbContext.SaveChangesAsync(cancellationToken);
 
         await transaction.CommitAsync(cancellationToken);

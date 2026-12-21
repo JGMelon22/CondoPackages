@@ -4,6 +4,7 @@ using CondoPackages.Web.Models.Domain.Users;
 using CondoPackages.Web.Models.ViewModels.Users;
 using CondoPackages.Web.Services.Audit;
 using CondoPackages.Web.Services.Deliveries;
+using CondoPackages.Web.Services.ImageCompression;
 using CondoPackages.Web.Services.KeyLoans;
 using CondoPackages.Web.Services.Users;
 using Microsoft.AspNetCore.Authorization;
@@ -47,6 +48,7 @@ builder.Services.AddScoped<ITemporaryPasswordGenerator, TemporaryPasswordGenerat
 builder.Services.AddScoped<IDeliveryReportWorkbook, DeliveryReportWorkbook>();
 builder.Services.AddScoped<ISignatureImageValidator, SignatureImageValidator>();
 builder.Services.AddScoped<IKeyLoanReportWorkbook, KeyLoanReportWorkbook>();
+builder.Services.AddScoped<IImageCompressionService, ImageCompressionService>();
 
 builder.Services.ConfigureApplicationCookie(options =>
                                             {
