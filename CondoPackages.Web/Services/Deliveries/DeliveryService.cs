@@ -8,6 +8,7 @@ using CondoPackages.Web.Models.Domain.Common;
 using CondoPackages.Web.Services.Deliveries.Results;
 using Microsoft.EntityFrameworkCore;
 using CondoPackages.Web.Services.ImageCompression;
+using ImageMagick;
 
 namespace CondoPackages.Web.Services.Deliveries;
 
@@ -222,7 +223,15 @@ public class DeliveryService(
         if (delivery is null)
             return new DeliveryNotFound();
 
-        var compressed = imageCompressionService.Compress(content);
+        byte[] compressed;
+        try
+        {
+            compressed = imageCompressionService.Compress(content);
+        }
+        catch (MagickException)
+        {
+            return new DeliveryInvalidSignature();
+        }
 
         var nowUtc = DateTime.UtcNow;
 
@@ -246,7 +255,7 @@ public class DeliveryService(
         {
             DeliveryId = delivery.Id,
             Content = compressed,
-            ContentType = ImageCompressionService.OutputContentType
+            ContentType = contentType
         });
 
         await dbContext.SaveChangesAsync(cancellationToken);

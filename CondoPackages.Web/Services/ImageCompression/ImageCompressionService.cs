@@ -20,7 +20,6 @@ public class ImageCompressionService : IImageCompressionService
 
         image.Strip();
 
-        image.Format = MagickFormat.WebP;
         image.Quality = 85;
 
         return image.ToByteArray();
